@@ -142,8 +142,10 @@ Because the contract is per axis, the common placement just works: in an ordinar
 div its height. The earlier design filled both axes by default and failed in exactly this
 placement.
 
-- **A fill axis that measures zero is a development error** naming the fix: "give the container
-  a size on this axis (insets, width, height), or give `columns`/`rows` a number". This is
+- **An axis that measures zero while it wants at least one tile is a development error**, fill or
+  intrinsic (§11.1: an intrinsic axis in a shrink-to-fit size container reaches it too), naming the fix: "give the container
+  a size on this axis (insets, width, height), or give `columns`/`rows` a number"; and, when the
+  container is a size container (`container-type`), that it gets no size from its content. This is
   B-042(a) made loud: an absolute box with an auto size asks its child how big it is, and a fill
   axis has no answer.
 - **In a production build** the same case draws nothing on that axis and the box keeps the size
@@ -343,7 +345,7 @@ The host's page is not available, so *why* their parent was a size container is 
 reasons: the host wanted an `@container` rule there, or a framework sets `container-type` on its
 layout cells. Worth asking.
 
-**Consequence for the design (proposed, for Pol):**
+**Consequence for the design (agreed with Pol, 2026-11-24; §5 is updated to match):**
 
 - §5 says an intrinsic axis works "with any positioning, including a shrink-to-fit absolute box".
   That does not hold when that box is a size container. CSS gives the child no way to give it a
@@ -355,7 +357,7 @@ layout cells. Worth asking.
   sizes itself from its content (absolute without insets, float, inline-block, flex item), give it
   a width."
 - The production behaviour is unchanged: draw nothing on that axis, never throw.
-- The fixture stays and is cut down in Block 4 to the container case and the §5 placements.
+- The fixture stays (agreed) and is cut down in Block 4 to the container case and the §5 placements.
 
 ### 11.2 Reading `--tile-size`: a probe element watched by the `ResizeObserver`
 
@@ -408,7 +410,7 @@ operations in all. Median of 9 runs after one warm-up, in ms:
 The cost is linear in cells: about 0.7 µs per cell for Mosaic and 2.8 µs per cell for the heavy
 style. The first run costs the same as later ones.
 
-**Proposed cap: 64 per axis.** 64 × 64 is the worst case, 11 ms here for the heavy style, perhaps
+**Cap: 64 per axis** (agreed with Pol, 2026-11-24). 64 × 64 is the worst case, 11 ms here for the heavy style, perhaps
 40–50 ms on a slow phone, and it runs once per spot, never on resize. 64 tiles is 1,536 px at a
 24 px tile, wider than most screens, so a larger max shows nothing more. Real decorations are far
 below the cap: a 64 × 3 margin band is 192 cells, under 1 ms.
