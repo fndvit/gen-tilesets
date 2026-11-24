@@ -26,7 +26,7 @@ First use (2026-11-16) found three problems:
   key on the render box's width (`render/options.ts:162`) and cannot change the box itself. "Use
   2 columns on a phone" cannot be written. The only adaptation is the shrink.
 - **B-042(a): it collapsed to zero width inside an absolutely positioned parent**, although the
-  box carries a width. **Not reproduced yet.** The suspect is the mixed rule "N px wide, but never
+  box carries a width. **Reproduced in build step 0 (§11.1).** The suspect was the mixed rule "N px wide, but never
   wider than 100% of you": a parent that sizes itself to its child gets a circular question back.
 - **B-042(b): the shrink is silent.** Tiles draw smaller than the declared `cellSize` and nothing
   says so.
@@ -290,13 +290,129 @@ Each is independent of the sizing fix and can be built on top of it later withou
 
 ## 10. Open questions for the build plan
 
-1. **B-042(a):** reproduce it (§1).
-2. **Reading `--tile-size`:** from the container's computed style at measure time. A custom
-   property change does not fire `ResizeObserver`, so a query that changes only `--tile-size`
-   needs another trigger. Options: re-read on every measure plus a `matchMedia`/resize listener,
-   or require the host to call `update()`. To settle with a prototype.
+1. **B-042(a):** reproduced. A shrink-to-fit parent that is also a size container, with the
+   box's `max-width: 100%`. See §11.1, which proposes widening §5's zero-room error to
+   intrinsic axes.
+2. **Reading `--tile-size`:** settled. A probe element whose width is `var(--tile-size)`, watched
+   by the existing `ResizeObserver` (§11.2).
 3. **The Gallery window** (§8): a small change in `preview/decorations.ts`, but it changes what the
    Gallery shows for styles that use `gradient` or `everyNth`.
 4. **`options.responsive` on a decoration:** today a style's own rules are dropped and the host's
    are applied. With fill axes and `--tile-size`, is there anything left that a decoration needs
    them for? If not, ignore them on decorations and say so in the guide.
+
+## 11. Build step 0 — findings (2026-11-24)
+
+Investigation only; no package code changed. Measured in Chromium, WebKit and Firefox (Playwright
+1.56.1) on an Apple M2 Pro, Node 22.
+
+### 11.1 B-042(a): reproduced, and the cause is one CSS rule pair
+
+Fixture: `apps/demo/repro.html` (`src/BoxRepro.svelte`). It holds one 3 × 2 decoration at 40 px
+(so 120 × 80) in each of 21 parent arrangements, each mounted 6 ways: Svelte or vanilla
+`TileDecorationRenderer`, with or without `options.responsive` (the inner `container-type`
+wrapper), and for vanilla, built attached, built detached and appended a frame later, or built
+under `display: none`. That is 126 cases.
+
+**Result, the same in all three engines.** 114 cases draw at 120 × 80. The 12 that collapse are
+exactly the two parent arrangements where the **absolutely positioned parent is also a size
+container**: `position: absolute; top: 0; right: 0; container-type: inline-size` (or `size`).
+There the parent, the decoration box and the render box are all 0 wide, in every mount variant.
+Mount path, timing and the package's own responsive wrapper make no difference.
+
+**Minimal pair, with no package code (also the same in all three engines):**
+
+| Parent | Child | Parent | Child |
+|---|---|---|---|
+| `position:absolute; container-type:inline-size` | `width:120px; max-width:100%` | 0 × 0 | **0 × 0** |
+| same | `width:120px` (no max-width) | 0 × 80 | 120 × 80, overflowing |
+| `position:absolute` (no container) | `width:120px; max-width:100%` | 120 × 80 | 120 × 80 |
+| `display:block; container-type:inline-size` | same | 360 × 80 | 120 × 80 |
+| `position:absolute; container-type:inline-size; width:120px` | same | 120 × 80 | 120 × 80 |
+| `inline-block` / `float` / flex item, each with `container-type:inline-size` | same | 0 wide | **0 wide** |
+
+**Cause.** A size container is laid out as if it had no content on that axis (size containment),
+so its intrinsic width is 0. A shrink-to-fit parent (absolute without both insets or a width, a
+float, inline-block, a flex item, an `auto` grid track) therefore resolves to 0 wide. The
+decoration box's `max-width: 100%` (`tileset.css:145`) then clamps it to 0. Without the
+`max-width` it would draw at full size and overflow its 0-wide parent. Giving the parent a width,
+which is what the host did, fixes it. That matches the report: "I had to set my element to
+`columns × cellSize`".
+
+The host's page is not available, so *why* their parent was a size container is not known. Likely
+reasons: the host wanted an `@container` rule there, or a framework sets `container-type` on its
+layout cells. Worth asking.
+
+**Consequence for the design (proposed, for Pol):**
+
+- §5 says an intrinsic axis works "with any positioning, including a shrink-to-fit absolute box".
+  That does not hold when that box is a size container. CSS gives the child no way to give it a
+  size. Under the new design, `max-width: 100%` would hide every tile, without a sound, so the
+  bug would come back as "zero tiles" instead of "zero width".
+- So the zero-room development error in §5 should cover **any axis whose room measures zero while
+  it wants at least one tile**, intrinsic or fill, not only a fill axis. The message should name
+  this cause: "the container measures 0 wide. If it is a size container (`container-type`) that
+  sizes itself from its content (absolute without insets, float, inline-block, flex item), give it
+  a width."
+- The production behaviour is unchanged: draw nothing on that axis, never throw.
+- The fixture stays and is cut down in Block 4 to the container case and the §5 placements.
+
+### 11.2 Reading `--tile-size`: a probe element watched by the `ResizeObserver`
+
+Prototype (scratch script, not committed) comparing three approaches across ten triggers:
+
+| Trigger | 1. `getComputedStyle` re-read on box/window resize | 2. `@property` registered `<length>` | 3. Probe element |
+|---|---|---|---|
+| `@media` (viewport) | fires; value right | value px; fires only via approach 1's listener | fires; px |
+| `@container` | **no event** | **no event** | fires; px |
+| class on an ancestor | **no event** | **no event** | fires; px |
+| inline `style` on the host | **no event** | **no event** | fires; px |
+| `2.5rem` | raw `"2.5rem"` | `40px` | fires; 40 px |
+| root `font-size` change (rem) | **no event**, still `"2.5rem"` | no event | fires; 50 px |
+| `calc(10px + 1.5rem)` | raw string | `40px` | fires; 40 px |
+| unset | `""` | `0px` | fires; 0 px |
+
+The table is the same in Chromium, WebKit and Firefox.
+
+**Chosen: 3, the probe element.** It is a child of the decoration box with `position: absolute;
+height: 0; visibility: hidden; pointer-events: none; width: var(--tile-size, 0px)`, observed by
+the `Scheduler`'s existing `ResizeObserver` (`render/measure.ts`). Any change to the resolved value
+changes the probe's width, whatever caused it, so it needs no listener of its own, and the browser
+resolves every unit to px. 0 means unset, so the next source in §4's order is used.
+
+Rejected:
+- **1** misses 6 of the 10 triggers and returns tokens that would need a CSS parser.
+- **2** registers a property on the host's page globally and still notices no change.
+- **Requiring the host to call `update()`** puts on the host a job that the browser already does.
+
+To settle while building (Block 2): a percentage `--tile-size` would resolve against the probe's
+containing block, which on an intrinsic axis is a loop. It should be refused in development, or
+the probe placed so that a percentage is meaningless.
+
+### 11.3 `generate()` cost and the cap on `max*`
+
+`generate()` on a square grid, reshaped from the Mosaic template (3 operations, including 3-octave
+`valueNoise`), and from a heavy style (Mosaic plus 5 operations covering `gradient`, `everyNth`,
+`checkerboard`, `rowColumn`, a two-layer selection, and two more 3-octave `valueNoise`), 8
+operations in all. Median of 9 runs after one warm-up, in ms:
+
+| Size | Cells | Mosaic (3 ops) | Heavy (8 ops) |
+|---|---|---|---|
+| 16 × 16 | 256 | 0.50 | 0.86 |
+| 32 × 32 | 1,024 | 0.77 | 2.78 |
+| 48 × 48 | 2,304 | 2.13 | 6.32 |
+| 64 × 64 | 4,096 | 2.94 | 11.3 |
+| 96 × 96 | 9,216 | 6.39 | 26.2 |
+| 128 × 128 | 16,384 | 12.5 | 46.5 |
+
+The cost is linear in cells: about 0.7 µs per cell for Mosaic and 2.8 µs per cell for the heavy
+style. The first run costs the same as later ones.
+
+**Proposed cap: 64 per axis.** 64 × 64 is the worst case, 11 ms here for the heavy style, perhaps
+40–50 ms on a slow phone, and it runs once per spot, never on resize. 64 tiles is 1,536 px at a
+24 px tile, wider than most screens, so a larger max shows nothing more. Real decorations are far
+below the cap: a 64 × 3 margin band is 192 cells, under 1 ms.
+
+Drawing is a separate cost. The window draws only the visible tiles, so drawing is bounded by the
+box, not by `max*`. Block 1 should keep it that way: draw the window, never the whole max-size
+picture.
