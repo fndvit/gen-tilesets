@@ -17,9 +17,11 @@
   - "host rules" replaces the file's rules wholesale with one of the page's own:
     fixed 40px cells, left-aligned, below 700px.
 
-  The decorations below the hero are the second use: a `<TileDecoration>` shrinks
-  its tiles when its slot is narrower than `columns * cellSize`; one host rule
-  switching it to `sizing: "fixed"` keeps the tile size and crops instead.
+  The decoration below the hero is the second use: when its slot is narrower than
+  `columns * cellSize`, a `<TileDecoration>` keeps its tile size and hides whole
+  columns (decoration sizing, Block 2). Until then it shrank its tiles, and a host
+  rule switching to `sizing: "fixed"` was the way to crop instead; a decoration
+  now refuses `options.responsive` rules. Block 4 rewrites this section.
 -->
 <script lang="ts">
   import { activeKey, loadTilesetFile, type TilesetFile } from "@vit-foundation/gen-tilesets";
@@ -86,9 +88,8 @@
 
   const HOST_RULES: HostRule[] = [{ maxWidth: 700, sizing: "fixed", cellSize: 40, align: { x: "left" } }];
 
-  /** A decoration's tile size, and the rule that keeps it below the slot's width. */
+  /** A decoration's tile size. */
   const CELL = 44;
-  const keepTiles = (columns: number): HostRule[] => [{ maxWidth: columns * CELL - 0.01, sizing: "fixed", align: { x: "left" } }];
 
   let substrate = $state<Substrate>("dom");
   let width = $state(1100);
@@ -146,19 +147,7 @@
       <div class="slot" style="width: {slot}px;">
         <TileDecoration style={FILE} rows={3} columns={6} cellSize={CELL} options={{ substrate, provider, seed: "shrinks" }} />
       </div>
-      <figcaption>fluid — shrinks with the slot</figcaption>
-    </figure>
-    <figure>
-      <div class="slot" style="width: {slot}px;">
-        <TileDecoration
-          style={FILE}
-          rows={3}
-          columns={6}
-          cellSize={CELL}
-          options={{ substrate, provider, seed: "shrinks", responsive: keepTiles(6) }}
-        />
-      </div>
-      <figcaption>fixed below its width — keeps {CELL}px tiles, crops</figcaption>
+      <figcaption>keeps {CELL}px tiles below its width, hides whole columns</figcaption>
     </figure>
   </div>
 </section>

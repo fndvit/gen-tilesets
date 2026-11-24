@@ -51,12 +51,12 @@
 
   const RESPONSIVE: TilesetOptions["responsive"] = [{ maxWidth: 4000, sizing: "fixed" }];
 
+  // The `responsive: true` variants were dropped in decoration sizing Block 2:
+  // a decoration now refuses `options.responsive` rules in development.
   type Variant = { mount: "svelte" | "vanilla"; responsive: boolean; timing: Timing };
   const VARIANTS: Variant[] = [
     { mount: "svelte", responsive: false, timing: "attached" },
-    { mount: "svelte", responsive: true, timing: "attached" },
     { mount: "vanilla", responsive: false, timing: "attached" },
-    { mount: "vanilla", responsive: true, timing: "attached" },
     { mount: "vanilla", responsive: false, timing: "detached" },
     { mount: "vanilla", responsive: false, timing: "hidden" },
   ];

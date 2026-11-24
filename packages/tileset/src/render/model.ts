@@ -70,6 +70,7 @@ import {
 import { assetKey, DrawableCache, type AssetRef, type Drawable } from "./provider.js";
 import type { RenderRect } from "./space.js";
 import { cssTransform, isIdentityTransform, maxSpill, translationDev } from "./transform.js";
+import { WindowCache, type WindowRect } from "./window.js";
 import {
   canvasPresentation,
   domGeometry,
@@ -150,6 +151,15 @@ export interface ModelInputs {
   height: number;
   rects: readonly RenderRect[] | null;
   dpr: number;
+  /**
+   * **Internal: a decoration's window** (`docs/plans/decoration-sizing.md` §3).
+   * The part of the shaped file's grid to draw, in cells. `null` or absent for
+   * the page tileset, which draws its whole grid. Set only by
+   * `TileDecorationRenderer`, through `TilesetRenderer`'s `WINDOW` symbol — never
+   * a public option. Never empty: a decoration with nothing to show hides its
+   * frame instead, so no stage here meets a 0-row grid.
+   */
+  window?: WindowRect | null | undefined;
 }
 
 /** A shown DOM cell: the cell, its flat index, and its column and row. */
@@ -430,8 +440,44 @@ export class TilesetModel {
   // `s` and nothing else, so every cell keeps its TileState and moves to a new
   // rect. `GridCache` says why `(rows, columns)` is a sufficient key.
   readonly gridCache = new GridCache();
-  readonly #config = this.#memo(() => [this.#shaped.get().file.config], (v) => v);
-  readonly #layout = this.#memo(() => [this.#shaped.get().file.layout], (v) => v);
+  /**
+   * A decoration's picture: generated once at the shaped (max) size and sliced
+   * per window. Unused, and never generates, while `window` is `null`.
+   */
+  readonly windowCache = new WindowCache();
+
+  /**
+   * The window by value. The decoration hands in a fresh rect object per
+   * measurement; keyed on its four numbers, an unchanged window keeps its
+   * identity and nothing below re-derives.
+   */
+  readonly #window = this.#memo(
+    () => {
+      const w = this.#in.window ?? null;
+      return w === null ? [-1, -1, -1, -1] : [w.x, w.y, w.rows, w.columns];
+    },
+    (x, y, rows, columns): WindowRect | null => (rows < 0 ? null : { x, y, rows, columns }),
+  );
+
+  /**
+   * The file as drawn: the shaped file, or under a window that file reshaped to
+   * the window's `rows × columns`. Plain `reshape` keeps the bleed constant in
+   * cells, so at a decoration's zero bleed `referenceWidth` becomes `columns ×
+   * cellSize` and fluid sizing draws a tile at exactly `Wpx / columns` — the
+   * frame's cell, whatever design `cellSize` the file carries. That is why a
+   * `--tile-size` change needs no new file (`decoration.ts`).
+   *
+   * Every stage below reads `#config` and `#layout` from here, so geometry,
+   * culling, placement and the mask are the window's with no change to any of
+   * them. Without a window this is the shaped file by identity: the page path
+   * is untouched.
+   */
+  readonly #drawnFile = this.#memo(
+    () => [this.#shaped.get().file, this.#window.get()],
+    (file, w) => (w === null ? file : reshape(file, { rows: w.rows, columns: w.columns })),
+  );
+  readonly #config = this.#memo(() => [this.#drawnFile.get().config], (v) => v);
+  readonly #layout = this.#memo(() => [this.#drawnFile.get().layout], (v) => v);
   readonly #grid = this.#memo(
     () =>
       [
@@ -439,8 +485,16 @@ export class TilesetModel {
         this.#config.get(),
         this.#effectiveSeed.get(),
         this.#loadSalt.get(),
+        this.#window.get(),
+        this.#shaped.get().file.config,
       ],
-    (base, config, seed, loadSalt) => this.gridCache.get(base, config, seed, loadSalt),
+    (base, config, seed, loadSalt, w, max) =>
+      w === null
+        ? this.gridCache.get(base, config, seed, loadSalt)
+        : // A window is a slice of one max-size picture, so moving it never
+          // regenerates (`window.ts`). `max` is the shaped config: the decoration
+          // reshaped the style to its `maxRows × maxColumns`.
+          this.windowCache.get(max, seed, loadSalt, max.rows, max.columns, w),
   );
 
   readonly #ratio = this.#memo(

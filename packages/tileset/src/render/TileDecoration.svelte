@@ -8,10 +8,9 @@
   import { untrack } from "svelte";
   import "./tileset.css";
   import type { TilesetFile } from "../types.js";
-  import { decorationBox, reshapeDecoration, TileDecorationRenderer } from "./decoration.js";
+  import { assertDecoration, decorationBox, TileDecorationRenderer } from "./decoration.js";
   import { copyOptions, type TilesetOptions } from "./options.js";
-  import Placeholder from "./Placeholder.svelte";
-  import { placeholder, setAside } from "./placeholder.js";
+  import { setAside } from "./placeholder.js";
 
   interface Props {
     /**
@@ -21,7 +20,7 @@
     style: TilesetFile;
     rows: number;
     columns: number;
-    /** CSS px per tile, and so the width — `decorationWidth` says why. */
+    /** CSS px per tile — `TileDecorationInputs.cellSize`. */
     cellSize: number;
     /**
      * `<Tileset>`'s options, passed straight through. **`options.seed` is what
@@ -66,21 +65,23 @@
   });
 
   /**
-   * The server's reserved space — `<Tileset>` says why, and what it costs on a
-   * client-only mount (here also a second reshape, and its development check).
-   * Throws a reshape error in development, as the renderer does.
+   * The server's reserved space: the decoration box alone. Its size is its own
+   * inline style, which depends on no measurement (`decorationBoxStyle`), so it
+   * is exactly the box the renderer builds and hydration moves nothing. No
+   * render box and no second reshape, as there were until Block 2. Throws an
+   * invalid decoration in development, as the renderer does.
    */
-  const reserved = $derived(
-    mounted ? null : placeholder(id, reshapeDecoration(style, rows, columns, cellSize), options),
-  );
+  const reserved = $derived.by(() => {
+    if (mounted) return null;
+    assertDecoration({ style, rows, columns, cellSize, options });
+    return decorationBox({ rows, columns, cellSize, styleCellSize: style.layout.cellSize });
+  });
 </script>
 
 <!-- The host is `<Tileset>`'s: no box of its own, and marked as the package's. -->
 <div bind:this={host} data-tileset-host="" data-tileset-wrapper="" style="display: contents">
   {#if reserved !== null}
     <!-- The renderer's own decoration box, from the same record (`decorationBox`). -->
-    <div {...decorationBox(columns, cellSize)}>
-      <Placeholder p={reserved} />
-    </div>
+    <div {...reserved}></div>
   {/if}
 </div>

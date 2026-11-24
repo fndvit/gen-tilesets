@@ -54,10 +54,11 @@ documented with the engine at [`/api/index/functions/sincos/`](/api/index/functi
 **Not exported** from this entry point, although exported from their modules: `ImageBank`,
 `NaturalSizeChecks` (`images.ts`); `TilesetModel`, `Memo`, `cellStyle`, `domBoxStyle`,
 `canvasBoxStyle`, `extentStyle`, `affineCellStyle`, `measuredCellStyle` (`model.ts`); `placeholder`,
-`setAside` (`placeholder.ts`); `decorationBox`, `decorationWidth`, `reshapeDecoration`
-(`decoration.ts`); `InstanceStyle`, `STYLE_ATTRIBUTE` (`styles.ts`); `copyOptions` (`options.ts`); `resolveDrawable`,
+`setAside` (`placeholder.ts`); `decorationBox`, `decorationBoxStyle`, `frameStyle`, `reshapeDecoration`,
+`decorationErrors`, `assertDecoration`, `roomErrors` (`decoration.ts`); `WINDOW` (`renderer.ts`);
+`RoomObserver`, `watchRoom`, `raiseLater` (`room.ts`); `WindowCache` and the window helpers (`window.ts`); `InstanceStyle`, `STYLE_ATTRIBUTE` (`styles.ts`); `copyOptions` (`options.ts`); `resolveDrawable`,
 `recordLoadFailure`, `loadBlocked` (`provider.ts`); `drawnTiles`, `DrawnTiles` (`occlusion.ts`); `Scheduler`, `MeasureEnv`,
-`browserEnv`, `WRAPPER_ATTRIBUTE`, `scopeOf`, `currentDpr`, `observeDpr` (`measure.ts`); `GridCache`,
+`browserEnv`, `layoutSize`, `WRAPPER_ATTRIBUTE`, `scopeOf`, `currentDpr`, `observeDpr` (`measure.ts`); `GridCache`,
 `FlipFlop`, `inertCellSizeRules` (`breakpoints.ts`).
 
 ### Inputs → outputs

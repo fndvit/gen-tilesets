@@ -49,7 +49,7 @@
 
 .tileset[data-tileset-box] {
   /* See the header. */
-  --gen-tilesets: vcd3122af;
+  --gen-tilesets: v4d7938ad;
   position: relative;
   display: block;
   width: 100%;
@@ -139,9 +139,49 @@
   user-select: none;
 }
 
-/* `<TileDecoration>`'s box. `width` is inline because it is data; see
-   `decorationWidth` in `decoration.ts` for why this is a default with a
-   reason rather than a hedge. */
+/* `<TileDecoration>`'s box. Its size is inline because it is data, per axis
+   (`decorationBoxStyle` in `decoration.ts`): `100%` on a fill axis, `n × cell`
+   on an intrinsic one, where `max-width: 100%` now hides whole tiles instead of
+   scaling them. `position: relative` places the frame and the probe; `overflow:
+   hidden` makes "never draws outside its box" (`decoration-sizing.md` §3) a
+   rule rather than a hope, scaled or rotated edge tiles included. No padding
+   and no border, as S9 gives the render box: the room it reports is then its
+   content box with nothing to qualify. */
 .decoration[data-tileset-decoration] {
-  max-width: 100%;
+  position: relative;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+}
+
+/* The frame: the window's size and its anchor's sides are inline
+   (`frameStyle`). Absolute, so it gives the box no size: a count can never feed
+   back into the room it was counted from. */
+.decoration-window[data-tileset-window] {
+  position: absolute;
+}
+
+/* Inside a frame, the render box takes its height from the frame, not from its
+   canvas or `.extent` as a page tileset's does (S8). The frame is already the
+   exact window in px, so nothing is lost; what is gained is that no render can
+   resize the box the scheduler observes. Without it, a window change renders
+   once with the new rect and the old width (`room.ts`), the canvas briefly
+   changes the box's height at the depth being observed, and WebKit reports
+   "ResizeObserver loop completed with undelivered notifications". A declared
+   height also wins over the inline `aspect-ratio` the box carries before its
+   first measurement. */
+.decoration-window[data-tileset-window] > .tileset[data-tileset-box] {
+  height: 100%;
+}
+
+/* The `--tile-size` probe (`decoration-sizing.md` §11.2): its width is
+   `var(--tile-size, <style cellSize>)` inline, so the browser resolves every
+   unit to px and the ResizeObserver reports every change, whatever caused it. */
+.decoration-probe[data-tileset-probe] {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 0;
+  visibility: hidden;
+  pointer-events: none;
 }

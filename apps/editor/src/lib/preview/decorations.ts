@@ -87,7 +87,7 @@ export interface GalleryLayout {
 /**
  * The spans split into rows at `cell`: greedy, in order, a row taking spots
  * while they fit `width`. A spot wider than `width` on its own still gets a
- * row (it scales down, `max-width: 100%`).
+ * row, and shows the whole columns that fit ({@link shownColumns}).
  *
  * **Computed here and drawn as is, not left to `flex-wrap`**: Fit chooses a
  * cell by how many rows the spots take, so the rows drawn must be the rows it
@@ -192,10 +192,12 @@ export function spotSeed(index: number, reroll: number): string {
 /**
  * Why the file cannot be drawn as a decoration at this shape, or `[]`.
  *
- * Exactly the check `reshapeDecoration` throws on in a development build
- * (`packages/tileset/src/render/decoration.ts`), with the same shape it uses,
- * asked first so the preview can say it in place instead of the component
- * throwing. In practice it fires for a `rect` or `cellList` operation, and its
+ * The style half of the package's development check (`decorationErrors` in
+ * `packages/tileset/src/render/decoration.ts`: `reshapeErrors` at the preset's
+ * shape), asked first so the preview can say it in place instead of the
+ * component throwing. The rest of that check — the placement, the `cellSize`
+ * domain, `options.sizing`/`responsive` — is about inputs this preview writes
+ * itself, always valid, so it is not repeated here. In practice it fires for a `rect` or `cellList` operation, and its
  * message names it. Nothing is drawn then: drawing the file without that
  * operation would show a picture no host could get (failure is loud).
  */
@@ -242,6 +244,19 @@ export function boundOperations(
       ...new Set(op.selection.filter((layer) => isCoordinateBound([layer])).map((layer) => labelFor(layer.type))),
     ],
   }));
+}
+
+/**
+ * How many of a spot's columns show in `width` px at `cell`: all of them, or the
+ * whole columns that fit. Since decoration sizing Block 2 a decoration narrower
+ * than `columns × cell` keeps its tile size and hides whole columns instead of
+ * scaling down, so the spot's frame, grid lattice and caption follow this count
+ * rather than `span.columns`. Never below 1 for a measured width: the lattice
+ * divides by it.
+ */
+export function shownColumns(span: Span, cell: number, width: number): number {
+  if (!(width > 0) || !(cell > 0)) return span.columns;
+  return Math.max(1, Math.min(span.columns, Math.floor((width + 0.05) / cell)));
 }
 
 /**

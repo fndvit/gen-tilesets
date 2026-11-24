@@ -64,7 +64,7 @@ export interface WindowRect {
  * Rejected: 1e-6 of a cell (the first version), which covered float noise only
  * and lost a tile at ordinary zoom levels.
  */
-const ROOM_SLACK_PX = 0.05;
+export const ROOM_SLACK_PX = 0.05;
 
 /**
  * How many whole tiles show on one axis (§3 "whole tiles only", §5).
@@ -171,9 +171,9 @@ export function windowGrid(grid: Grid<TileState>, rect: WindowRect): Grid<TileSt
 export interface Placement {
   rows: Axis;
   columns: Axis;
-  maxRows?: number;
-  maxColumns?: number;
-  anchor?: Anchor;
+  maxRows?: number | undefined;
+  maxColumns?: number | undefined;
+  anchor?: Anchor | undefined;
 }
 
 /**

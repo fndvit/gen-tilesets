@@ -34,9 +34,11 @@
   the measured area, which grows the cell — a loop. At a fixed cell they stay
   in the flow and the preview scrolls, as before.
 
-  Spots keep `tileset.css`'s `max-width: 100%`: a spot wider than the column
-  scales down, exactly as it would in a narrow page, rather than being given a
-  scroll a page would never have.
+  A spot wider than the column shows the whole columns that fit, exactly as it
+  would in a narrow page (decoration sizing Block 2: tiles keep their size), rather
+  than being given a scroll a page would never have. The frame, its lattice and
+  the caption follow the shown count (`shownColumns`), so the grid lines stay on
+  cell edges.
 -->
 <script lang="ts">
   import type { Operation, TilesetFile } from "@vit-foundation/gen-tilesets";
@@ -49,6 +51,7 @@
     FIT,
     GALLERY,
     packRows,
+    shownColumns,
     spanLabel,
     spotSeed,
     type GalleryMetrics,
@@ -137,11 +140,12 @@
       <div class="row">
         {#each row as i (preview.decorationView === "custom" ? "custom" : i)}
           {@const span = spots[i]!}
+          {@const shown = shownColumns(span, layout.cell, areaWidth)}
           <figure class="spot">
             <div
               class="frame"
               class:grid={preview.showGrid}
-              style="--columns: {span.columns}; --rows: {span.rows}; max-width: {span.columns * layout.cell}px;"
+              style="--columns: {shown}; --rows: {span.rows}; max-width: {shown * layout.cell}px;"
             >
               <TileDecoration
                 {style}
@@ -151,7 +155,9 @@
                 options={{ ...options, seed: spotSeed(i, preview.reroll) }}
               />
             </div>
-            <figcaption class="t-label">{spanLabel(span)}</figcaption>
+            <figcaption class="t-label">
+              {spanLabel(span)}{shown < span.columns ? ` · ${shown} shown` : ""}
+            </figcaption>
           </figure>
         {/each}
       </div>
@@ -206,9 +212,9 @@
   }
 
   /*
-    Sized by the decoration inside it (its box is `columns * cellSize` wide,
-    with an aspect ratio), so the grid lines below land on cell edges at any
-    scale: they are fractions of the frame, not px.
+    Sized by the decoration inside it (its box is `rows * cellSize` tall and,
+    capped by `max-width`, `shown * cellSize` wide), so the grid lines below land
+    on cell edges: they are fractions of the frame, not px.
   */
   .frame {
     position: relative;

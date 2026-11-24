@@ -42,7 +42,7 @@ scroll. The bar's readout says the cell actually drawn. Everything is preview st
 | `MAX_SPAN` | `12`. Past that a decoration is a page tileset, which Page mode previews. |
 | `parseSpan(text)` | A whole number in `[1, MAX_SPAN]`, else `null`: refused, never clamped (**E5**). |
 | `spotSeed(index, reroll)` | `"decoration-<index>-<reroll>"`. Fixed by position and reroll count, so an edit redraws each spot with the same seed and before/after can be compared. |
-| `decorationErrors(file, span, cellSize)` | `reshapeErrors` with the decoration preset's shape (`bleed: 0, yOffset: 0`): the check `reshapeDecoration` throws on in development, asked first. |
+| `decorationErrors(file, span, cellSize)` | `reshapeErrors` with the decoration preset's shape (`bleed: 0, yOffset: 0`): the style half of the package's development check (`decorationErrors`), asked first. |
 | `boundOperations(file, numbered?)` | The coordinate-bound operations, as `{ id, index, labels }`: the card's number (counted in `numbered`, the saved stack, so hidden operations do not shift it) and the pinning layers' labels ("Drag", "Handpick"). |
 | `spanLabel(span)` | `"columns × rows"`, as the package's decoration errors read. |
 

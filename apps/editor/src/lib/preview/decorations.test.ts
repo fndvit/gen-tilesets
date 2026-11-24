@@ -20,6 +20,7 @@ import {
   MIN_FIT_CELL,
   packRows,
   parseSpan,
+  shownColumns,
   spanLabel,
   spotSeed,
 } from "./decorations.js";
@@ -182,5 +183,16 @@ describe("boundOperations", () => {
 describe("spanLabel", () => {
   it("reads columns × rows", () => {
     expect(spanLabel({ rows: 3, columns: 2 })).toBe("2 × 3");
+  });
+});
+
+describe("shownColumns", () => {
+  it("is every column with room, else the whole columns that fit, never below 1", () => {
+    const span = { rows: 3, columns: 6 };
+    expect(shownColumns(span, 96, 1000)).toBe(6);
+    expect(shownColumns(span, 96, 400)).toBe(4);
+    expect(shownColumns(span, 96, 383.97)).toBe(4);
+    expect(shownColumns(span, 96, 50)).toBe(1);
+    expect(shownColumns(span, 96, 0)).toBe(6);
   });
 });
