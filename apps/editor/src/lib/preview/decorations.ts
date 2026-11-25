@@ -1,12 +1,15 @@
 /**
  * The preview's Decorations mode: the file drawn as a decoration style, through
- * the package's own `<TileDecoration>`, at fixed shapes.
+ * the package's own `<TileDecoration>`: a Gallery of fixed shapes, and a
+ * Placement the author sets up and resizes (decoration sizing §8).
  *
  * A file meant only for decorations used to be authored blind: the preview
  * drew it as a page tileset at a width, never at the 1×1, 3×2, 1×4 a host
  * places it at. This module is the arithmetic of that view; it holds no runes
- * so the tests can load it (`CLAUDE.md`, *Testing*). Like everything in
- * `view.svelte.ts`, none of it is ever written to the file (**E11**).
+ * so the tests can load it (`CLAUDE.md`, *Testing*). It writes nothing to the
+ * file (**E11**): the two Placement settings that are file defaults, the max
+ * and the anchor, are edited by `document.ts` transitions through
+ * `session.apply`, so they can be undone.
  */
 
 import {
@@ -16,6 +19,7 @@ import {
   type Operation,
   type TilesetFile,
 } from "@vit-foundation/gen-tilesets";
+import { roomErrors, visibleCount, type Axis } from "@vit-foundation/gen-tilesets/render";
 import { labelFor } from "../operations/labels.js";
 
 export interface Span {
@@ -30,7 +34,7 @@ export interface Span {
  * Seven, because at a fixed cell size of 44 they fit two rows of a 1024px
  * column, and at Fit they still read as tiles rather than as specks; more
  * would turn the gallery into a scroll. Fixed rather than editable:
- * the Custom view is where a specific shape is asked for (Pol), and a gallery
+ * the Placement view is where a specific placement is asked for (Pol), and a gallery
  * that changes under you is no longer a stable reference to judge edits by.
  */
 export const GALLERY: readonly Span[] = [
@@ -57,7 +61,7 @@ export type CellSetting = number | typeof FIT;
 export const DEFAULT_CELL: CellSetting = FIT;
 
 /**
- * Fit never goes past this. Uncapped, a 1×1 Custom spot fills the whole area
+ * Fit never goes past this. Uncapped, a 1×1 spot fills the whole area
  * and stops reading as a decoration — ornament beside content — and becomes a
  * poster. 160 is a bit over the largest fixed size (96) by the same ratio the
  * fixed sizes step by.
@@ -152,28 +156,6 @@ function rowWidth(spans: readonly Span[], row: readonly number[], cell: number, 
   return row.reduce((sum, i) => sum + spans[i]!.columns * cell, 0) + (row.length - 1) * gap;
 }
 
-/** The Custom view's starting shape, the docs' example. */
-export const DEFAULT_CUSTOM: Span = { rows: 3, columns: 2 };
-
-/**
- * The largest rows or columns Custom takes. A decoration is ornament beside
- * content; past a dozen tiles it is a page tileset, which the Page mode
- * already previews. Also keeps a stray "200" from mounting 40,000 cells.
- */
-export const MAX_SPAN = 12;
-
-/**
- * Custom's rows/columns field: a whole number in `[1, MAX_SPAN]`, else `null`
- * — refused, never clamped, as every numeric field in the editor (`fields.ts`,
- * **E5**): the field holds the text and the view keeps its last good value.
- */
-export function parseSpan(text: string): number | null {
-  const trimmed = text.trim();
-  if (!/^\d+$/.test(trimmed)) return null;
-  const n = Number(trimmed);
-  return n >= 1 && n <= MAX_SPAN ? n : null;
-}
-
 /**
  * The seed a spot draws with. `options.seed` is what makes two decorations of
  * one size differ (`TileDecorationInputs.options`), so each spot gets its own,
@@ -265,4 +247,244 @@ export function shownColumns(span: Span, cell: number, width: number): number {
  */
 export function spanLabel(span: Span): string {
   return `${span.columns} × ${span.rows}`;
+}
+
+// ---------------------------------------------------------------------------
+// The window — decoration sizing §8, §10 item 3
+// ---------------------------------------------------------------------------
+
+/**
+ * The picture size a fill axis uses when the file has no `decoration.max*`:
+ * Placement passes it as the host's `max*` (view state, never written; Pol,
+ * 2026-11-25), and the Gallery generates at it, so the two show one picture.
+ *
+ * 12 because a decoration is ornament beside content: past a dozen tiles it is
+ * a page tileset, which the Page mode already previews. Rejected: switching an
+ * axis to Fill writing the count into the file, which would make a view toggle
+ * an undo entry; and refusing to draw until a max is set, which hides the very
+ * picture the author is choosing a max for.
+ */
+export const FALLBACK_MAX = 12;
+
+/** The largest count the Placement view's Count field takes. Same reasoning as {@link FALLBACK_MAX}. */
+export const MAX_COUNT = 12;
+
+/**
+ * Placement's Count field: a whole number in `[1, MAX_COUNT]`, else `null` —
+ * refused, never clamped, as every numeric field in the editor (`fields.ts`,
+ * **E5**): the field holds the text and the view keeps its last good value.
+ */
+export function parseCount(text: string): number | null {
+  const trimmed = text.trim();
+  if (!/^\d+$/.test(trimmed)) return null;
+  const n = Number(trimmed);
+  return n >= 1 && n <= MAX_COUNT ? n : null;
+}
+
+/**
+ * The size every Gallery spot generates at: per axis, the file's
+ * `decoration.max*`, else {@link FALLBACK_MAX}, and never below the largest
+ * spot on that axis.
+ *
+ * **Why a window, not a picture per shape** (§8): `gradient` normalises over
+ * its extent and `everyNth` counts over the columns, so a spot generated at its
+ * own size shows a different pattern from the same style at a host's max size.
+ * Generated at the max a host gets (the file's, or Placement's fallback) and
+ * windowed from the file's anchor, each spot is what a host would see. The
+ * floor at the largest spot is because an intrinsic count above its max is a
+ * placement error; a file max that small shows the spot's own size instead.
+ */
+export function galleryMax(file: TilesetFile, spans: readonly Span[] = GALLERY): { maxRows: number; maxColumns: number } {
+  const d = file.decoration;
+  return {
+    maxRows: Math.max(d?.maxRows ?? FALLBACK_MAX, ...spans.map((s) => s.rows)),
+    maxColumns: Math.max(d?.maxColumns ?? FALLBACK_MAX, ...spans.map((s) => s.columns)),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Placement — decoration sizing §8
+// ---------------------------------------------------------------------------
+
+/**
+ * One axis as the Placement strip holds it. Both fields are kept across a
+ * switch, so Fill → Count → Fill returns to the same count. View state (§8):
+ * whether an axis fills depends on where a host puts the decoration, which the
+ * file cannot know (§6).
+ */
+export interface PlacementAxis {
+  mode: "fill" | "count";
+  /** The intrinsic count, used when `mode` is `"count"`. */
+  count: number;
+}
+
+export interface Placement {
+  columns: PlacementAxis;
+  rows: PlacementAxis;
+}
+
+/** A margin band, the common case (§4): the width fills, two rows. */
+export const DEFAULT_PLACEMENT: Placement = {
+  columns: { mode: "fill", count: 4 },
+  rows: { mode: "count", count: 2 },
+};
+
+/**
+ * Placement's tile size: `"file"` passes neither `cellSize` nor `--tile-size`,
+ * so the style's own default shows (`decoration.cellSize`, else
+ * `layout.cellSize`); a number is set as `--tile-size` on the container, the
+ * way a host's CSS would (§4, §8 "Cell px stands in for `--tile-size`"). Fit has
+ * no meaning here: the container is the size the author drags it to.
+ */
+export const FILE_CELL = "file";
+export type PlacementCell = number | typeof FILE_CELL;
+
+/** The tile size in px a placement draws at. */
+export function placementTileSize(file: TilesetFile, cell: PlacementCell): number {
+  return cell === FILE_CELL ? (file.decoration?.cellSize ?? file.layout.cellSize) : cell;
+}
+
+type MaxKey = "maxColumns" | "maxRows";
+const MAX_KEY = { columns: "maxColumns", rows: "maxRows" } as const satisfies Record<keyof Placement, MaxKey>;
+
+/** The strip's max field on a fill axis: the file's default, or the view's fallback, which the file lacks. */
+export function maxField(file: TilesetFile, axis: keyof Placement): { value: number; inFile: boolean } {
+  const v = file.decoration?.[MAX_KEY[axis]];
+  return v === undefined ? { value: FALLBACK_MAX, inFile: false } : { value: v, inFile: true };
+}
+
+/** The `max*` an axis generates at: its count, or the fill axis's max ({@link maxField}). */
+export function axisMax(file: TilesetFile, placement: Placement, axis: keyof Placement): number {
+  const a = placement[axis];
+  return a.mode === "count" ? a.count : maxField(file, axis).value;
+}
+
+/**
+ * What the Placement view hands `<TileDecoration>` besides the style and
+ * options: the two axes, and a `max*` only where a fill axis has none in the
+ * file (the fallback). Everything else — the max the file does have, the
+ * anchor — is left to the package's own resolution (`effectivePlacement`), so
+ * the preview reads the file defaults exactly as a host's page does.
+ */
+export interface PlacementProps {
+  columns: Axis;
+  rows: Axis;
+  maxColumns?: number;
+  maxRows?: number;
+}
+
+export function placementProps(file: TilesetFile, placement: Placement): PlacementProps {
+  const props: PlacementProps = {
+    columns: placement.columns.mode === "fill" ? "fill" : placement.columns.count,
+    rows: placement.rows.mode === "fill" ? "fill" : placement.rows.count,
+  };
+  for (const axis of ["columns", "rows"] as const) {
+    if (placement[axis].mode === "fill" && !maxField(file, axis).inFile) props[MAX_KEY[axis]] = FALLBACK_MAX;
+  }
+  return props;
+}
+
+/** The container's measured size, in CSS px. */
+export interface Room {
+  width: number;
+  height: number;
+}
+
+/**
+ * How many whole tiles show on each axis, by the package's own rule
+ * (`visibleCount`), so the readout cannot disagree with the picture.
+ *
+ * The container's size stands in for the decoration box's. On a fill axis the
+ * box is the container; on an intrinsic one it is `min(n × cell, container)`
+ * wide and `n × cell` tall (the container's height is then the box's), and
+ * `visibleCount` caps an intrinsic axis at `n` anyway.
+ */
+export function placementCounts(
+  file: TilesetFile,
+  placement: Placement,
+  room: Room,
+  cell: number,
+): { columns: number; rows: number } {
+  const props = placementProps(file, placement);
+  return {
+    columns: visibleCount(props.columns, axisMax(file, placement, "columns"), room.width, cell),
+    rows: visibleCount(props.rows, axisMax(file, placement, "rows"), room.height, cell),
+  };
+}
+
+/** The bar's readout (§8): "312 × 88 px → 7 × 2 tiles (max 12 × 2)", columns first as every size here. */
+export function placementReadout(file: TilesetFile, placement: Placement, room: Room, cell: number): string {
+  const n = placementCounts(file, placement, room, cell);
+  const px = `${Math.round(room.width)} × ${Math.round(room.height)} px`;
+  const max = `${axisMax(file, placement, "columns")} × ${axisMax(file, placement, "rows")}`;
+  return `${px} → ${n.columns} × ${n.rows} tiles (max ${max})`;
+}
+
+/**
+ * The zero-room development error (§5), by the package's own `roomErrors`, for
+ * the container as measured. The package raises it to the console in a
+ * development build only, where an author in the editor would never see it;
+ * the editor shows it as a notice instead (Pol, 2026-11-25).
+ */
+export function placementRoomErrors(file: TilesetFile, placement: Placement, room: Room): string[] {
+  const props = placementProps(file, placement);
+  return [
+    ...roomErrors("columns", props.columns, axisMax(file, placement, "columns"), room.width),
+    ...roomErrors("rows", props.rows, axisMax(file, placement, "rows"), room.height),
+  ];
+}
+
+/** What Copy code shows: the markup, and the CSS a fixed tile size needs, or `null`. */
+export interface PlacementCode {
+  markup: string;
+  css: string | null;
+}
+
+/**
+ * Copy code (§6, §8): `style`, `seed`, `columns`/`rows`, and **only the fields
+ * that differ from the file**. A prop overrides the file, so a call site that
+ * repeated every default would stop following later edits to the style. So:
+ *
+ * - `max*` only on a fill axis the file gives none (the preview's fallback).
+ * - No `anchor`: the strip edits the file's, so it is the file's by definition.
+ * - No `cellSize`: a fixed Cell px is `--tile-size` here, so it is written as
+ *   the CSS a host would put on its own container, and "File" writes nothing.
+ */
+export function placementCode(file: TilesetFile, placement: Placement, seed: string, cell: PlacementCell): PlacementCode {
+  const p = placementProps(file, placement);
+  const attr = (name: string, v: Axis): string => (v === "fill" ? `${name}="fill"` : `${name}={${v}}`);
+  const lines = [
+    "<TileDecoration",
+    "  {style}",
+    `  ${attr("columns", p.columns)}`,
+    `  ${attr("rows", p.rows)}`,
+    ...(p.maxColumns !== undefined ? [`  maxColumns={${p.maxColumns}}`] : []),
+    ...(p.maxRows !== undefined ? [`  maxRows={${p.maxRows}}`] : []),
+    `  options={{ seed: ${JSON.stringify(seed)} }}`,
+    "/>",
+  ];
+  const css =
+    cell === FILE_CELL
+      ? null
+      : ["/* On the element that holds the decoration. */", ".decoration-holder {", `  --tile-size: ${cell}px;`, "}"].join("\n");
+  return { markup: lines.join("\n"), css };
+}
+
+/**
+ * The container before the author first drags it: 60% of the area's width,
+ * so the fill axis visibly has room to grow and to shrink, and three of the
+ * file's tiles tall for a fill height. Within the area, never negative.
+ */
+export function defaultContainer(area: Room, cell: number): Room {
+  return clampContainer({ width: Math.round(area.width * 0.6), height: Math.round(3 * cell) }, area);
+}
+
+/**
+ * The container held inside the area, and at least 0. **0 is allowed on
+ * purpose**: a fill axis with no room is the zero-room error (§5), and the
+ * author can only see the notice for it by reaching it.
+ */
+export function clampContainer(size: Room, area: Room): Room {
+  const clamp = (v: number, max: number): number => Math.round(Math.max(0, Math.min(v, Math.max(0, max))));
+  return { width: clamp(size.width, area.width), height: clamp(size.height, area.height) };
 }

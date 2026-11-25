@@ -16,10 +16,24 @@ import {
   GALLERY,
   galleryHeight,
   MAX_FIT_CELL,
-  MAX_SPAN,
+  clampContainer,
+  defaultContainer,
+  DEFAULT_PLACEMENT,
+  FALLBACK_MAX,
+  FILE_CELL,
+  galleryMax,
+  MAX_COUNT,
+  maxField,
   MIN_FIT_CELL,
   packRows,
-  parseSpan,
+  parseCount,
+  placementCode,
+  placementCounts,
+  placementProps,
+  placementReadout,
+  placementRoomErrors,
+  placementTileSize,
+  type Placement,
   shownColumns,
   spanLabel,
   spotSeed,
@@ -40,12 +54,12 @@ function fileWith(...ops: Operation[]): TilesetFile {
 }
 
 describe("GALLERY", () => {
-  it("holds distinct shapes the Custom view would also accept", () => {
+  it("holds distinct shapes the Placement Count field would also accept", () => {
     const labels = GALLERY.map(spanLabel);
     expect(new Set(labels).size).toBe(GALLERY.length);
     for (const s of GALLERY) {
-      expect(parseSpan(String(s.rows))).toBe(s.rows);
-      expect(parseSpan(String(s.columns))).toBe(s.columns);
+      expect(parseCount(String(s.rows))).toBe(s.rows);
+      expect(parseCount(String(s.columns))).toBe(s.columns);
     }
   });
 
@@ -116,16 +130,16 @@ describe("fitGallery", () => {
   });
 });
 
-describe("parseSpan", () => {
-  it("takes whole numbers from 1 to MAX_SPAN", () => {
-    expect(parseSpan("1")).toBe(1);
-    expect(parseSpan(" 4 ")).toBe(4);
-    expect(parseSpan(String(MAX_SPAN))).toBe(MAX_SPAN);
+describe("parseCount", () => {
+  it("takes whole numbers from 1 to MAX_COUNT", () => {
+    expect(parseCount("1")).toBe(1);
+    expect(parseCount(" 4 ")).toBe(4);
+    expect(parseCount(String(MAX_COUNT))).toBe(MAX_COUNT);
   });
 
   it("refuses rather than clamps everything else", () => {
-    for (const text of ["", "0", "-1", "2.5", "1e1", "abc", String(MAX_SPAN + 1)]) {
-      expect(parseSpan(text)).toBeNull();
+    for (const text of ["", "0", "-1", "2.5", "1e1", "abc", String(MAX_COUNT + 1)]) {
+      expect(parseCount(text)).toBeNull();
     }
   });
 });
@@ -194,5 +208,114 @@ describe("shownColumns", () => {
     expect(shownColumns(span, 96, 383.97)).toBe(4);
     expect(shownColumns(span, 96, 50)).toBe(1);
     expect(shownColumns(span, 96, 0)).toBe(6);
+  });
+});
+
+function withDefaults(decoration: TilesetFile["decoration"]): TilesetFile {
+  return { ...newDocument(), decoration };
+}
+
+const band: Placement = DEFAULT_PLACEMENT; // columns fill, rows count 2
+const both: Placement = { columns: { mode: "count", count: 3 }, rows: { mode: "count", count: 2 } };
+
+describe("galleryMax", () => {
+  it("is the fallback with no file max, and the file's when it has one", () => {
+    expect(galleryMax(newDocument())).toEqual({ maxRows: FALLBACK_MAX, maxColumns: FALLBACK_MAX });
+    expect(galleryMax(withDefaults({ maxColumns: 20, maxRows: 6 }))).toEqual({ maxRows: 6, maxColumns: 20 });
+  });
+
+  it("never goes below the largest spot, which would be a count above its max", () => {
+    expect(galleryMax(withDefaults({ maxColumns: 2, maxRows: 1 }))).toEqual({ maxRows: 4, maxColumns: 4 });
+  });
+});
+
+describe("maxField and placementProps", () => {
+  it("falls back to FALLBACK_MAX on a fill axis the file gives no max, and says so", () => {
+    expect(maxField(newDocument(), "columns")).toEqual({ value: FALLBACK_MAX, inFile: false });
+    expect(placementProps(newDocument(), band)).toEqual({ columns: "fill", rows: 2, maxColumns: FALLBACK_MAX });
+  });
+
+  it("leaves a file max to the package", () => {
+    const file = withDefaults({ maxColumns: 9 });
+    expect(maxField(file, "columns")).toEqual({ value: 9, inFile: true });
+    expect(placementProps(file, band)).toEqual({ columns: "fill", rows: 2 });
+  });
+
+  it("passes counts as numbers and no max on intrinsic axes", () => {
+    expect(placementProps(newDocument(), both)).toEqual({ columns: 3, rows: 2 });
+  });
+});
+
+describe("placementTileSize", () => {
+  it("is the file's decoration cell, else its layout cell, under File; else the px chosen", () => {
+    const file = newDocument();
+    expect(placementTileSize(file, FILE_CELL)).toBe(file.layout.cellSize);
+    expect(placementTileSize(withDefaults({ cellSize: 30 }), FILE_CELL)).toBe(30);
+    expect(placementTileSize(file, 44)).toBe(44);
+  });
+});
+
+describe("placementCounts and placementReadout", () => {
+  it("counts whole tiles in the room, capped by the max", () => {
+    const file = withDefaults({ maxColumns: 12 });
+    expect(placementCounts(file, band, { width: 312, height: 88 }, 44)).toEqual({ columns: 7, rows: 2 });
+    expect(placementCounts(file, band, { width: 5000, height: 88 }, 44)).toEqual({ columns: 12, rows: 2 });
+    expect(placementReadout(file, band, { width: 312, height: 88 }, 44)).toBe("312 × 88 px → 7 × 2 tiles (max 12 × 2)");
+  });
+});
+
+describe("placementRoomErrors", () => {
+  it("names a fill axis that measures 0, and nothing with room", () => {
+    const file = newDocument();
+    expect(placementRoomErrors(file, band, { width: 300, height: 88 })).toEqual([]);
+    const errors = placementRoomErrors(file, band, { width: 0, height: 88 });
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toContain('`columns: "fill"` has no room');
+  });
+
+  it("does not report room less than a tile but above 0 (§4)", () => {
+    expect(placementRoomErrors(newDocument(), band, { width: 10, height: 88 })).toEqual([]);
+  });
+});
+
+describe("placementCode", () => {
+  it("writes style, axes and seed, and the fallback max when the file has none", () => {
+    const code = placementCode(newDocument(), band, "decoration-0-0", FILE_CELL);
+    expect(code.markup).toBe(
+      [
+        "<TileDecoration",
+        "  {style}",
+        '  columns="fill"',
+        "  rows={2}",
+        `  maxColumns={${FALLBACK_MAX}}`,
+        '  options={{ seed: "decoration-0-0" }}',
+        "/>",
+      ].join("\n"),
+    );
+    expect(code.css).toBeNull();
+  });
+
+  it("leaves out what the file already says", () => {
+    const file = withDefaults({ maxColumns: 12, maxRows: 4, anchor: "top-right", cellSize: 30 });
+    const fill: Placement = { columns: { mode: "fill", count: 1 }, rows: { mode: "fill", count: 1 } };
+    const { markup } = placementCode(file, fill, "s", FILE_CELL);
+    expect(markup).not.toMatch(/max|anchor|cellSize/);
+  });
+
+  it("writes a fixed Cell px as --tile-size CSS, never as cellSize", () => {
+    const code = placementCode(newDocument(), both, "s", 44);
+    expect(code.markup).not.toContain("cellSize");
+    expect(code.css).toContain("--tile-size: 44px;");
+  });
+});
+
+describe("defaultContainer and clampContainer", () => {
+  it("starts at 60% of the width and three tiles tall, inside the area", () => {
+    expect(defaultContainer({ width: 1000, height: 600 }, 44)).toEqual({ width: 600, height: 132 });
+    expect(defaultContainer({ width: 1000, height: 100 }, 44)).toEqual({ width: 600, height: 100 });
+  });
+
+  it("holds the container between 0 and the area, so zero room is reachable", () => {
+    expect(clampContainer({ width: -20, height: 900 }, { width: 500, height: 400 })).toEqual({ width: 0, height: 400 });
   });
 });

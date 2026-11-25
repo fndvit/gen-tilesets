@@ -13,6 +13,8 @@ import {
   setYOffset,
   trimToGrid,
   type Transition,
+  setDecorationAnchor,
+  setDecorationMax,
 } from "./document.js";
 import { parseCellSize, parseReferenceWidth, parseRows, parseYOffset } from "./fields.js";
 import { SCHEMA_VERSION, validate, type Operation, type TilesetConfig, type TilesetFile } from "@vit-foundation/gen-tilesets";
@@ -300,5 +302,29 @@ describe("isBlank — whether Import asks first", () => {
   it("is false with decoration defaults, which the editor cannot re-enter yet; an empty block is blank", () => {
     expect(isBlank({ ...doc(), decoration: { maxColumns: 12 } })).toBe(false);
     expect(isBlank({ ...doc(), decoration: {} })).toBe(true);
+  });
+});
+
+describe("decoration defaults — the Placement strip's max and anchor", () => {
+  it("writes a max into the decoration block, keeping the rest, and stays valid", () => {
+    const base = { ...newDocument(), decoration: { anchor: "top-right" as const } };
+    const next = setDecorationMax("maxColumns", "12")(base);
+    expect(next.decoration).toEqual({ anchor: "top-right", maxColumns: 12 });
+    expect(validate(next)).toEqual([]);
+  });
+
+  it("refuses a max outside 1..MAX_AXIS or not whole, by identity", () => {
+    const base = newDocument();
+    for (const text of ["", "0", "2.5", "65", "abc"]) expect(setDecorationMax("maxRows", text)(base)).toBe(base);
+  });
+
+  it("is the identity when nothing changes, so no empty undo entry", () => {
+    const base = { ...newDocument(), decoration: { maxRows: 3, anchor: "bottom-left" as const } };
+    expect(setDecorationMax("maxRows", "3")(base)).toBe(base);
+    expect(setDecorationAnchor("bottom-left")(base)).toBe(base);
+  });
+
+  it("sets the anchor on a file with no decoration block", () => {
+    expect(setDecorationAnchor("bottom-right")(newDocument()).decoration).toEqual({ anchor: "bottom-right" });
   });
 });

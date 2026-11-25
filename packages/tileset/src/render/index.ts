@@ -189,6 +189,16 @@ export {
  * the other placement word, is the engine's and is exported from the root.
  */
 export type { Axis } from "./window.js";
+/**
+ * The two rules a tool that hosts a decoration may need to state beside it
+ * (decoration sizing, Block 5): how many whole tiles show on an axis, and the
+ * zero-room development error. The editor's Placement view shows the count in
+ * its readout and the error as a notice in place, where a dev error raised to
+ * the console would go unseen. Exported rather than copied so there is one
+ * statement of each; pure, with no DOM, so exporting freezes no plumbing.
+ */
+export { visibleCount } from "./window.js";
+export { roomErrors } from "./decoration.js";
 export { injectStyles, TILESET_CSS } from "./styles.js";
 
 /**

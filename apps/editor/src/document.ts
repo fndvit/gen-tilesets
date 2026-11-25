@@ -37,9 +37,11 @@
  */
 
 import {
+  MAX_AXIS,
   SCHEMA_VERSION,
   shapeOf,
   validate,
+  type Anchor,
   type Layout,
   type Operation,
   type ResponsiveRule,
@@ -50,6 +52,7 @@ import {
 import { deriveColumns } from "./derive.js";
 import {
   parseCellSize,
+  parseDecorationMax,
   parseReferenceWidth,
   parseRows,
   parseWeight,
@@ -856,4 +859,39 @@ export function trimToGrid(operationId: string): Transition {
     });
     return replaceOperation({ ...op, selection: next })(file);
   };
+}
+
+// ---------------------------------------------------------------------------
+// Decoration defaults — decoration sizing §6, §8
+// ---------------------------------------------------------------------------
+
+/**
+ * The file's `decoration` block with `patch` laid over it. Whole-value, and the
+ * input itself when nothing changes, so `session.apply` pushes no empty undo
+ * entry (as every transition here).
+ */
+function withDecoration(file: TilesetFile, patch: Partial<NonNullable<TilesetFile["decoration"]>>): TilesetFile {
+  const was = file.decoration ?? {};
+  if (Object.entries(patch).every(([k, v]) => was[k as keyof typeof was] === v)) return file;
+  return { ...file, decoration: { ...was, ...patch } };
+}
+
+/**
+ * The Placement strip's max field on a **fill** axis (§8): the picture's size
+ * on that axis, a file default every fill decoration of this style inherits.
+ * A file default rather than view state because it is a property of the style
+ * — the size its `gradient` and `everyNth` normalise over — which the designer
+ * knows and the host does not (§6). Refused, never clamped (E5).
+ */
+export function setDecorationMax(key: "maxColumns" | "maxRows", text: string): Transition {
+  return (file) => {
+    const n = parseDecorationMax(text, MAX_AXIS);
+    if (n === null) return file;
+    return withDecoration(file, { [key]: n });
+  };
+}
+
+/** The Placement strip's anchor picker: the corner every decoration of this style grows from by default (§6). */
+export function setDecorationAnchor(anchor: Anchor): Transition {
+  return (file) => withDecoration(file, { anchor });
 }

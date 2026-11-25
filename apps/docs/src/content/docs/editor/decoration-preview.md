@@ -1,13 +1,15 @@
 ---
 title: preview/DecorationPreview, decorations.ts
-description: The preview's Decorations mode. Draws the file being edited as a decoration style, through the package's own TileDecoration, at a gallery of fixed shapes or one custom shape. Writes no field.
+description: The preview's Decorations mode. Draws the file being edited as a decoration style, through the package's own TileDecoration, as a gallery of fixed shapes or one placement in a container the author resizes. Only the placement's max and anchor write the file.
 sidebar:
   order: 56
 ---
 
 **Written from:** `apps/editor/src/lib/preview/DecorationPreview.svelte`,
-`apps/editor/src/lib/preview/decorations.ts`, `decorations.test.ts`, and their call sites in
-`App.svelte` and `PreviewTopBar.svelte`.
+`apps/editor/src/lib/preview/PlacementStage.svelte`,
+`apps/editor/src/lib/preview/PlacementStrip.svelte`,
+`apps/editor/src/lib/preview/decorations.ts`, `decorations.test.ts`, the decoration transitions in
+`document.ts`, and their call sites in `App.svelte` and `PreviewTopBar.svelte`.
 
 ## Overview
 
@@ -16,13 +18,24 @@ tileset at a width, never at the 1 × 1, 2 × 3 or 4 × 1 a host places it at. D
 draws the same file the Page mode would (`shown`: the open draft in, hidden operations out)
 through [`<TileDecoration>`](/renderer/tile-decoration/), the component a host page mounts.
 
-- **Gallery**: seven fixed shapes side by side, each with its own seed.
-- **Custom**: one shape whose columns and rows the author types (1–12 each).
+- **Gallery**: seven fixed shapes side by side, each with its own seed. Every spot is a window of
+  one max-size picture (`galleryMax`), anchored where the file says, so a style using `gradient`
+  or `everyNth` looks here as it does in Placement and on a host's page.
+- **Placement**: one decoration in a dashed container the author resizes, set up with the strip
+  under the top bar: Columns and Rows each **Fill | Count** with a number, a four-corner
+  **Anchor** picker, **Sample text** (the `avoid` target) and **Copy code**. The bar's readout
+  says `312 × 88 px → 7 × 2 tiles (max 12 × 2)`.
 
-Cell size (**Fit**, the default, or 24 / 44 / 64 / 96 px) and **Reroll spots** apply to both.
-Fit picks the largest cell, up to 160 px, at which every spot fits the preview area without a
-scroll. The bar's readout says the cell actually drawn. Everything is preview state
-([view.svelte.ts](/editor/preview-width/)): never in the file, gone on a reload.
+Cell size: in the Gallery **Fit** (the default) or 24 / 44 / 64 / 96 px; Fit picks the largest
+cell, up to 160 px, at which every spot fits the area. In Placement **File** (the default: the
+style's own `decoration.cellSize`, else `layout.cellSize`) or a fixed px set as `--tile-size` on
+the container, as a host's CSS would. **Reroll spots** applies to both.
+
+**What writes the file.** Fill or Count and the count are where a host puts the decoration, which
+the file cannot know: preview state ([view.svelte.ts](/editor/preview-width/)), gone on a reload.
+The max on a fill axis and the anchor are the style's `decoration` defaults: edited through
+`session.apply`, so undoable. A fill axis the file gives no max shows `FALLBACK_MAX` (12) marked
+"not in file"; typing a value, or **Save to file** for the fallback itself, writes it.
 
 ## In detail
 
@@ -34,17 +47,34 @@ scroll. The bar's readout says the cell actually drawn. Everything is preview st
 | `GALLERY` | 1×1, 2×2, 3×2, 2×3, 3×3, 1×4, 4×1 (rows × columns): a tile, squares, portrait and landscape blocks, the two strips. Fixed, so it stays a reference to judge edits by. |
 | `CELL_SIZES` | `24, 44, 64, 96`, the fixed sizes beside Fit. 44 is the demo's and the docs' size. |
 | `FIT`, `CellSetting`, `DEFAULT_CELL` | `"fit"`; a cell setting is a px number or `"fit"`; the default is Fit. |
-| `MAX_FIT_CELL`, `MIN_FIT_CELL` | `160`, `8`. Uncapped, a 1×1 Custom spot would fill the area like a poster. Under the floor the area scrolls. |
+| `MAX_FIT_CELL`, `MIN_FIT_CELL` | `160`, `8`. Uncapped, a 1×1 spot would fill the area like a poster. Under the floor the area scrolls. |
 | `packRows(spans, cell, width, gap)` | The spans split into rows, greedy and in order. The component draws these rows as computed, not left to `flex-wrap`, so the rows drawn are the rows Fit counted. |
 | `galleryHeight(spans, rows, cell, metrics)` | The gallery's height, captions and gaps included. |
 | `fitGallery(spans, area, metrics)` | Fit: the largest whole-px cell that fits `area`, and its rows. A downward scan, because rows change with the cell, so "fits" is not monotone in it. |
-| `DEFAULT_CUSTOM` | 3 rows × 2 columns. |
-| `MAX_SPAN` | `12`. Past that a decoration is a page tileset, which Page mode previews. |
-| `parseSpan(text)` | A whole number in `[1, MAX_SPAN]`, else `null`: refused, never clamped (**E5**). |
 | `spotSeed(index, reroll)` | `"decoration-<index>-<reroll>"`. Fixed by position and reroll count, so an edit redraws each spot with the same seed and before/after can be compared. |
 | `decorationErrors(file, span, cellSize)` | `reshapeErrors` with the decoration preset's shape (`bleed: 0, yOffset: 0`): the style half of the package's development check (`decorationErrors`), asked first. |
 | `boundOperations(file, numbered?)` | The coordinate-bound operations, as `{ id, index, labels }`: the card's number (counted in `numbered`, the saved stack, so hidden operations do not shift it) and the pinning layers' labels ("Drag", "Handpick"). |
 | `spanLabel(span)` | `"columns × rows"`, as the package's decoration errors read. |
+| `FALLBACK_MAX`, `MAX_COUNT` | `12`: the max a fill axis uses when the file has none, and the largest Count. Past a dozen tiles a decoration is a page tileset. |
+| `parseCount(text)` | A whole number in `[1, MAX_COUNT]`, else `null`: refused, never clamped (**E5**). |
+| `galleryMax(file, spans?)` | Every Gallery spot's `maxRows`/`maxColumns`: the file's max, else `FALLBACK_MAX`, never below the largest spot. |
+| `Placement`, `PlacementAxis`, `DEFAULT_PLACEMENT` | Per axis `{ mode: "fill" \| "count", count }`; the default is a margin band, columns Fill and 2 rows. |
+| `FILE_CELL`, `PlacementCell`, `placementTileSize(file, cell)` | `"file"` or px; the tile size drawn. |
+| `maxField(file, axis)`, `axisMax(...)` | The strip's max field (`{ value, inFile }`), and an axis's generated size. |
+| `placementProps(file, placement)` | The axes for `<TileDecoration>`, plus `max*` only where a fill axis has none in the file. |
+| `placementCounts`, `placementReadout` | Whole tiles shown, by the package's `visibleCount`, and the bar's readout. |
+| `placementRoomErrors(file, placement, room)` | The package's `roomErrors` for the container: App shows them as a failure notice. |
+| `placementCode(file, placement, seed, cell)` | Copy code: `{ markup, css }`. Writes `style`, axes, seed, and `max*` only where the file lacks it; never `anchor` or `cellSize`. A fixed cell is written as `--tile-size` CSS. |
+| `defaultContainer(area, cell)`, `clampContainer(size, area)` | The container before the first drag (60% wide, three tiles tall), and the clamp to `0…area`. 0 is allowed so the zero-room notice can be reached. |
+
+### `document.ts`
+
+| Transition | Rule |
+| --- | --- |
+| `setDecorationMax(key, text)` | Writes `decoration.maxColumns` or `maxRows`: an integer `1…MAX_AXIS` (`parseDecorationMax` in `fields.ts`), else the file unchanged. |
+| `setDecorationAnchor(anchor)` | Writes `decoration.anchor`. |
+
+Both return the file itself when nothing changes, so `session.apply` pushes no empty undo entry.
 
 ### `DecorationPreview`
 
@@ -66,9 +96,26 @@ scroll. The bar's readout says the cell actually drawn. Everything is preview st
   drawn goes to `preview.drawnDecorationCell` for the readout.
 - **Grid on** draws each spot's edge and cell lattice over it, in fractions of the frame, so the
   lines stay on cell edges when the spot is scaled.
-- **Spots keep `tileset.css`'s `max-width: 100%`**: a spot wider than the column scales down as
-  it would in a narrow page.
+- **A spot wider than the column shows the whole columns that fit** (`shownColumns`), as it
+  would in a narrow page: tiles keep their size.
 - **No overlays.** Selection overlay, brush and rectangle are Page-only.
+
+### `PlacementStage` and `PlacementStrip`
+
+- **The container is the host's element.** Its width is the author's; its height only on a fill
+  rows axis (a count axis has its own height, `rows × cell`). It sits out of the flow over the
+  area, so its height cannot grow the room it is clamped to. Handles on the right, the bottom and
+  the corner (fill rows only), pointer and arrow keys (10 px, 100 with Shift).
+- **Measured, then said.** The container's size gives the readout and the zero-room errors, both
+  by the package's own rules; they go to `preview.placementReadout` / `placementErrors`, read by
+  the bar and App's notices.
+- **Sample text** is a paragraph in the container, `options.avoid`'s target, so the tiles under
+  it clear, whole.
+- **The strip** sits in App's `.canvas` above the picture area, not in the top bar, which shares a
+  subgrid row with the sidebar's. The max field commits on Enter or blur, so a typed value is one
+  undo step. The anchor picker is a radio group over a 2 × 2 grid, 24 px targets.
+- **Copy code** opens a popup with the markup and, for a fixed cell, the CSS, each with its own
+  Copy button; the text stays selectable if the clipboard refuses.
 
 ### Tests
 
@@ -76,7 +123,11 @@ scroll. The bar's readout says the cell actually drawn. Everything is preview st
 `packRows` keeps the order and gives an over-wide spot its own row; `fitGallery`'s cell fits its
 area and one px more does not, it wraps more in a tall area, and it holds to `MAX_FIT_CELL` and
 `MIN_FIT_CELL`;
-`parseSpan` takes 1–12 and refuses empty, zero, negatives, fractions, exponents and 13; seeds
+`parseCount` takes 1–12 and refuses empty, zero, negatives, fractions, exponents and 13; seeds
 differ per spot and per reroll and are stable; `decorationErrors` is empty for a procedural file
 at every shape and names a `rect`; `boundOperations` numbers by the saved stack and labels Drag
-and Handpick.
+and Handpick; `galleryMax` falls back and floors at the largest spot; `placementProps` adds a max
+only where the file lacks one; counts, readout and room errors follow the package's rules (room
+less than a tile is not an error); `placementCode` leaves out what the file says and writes a
+fixed cell as CSS; the container clamps to `0…area`. `document.test.ts`: the max and anchor
+transitions write, refuse out-of-range text, and are the identity when nothing changes.

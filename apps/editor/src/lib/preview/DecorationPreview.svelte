@@ -13,11 +13,19 @@
   **The file is checked before anything mounts** (`decorationErrors`). A
   `rect`/`cellList` operation makes `TileDecoration` throw in development; here
   nothing draws and one note says which operations and why. Nothing is
-  substituted. Checked once, not per spot: no spot this view offers can fail
-  for its own shape (`parseSpan` holds rows and columns to whole numbers, and
-  every spot shares one whole-px cell), so seven copies of one message said nothing more
-  (seen on the Collage template). Each spot is still checked on its own as it
-  mounts, by the component itself, so a reason this misses still fails loud.
+  substituted. Checked once, at the size every spot generates at
+  (`galleryMax`), not per spot: no spot this view offers can fail for its own
+  shape, so seven copies of one message said nothing more (seen on the Collage
+  template). Each spot is still checked on its own as it mounts, by the
+  component itself, so a reason this misses still fails loud.
+
+  **The Gallery is a window too** (decoration sizing §8, §10 item 3): every spot
+  passes the same `maxRows`/`maxColumns` (`galleryMax`) and leaves the anchor to
+  the file, so each is the corner of the max-size picture a host would see, and
+  a style using `gradient` or `everyNth` looks the same here as in Placement.
+
+  **Placement** is `PlacementStage`: one decoration in a container the author
+  resizes.
 
   The note points at hiding: `style` is App's `shown`, so a hidden operation is
   not in it, and hiding the pinned ones previews the rest.
@@ -50,13 +58,17 @@
     fitGallery,
     FIT,
     GALLERY,
+    galleryMax,
     packRows,
+    axisMax,
+    placementTileSize,
     shownColumns,
     spanLabel,
     spotSeed,
     type GalleryMetrics,
     type Span,
   } from "./decorations.js";
+  import PlacementStage from "./PlacementStage.svelte";
   import { preview } from "./view.svelte.js";
 
   interface Props {
@@ -70,7 +82,10 @@
 
   let { style, options, operations }: Props = $props();
 
-  const spots = $derived<readonly Span[]>(preview.decorationView === "custom" ? [preview.custom] : GALLERY);
+  const placing = $derived(preview.decorationView === "placement");
+  const spots: readonly Span[] = GALLERY;
+  /** The picture every spot is a window of (`galleryMax`). */
+  const max = $derived(galleryMax(style));
 
   const fit = $derived(preview.decorationCell === FIT);
 
@@ -107,7 +122,19 @@
     preview.drawnDecorationCell = layout.cell;
   });
 
-  const errors = $derived(decorationErrors(style, spots[0]!, layout.cell));
+  // At the size the package generates: the Gallery's shared max, or what
+  // Placement generates per axis (its count, or the fill axis's max), at that
+  // view's tile size, so a refusal that depends on size is said here rather
+  // than thrown by the component.
+  const errors = $derived(
+    placing
+      ? decorationErrors(
+          style,
+          { rows: axisMax(style, preview.placement, "rows"), columns: axisMax(style, preview.placement, "columns") },
+          placementTileSize(style, preview.placementCell),
+        )
+      : decorationErrors(style, { rows: max.maxRows, columns: max.maxColumns }, layout.cell),
+  );
   const bound = $derived(errors.length > 0 ? boundOperations(style, operations) : []);
 </script>
 
@@ -133,12 +160,16 @@
       </ul>
     {/if}
   </div>
+{:else if placing}
+<div class="area">
+  <PlacementStage {style} {options} />
+</div>
 {:else}
 <div class="area" class:fit bind:clientWidth={areaWidth} bind:clientHeight={areaHeight}>
-  <div class="spots" class:single={spots.length === 1} bind:this={rowsEl}>
+  <div class="spots" bind:this={rowsEl}>
     {#each layout.rows as row, r (r)}
       <div class="row">
-        {#each row as i (preview.decorationView === "custom" ? "custom" : i)}
+        {#each row as i (i)}
           {@const span = spots[i]!}
           {@const shown = shownColumns(span, layout.cell, areaWidth)}
           <figure class="spot">
@@ -151,6 +182,8 @@
                 {style}
                 rows={span.rows}
                 columns={span.columns}
+                maxRows={max.maxRows}
+                maxColumns={max.maxColumns}
                 cellSize={layout.cell}
                 options={{ ...options, seed: spotSeed(i, preview.reroll) }}
               />
@@ -205,10 +238,6 @@
     gap: var(--space-3);
     max-width: 100%;
     margin: 0;
-  }
-
-  .single .spot {
-    flex: 1;
   }
 
   /*

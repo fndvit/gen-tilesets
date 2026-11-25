@@ -46,6 +46,7 @@ each is public.
 | Assets | [provider.ts](/renderer/provider/) | `assetKey`, `defaultProvider`, `parseAssetKey`, `prefixedProvider`; types `AssetProvider`, `AssetRef`, `Drawable` | (no comment on this group) |
 | Natural size | [images.ts](/renderer/images/) | `NO_NATURAL_SIZE`, `requireNaturalSize`; type `Probe` | So the editor refuses at attach exactly what the renderer refuses at draw. |
 | The renderer | [renderer.ts](/renderer/renderer/), [decoration.ts](/renderer/tile-decoration/), [styles.ts](/renderer/styles/) | `TilesetRenderer`, `TileDecorationRenderer`, `injectStyles`, `TILESET_CSS`; types `TilesetRendererInit`, `TilesetRendererInputs`, `TileDecorationInit`, `TileDecorationInputs` | Since 0.9.0. For a host with no Svelte. |
+| Decoration rules | [window.ts, decoration.ts](/renderer/tile-decoration/) | `visibleCount`, `roomErrors`; type `Axis` | Decoration sizing. `Axis` types a host's props; the two functions let a tool hosting a decoration (the editor's Placement view) state the tile count and the zero-room error with the package's own rules. |
 | Image export | [image.ts](/renderer/image/) | `imageSize`, `renderImage`; types `ImageOptions`, `ImageSize` | Since 0.11.0. A PNG at a chosen width and density, drawn with the live canvas's tile loop ([paint.ts](/renderer/paint/)). |
 
 Generated API pages for every one of these are under `/api/render/`, except `sincos`, which is
@@ -55,8 +56,8 @@ documented with the engine at [`/api/index/functions/sincos/`](/api/index/functi
 `NaturalSizeChecks` (`images.ts`); `TilesetModel`, `Memo`, `cellStyle`, `domBoxStyle`,
 `canvasBoxStyle`, `extentStyle`, `affineCellStyle`, `measuredCellStyle` (`model.ts`); `placeholder`,
 `setAside` (`placeholder.ts`); `decorationBox`, `decorationBoxStyle`, `frameStyle`, `reshapeDecoration`,
-`decorationErrors`, `assertDecoration`, `roomErrors` (`decoration.ts`); `WINDOW` (`renderer.ts`);
-`RoomObserver`, `watchRoom`, `raiseLater` (`room.ts`); `WindowCache` and the window helpers (`window.ts`); `InstanceStyle`, `STYLE_ATTRIBUTE` (`styles.ts`); `copyOptions` (`options.ts`); `resolveDrawable`,
+`decorationErrors`, `assertDecoration` (`decoration.ts`); `WINDOW` (`renderer.ts`);
+`RoomObserver`, `watchRoom`, `raiseLater` (`room.ts`); `WindowCache` and the other window helpers (`window.ts`); `InstanceStyle`, `STYLE_ATTRIBUTE` (`styles.ts`); `copyOptions` (`options.ts`); `resolveDrawable`,
 `recordLoadFailure`, `loadBlocked` (`provider.ts`); `drawnTiles`, `DrawnTiles` (`occlusion.ts`); `Scheduler`, `MeasureEnv`,
 `browserEnv`, `layoutSize`, `WRAPPER_ATTRIBUTE`, `scopeOf`, `currentDpr`, `observeDpr` (`measure.ts`); `GridCache`,
 `FlipFlop`, `inertCellSizeRules` (`breakpoints.ts`).

@@ -13,7 +13,7 @@
  * is in `width.ts`, which is tested; this module only holds runes.
  */
 
-import { DEFAULT_CELL, DEFAULT_CUSTOM, type CellSetting, type Span } from "./decorations.js";
+import { DEFAULT_CELL, DEFAULT_PLACEMENT, FILE_CELL, type CellSetting, type Placement, type PlacementCell } from "./decorations.js";
 import { roomFor, WHITE, widthFor, zoomFor } from "./width.js";
 
 /** How much room the preview column has, from `PreviewFrame`'s track. */
@@ -72,9 +72,12 @@ let hidden = $state.raw<ReadonlySet<string>>(new Set());
  * read only in Decorations mode, and kept across a switch back and forth.
  */
 let mode = $state<"page" | "decorations">("page");
-/** Gallery: the fixed shapes side by side. Custom: one shape the author types. */
-let decorationView = $state<"gallery" | "custom">("gallery");
-/** CSS px per tile, for every spot, or Fit (`fitGallery`). */
+/**
+ * Gallery: the fixed shapes side by side. Placement: one decoration in a
+ * container the author resizes, set up as a host would (decoration sizing §8).
+ */
+let decorationView = $state<"gallery" | "placement">("gallery");
+/** CSS px per tile in the Gallery, for every spot, or Fit (`fitGallery`). */
 let decorationCell = $state<CellSetting>(DEFAULT_CELL);
 /**
  * The px the spots are drawn at: `decorationCell`, or what Fit chose. Written
@@ -82,8 +85,33 @@ let decorationCell = $state<CellSetting>(DEFAULT_CELL);
  * readout, as `available` is written by `PreviewFrame`.
  */
 let drawnDecorationCell = $state(0);
-/** Custom's shape. Replaced, never mutated. */
-let custom = $state.raw<Span>(DEFAULT_CUSTOM);
+/**
+ * Placement's axes: Fill or Count, and the count. Replaced, never mutated.
+ * View state, not a file default: whether an axis fills depends on where a
+ * host puts the decoration (§6). The max and the anchor are the file's.
+ */
+let placement = $state.raw<Placement>(DEFAULT_PLACEMENT);
+/**
+ * Placement's tile size: the file's own (`"file"`, the default, so the style's
+ * `decoration.cellSize` shows), or a px set as `--tile-size` on the container.
+ * Its own setting, not the Gallery's: Fit has no meaning for a container the
+ * author sizes, and File none for a gallery that must fit the area.
+ */
+let placementCell = $state<PlacementCell>(FILE_CELL);
+/**
+ * The container's size in px as the author dragged it, or `null` before the
+ * first drag: then it takes a default from the area (`PlacementStage`).
+ */
+let container = $state.raw<{ width: number; height: number } | null>(null);
+/** Whether the sample paragraph, the `avoid` target, shows. On, so `avoid` is seen at once. */
+let sampleText = $state(true);
+/**
+ * What Placement measured, written by `PlacementStage` (which alone has the
+ * container) and read by the bar's readout and App's notices, as
+ * `drawnDecorationCell` is.
+ */
+let placementReadout = $state("");
+let placementErrors = $state.raw<readonly string[]>([]);
 /** How many times Reroll spots was pressed: half of each spot's seed (`spotSeed`). */
 let reroll = $state(0);
 
@@ -141,10 +169,10 @@ export const preview = {
     mode = next;
   },
 
-  get decorationView(): "gallery" | "custom" {
+  get decorationView(): "gallery" | "placement" {
     return decorationView;
   },
-  set decorationView(next: "gallery" | "custom") {
+  set decorationView(next: "gallery" | "placement") {
     decorationView = next;
   },
 
@@ -162,11 +190,46 @@ export const preview = {
     drawnDecorationCell = next;
   },
 
-  get custom(): Span {
-    return custom;
+  get placement(): Placement {
+    return placement;
   },
-  set custom(next: Span) {
-    custom = next;
+  set placement(next: Placement) {
+    placement = next;
+  },
+
+  get placementCell(): PlacementCell {
+    return placementCell;
+  },
+  set placementCell(next: PlacementCell) {
+    placementCell = next;
+  },
+
+  get container(): { width: number; height: number } | null {
+    return container;
+  },
+  set container(next: { width: number; height: number } | null) {
+    container = next;
+  },
+
+  get sampleText(): boolean {
+    return sampleText;
+  },
+  set sampleText(next: boolean) {
+    sampleText = next;
+  },
+
+  get placementReadout(): string {
+    return placementReadout;
+  },
+  set placementReadout(next: string) {
+    placementReadout = next;
+  },
+
+  get placementErrors(): readonly string[] {
+    return placementErrors;
+  },
+  set placementErrors(next: readonly string[]) {
+    placementErrors = next;
   },
 
   get reroll(): number {

@@ -24,13 +24,14 @@ top bar (Stage 2): "So there is only the top UI". The bar stays put; only the pi
   P2 review); white is picked like any other colour.
 
 - **Decorations mode.** A **Page | Decorations** switch leads the bar. In Decorations the width
-  readout, the breakpoints and the size presets give way to: a "Decoration" readout (the custom
-  spot's size in px, or how many shapes the gallery holds; its hint says the file's breakpoints
-  do not apply), **Gallery | Custom**, Custom's **Columns** and **Rows** fields
-  ([NumericInput](/editor/numeric-input/) with `parseSpan`), **Cell px** 24 / 44 / 64 / 96, and
-  **Reroll spots**. Grid and the swatch stay. See [DecorationPreview](/editor/decoration-preview/).
+  readout, the breakpoints and the size presets give way to: a "Decoration" readout (Placement's
+  container and the tiles shown in it, or how many shapes the gallery holds; its hint says the
+  file's breakpoints do not apply), **Gallery | Placement**, **Cell px** (Fit or File, then
+  24 / 44 / 64 / 96), and **Reroll spots**. Grid and the swatch stay. Placement's own settings
+  are a strip under the bar. See [DecorationPreview](/editor/decoration-preview/).
 
-All of it is preview state ([view.svelte.ts](/editor/preview-width/)) and writes no field.
+All of the bar is preview state ([view.svelte.ts](/editor/preview-width/)) and writes no field.
+The Placement strip's max and anchor are the exception, and are documented with it.
 
 ## In detail
 

@@ -17,9 +17,16 @@
   **Decorations mode** (`decorations.ts`). The Page | Decorations switch leads
   the bar, because it decides what every other control means. In Decorations
   the width readout, breakpoints and size presets go: a decoration's width is
-  `columns * cellSize`, not a width the preview chooses. In their place:
-  Gallery | Custom, Custom's rows and columns, the cell size and Reroll. Grid
-  and the background stay, since both still mean something to a decoration.
+  its container's or `columns * cellSize`, not a width the preview chooses. In
+  their place: Gallery | Placement, the cell size and Reroll. Placement's own
+  settings are in the strip under this bar (`PlacementStrip`). Grid and the
+  background stay, since both still mean something to a decoration.
+
+  **Cell px means two things, one per view** (Pol, 2026-11-25). The Gallery
+  offers Fit, which fills the area. Placement offers File in its place: no
+  tile size from the preview at all, so the style's own `decoration.cellSize`
+  shows, and the fixed sizes are set as `--tile-size` on the container, as a
+  host's CSS would. Fit has no meaning for a container the author sizes.
 
   Everything here is preview state (`view.svelte.ts`) and writes no field
   (**E11**). What used to be the preview's notes, that a resize changes nothing
@@ -27,11 +34,10 @@
 -->
 <script lang="ts">
   import type { ResponsiveRule } from "@vit-foundation/gen-tilesets";
-  import NumericInput from "../NumericInput.svelte";
   import Button from "../ui/Button.svelte";
   import Hint from "../ui/Hint.svelte";
   import Toggle from "../ui/Toggle.svelte";
-  import { CELL_SIZES, FIT, GALLERY, parseSpan, type CellSetting } from "./decorations.js";
+  import { CELL_SIZES, FILE_CELL, FIT, GALLERY, type CellSetting, type PlacementCell } from "./decorations.js";
   import { preview } from "./view.svelte.js";
   import { activeBound, boundsOf, holdingLabel, PRESETS } from "./width.js";
   import WidthChoices from "./WidthChoices.svelte";
@@ -58,27 +64,32 @@
   ];
   const views = [
     { value: "gallery" as const, label: "Gallery" },
-    { value: "custom" as const, label: "Custom" },
+    { value: "placement" as const, label: "Placement" },
   ];
   const cells: { value: CellSetting; label: string }[] = [
     { value: FIT, label: "Fit" },
     ...CELL_SIZES.map((c) => ({ value: c as CellSetting, label: `${c}` })),
   ];
+  const placementCells: { value: PlacementCell; label: string }[] = [
+    { value: FILE_CELL, label: "File" },
+    ...CELL_SIZES.map((c) => ({ value: c as PlacementCell, label: `${c}` })),
+  ];
 
   const decorationHint =
     "Draws this file as a decoration style, with the same component a page uses. " +
-    "The file's breakpoints do not apply to a decoration. Nothing here changes the file.";
+    "The file's breakpoints do not apply to a decoration. " +
+    "In Placement, the max and the anchor edit the file; nothing else here does.";
 
   /**
-   * Custom: the spot's size in px. Gallery: how many shapes, at what cell.
-   * Both at the cell actually drawn, so under Fit it says what Fit chose.
+   * Placement: the container and what shows in it (`placementReadout`).
+   * Gallery: how many shapes, at what cell, the cell actually drawn, so under
+   * Fit it says what Fit chose.
    */
-  const decorationReadout = $derived.by(() => {
-    const cell = preview.drawnDecorationCell;
-    return preview.decorationView === "custom"
-      ? `${preview.custom.columns * cell} × ${preview.custom.rows * cell} px`
-      : `${GALLERY.length} shapes · ${cell} px cells`;
-  });
+  const decorationReadout = $derived(
+    preview.decorationView === "placement"
+      ? preview.placementReadout
+      : `${GALLERY.length} shapes · ${preview.drawnDecorationCell} px cells`,
+  );
 
   const hint = $derived(
     [
@@ -113,31 +124,6 @@
         label="Decoration view"
       />
 
-      {#if preview.decorationView === "custom"}
-        <!-- Columns then rows, as the captions read (`spanLabel`). Refused, never clamped (`parseSpan`). -->
-        <div class="span">
-          <NumericInput
-            label="Columns"
-            value={preview.custom.columns}
-            parse={parseSpan}
-            step="1"
-            onCommit={(t) => {
-              const n = parseSpan(t);
-              if (n !== null) preview.custom = { ...preview.custom, columns: n };
-            }}
-          />
-          <NumericInput
-            label="Rows"
-            value={preview.custom.rows}
-            parse={parseSpan}
-            step="1"
-            onCommit={(t) => {
-              const n = parseSpan(t);
-              if (n !== null) preview.custom = { ...preview.custom, rows: n };
-            }}
-          />
-        </div>
-      {/if}
     {:else}
     <Hint text={hint}>
       {#snippet children(id)}
@@ -168,12 +154,21 @@
     {#if preview.mode === "decorations"}
       <div class="cell">
         <span class="t-label" aria-hidden="true">Cell px</span>
-        <WidthChoices
-          choices={cells}
-          chosen={preview.decorationCell}
-          onChoose={(c) => (preview.decorationCell = c)}
-          label="Cell size in px"
-        />
+        {#if preview.decorationView === "placement"}
+          <WidthChoices
+            choices={placementCells}
+            chosen={preview.placementCell}
+            onChoose={(c) => (preview.placementCell = c)}
+            label="Cell size in px"
+          />
+        {:else}
+          <WidthChoices
+            choices={cells}
+            chosen={preview.decorationCell}
+            onChoose={(c) => (preview.decorationCell = c)}
+            label="Cell size in px"
+          />
+        {/if}
       </div>
       <Button label="Reroll spots" icon="reseed" onclick={() => (preview.reroll += 1)} />
     {/if}
@@ -296,18 +291,6 @@
     display: flex;
     align-items: center;
     gap: var(--space-4);
-  }
-
-  /* Custom's two fields, each sized to a label and a few digits rather than the panel row `FieldRow` assumes. */
-  .span {
-    display: flex;
-    align-items: center;
-    gap: var(--space-4);
-    --field-label-w: auto;
-  }
-
-  .span > :global(*) {
-    width: 9.5rem;
   }
 
   .cell {
