@@ -39,8 +39,10 @@ import { selections } from "./registry/selections.js";
 import { sources } from "./registry/sources.js";
 import { activeRules, bandWidths, ruleOverride } from "./responsive.js";
 import {
+  ANCHORS,
   coordinateBoundMessage,
   coordinateBoundOperations,
+  MAX_AXIS,
   reshape,
   SHAPE_FIELDS,
   shapeFieldProblem,
@@ -92,8 +94,8 @@ export type ErrorCode =
   | "INVALID_TARGET_BLEND"
   | "COORDINATE_BOUND_RESIZE";
 
-/** The one version this build knows — `06` §4.1, **C2**. 6 since B-033 (`Operation.selection` a list of layers); 5 was B-009 (`everyNth` renamed `rowColumn`); 4 was 0.8.0 (`translateX`/`translateY`); 3 was 0.7.0 (`responsive`); 2 was ADR-005. */
-export const SCHEMA_VERSION = 6;
+/** The one version this build knows — `06` §4.1, **C2**. 7 since B-041/B-042 (the optional `decoration` block); 6 was B-033 (`Operation.selection` a list of layers); 5 was B-009 (`everyNth` renamed `rowColumn`); 4 was 0.8.0 (`translateX`/`translateY`); 3 was 0.7.0 (`responsive`); 2 was ADR-005. */
+export const SCHEMA_VERSION = 7;
 
 /** `06` §5.3, **C10**. Excludes `:`, which `04` §4.3 concatenates with. */
 const IDENTIFIER = /^[A-Za-z0-9_-]+$/;
@@ -900,6 +902,54 @@ function everyBandHasABox(e: Errors, file: TilesetFile): void {
 }
 
 // ---------------------------------------------------------------------------
+// Decoration defaults — B-041/B-042
+// ---------------------------------------------------------------------------
+
+const DECORATION_FIELDS = ["cellSize", "maxColumns", "maxRows", "anchor"] as const;
+
+/**
+ * The file's `decoration` defaults (`types.ts` `DecorationDefaults`). Every
+ * field is optional, and an empty block is valid: it says "the built-in
+ * defaults", which is what an absent one says.
+ *
+ * Each check reads the one statement of its domain, so a file default and a
+ * host's input cannot disagree about what is legal: `cellSize` is
+ * `shapeFieldProblem`'s, the `max*` bound is `MAX_AXIS` and the corners are
+ * `ANCHORS` — the same `placementErrors` (`render/window.ts`) checks the host's
+ * inputs against.
+ *
+ * Not checked here: whether a `max*` fits the host's count. The file does not
+ * know the count, and a file `max*` only ever applies to a fill axis
+ * (`effectivePlacement`), where there is no count to exceed.
+ */
+function decoration(e: Errors, path: string, value: unknown): void {
+  if (!e.typed(path, value, "a decoration defaults object", isObject(value))) return;
+  const object = value as Record<string, unknown>;
+  unknownKeys(e, path, object, [...DECORATION_FIELDS]);
+
+  if (object.cellSize !== undefined) {
+    const problem = shapeFieldProblem("cellSize", object.cellSize);
+    if (problem !== null) e.add(at(path, "cellSize"), problem.code, problem.message);
+  }
+  for (const key of ["maxColumns", "maxRows"] as const) {
+    if (object[key] === undefined) continue;
+    const keyPath = at(path, key);
+    if (integer(e, keyPath, object[key], key)) {
+      const v = object[key] as number;
+      inRange(e, keyPath, v, key, v >= 1 && v <= MAX_AXIS, `in 1..${MAX_AXIS}`);
+    }
+  }
+  if (object.anchor !== undefined) {
+    const anchorPath = at(path, "anchor");
+    if (e.typed(anchorPath, object.anchor, "an anchor string", typeof object.anchor === "string")) {
+      if (!(ANCHORS as readonly string[]).includes(object.anchor as string)) {
+        e.add(anchorPath, "OUT_OF_RANGE", `anchor must be one of ${ANCHORS.join(", ")}, got ${JSON.stringify(object.anchor)}`);
+      }
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
 // The entry point — §10
 // ---------------------------------------------------------------------------
 
@@ -931,7 +981,7 @@ export function validate(file: unknown): ValidationError[] {
     return e.list;
   }
 
-  unknownKeys(e, "", object, ["schemaVersion", "engineVersion", "config", "layout", "responsive"]);
+  unknownKeys(e, "", object, ["schemaVersion", "engineVersion", "config", "layout", "responsive", "decoration"]);
 
   if (required(e, "", object, "engineVersion")) {
     // **C3** — required, advisory, and never validated against anything. A shape
@@ -946,6 +996,7 @@ export function validate(file: unknown): ValidationError[] {
     responsive(e, "/responsive", object.responsive, object);
     if (e.list.length === 0) everyBandHasABox(e, object as unknown as TilesetFile);
   }
+  if (object.decoration !== undefined) decoration(e, "/decoration", object.decoration);
 
   return e.list;
 }

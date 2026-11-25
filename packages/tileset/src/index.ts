@@ -41,7 +41,9 @@ export { canonicalAssets, prepareTile, walkWeights, type PreparedTile } from "./
  * `reshape(s, {rows, columns, cellSize, bleed: 0, yOffset: 0})`.
  */
 export {
+  ANCHORS,
   coordinateBoundOperations,
+  MAX_AXIS,
   reshape,
   reshapeErrors,
   SHAPE_FIELDS,
@@ -137,8 +139,10 @@ export { assertValidFile, loadTilesetFile } from "./load.js";
 
 export { tileStateAt } from "./types.js";
 export type {
+  Anchor,
   AttributeName,
   BlendName,
+  DecorationDefaults,
   Grid,
   Identifier,
   Extent,

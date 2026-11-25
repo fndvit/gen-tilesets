@@ -296,4 +296,9 @@ describe("isBlank — whether Import asks first", () => {
     expect(isBlank(shaped([painted("op1", [[0, 0]])]))).toBe(false);
     expect(isBlank(run(addRule()))).toBe(false);
   });
+
+  it("is false with decoration defaults, which the editor cannot re-enter yet; an empty block is blank", () => {
+    expect(isBlank({ ...doc(), decoration: { maxColumns: 12 } })).toBe(false);
+    expect(isBlank({ ...doc(), decoration: {} })).toBe(true);
+  });
 });

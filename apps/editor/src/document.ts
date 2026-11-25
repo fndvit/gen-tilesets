@@ -167,8 +167,9 @@ export function newDocument(): TilesetFile {
 }
 
 /**
- * Whether `file` holds nothing an author would miss: no Tiles, no Operations
- * and no responsive rules. Import replaces such a file without asking (Pol,
+ * Whether `file` holds nothing an author would miss: no Tiles, no Operations,
+ * no responsive rules and no decoration defaults (an empty `decoration: {}`
+ * says nothing, so it does not count). Import replaces such a file without asking (Pol,
  * 2026-11-09), because the question would guard nothing.
  *
  * The grid's numbers and the seed are left out on purpose. Every file has
@@ -177,7 +178,12 @@ export function newDocument(): TilesetFile {
  * to skip. Losing a row count is not what "Everything … is lost" warns about.
  */
 export function isBlank(file: TilesetFile): boolean {
-  return file.config.tiles.length === 0 && file.config.operations.length === 0 && (file.responsive ?? []).length === 0;
+  return (
+    file.config.tiles.length === 0 &&
+    file.config.operations.length === 0 &&
+    (file.responsive ?? []).length === 0 &&
+    Object.values(file.decoration ?? {}).every((v) => v === undefined)
+  );
 }
 
 // ---------------------------------------------------------------------------

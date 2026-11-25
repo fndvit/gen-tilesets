@@ -18,28 +18,16 @@
  */
 
 import { generate } from "../generate.js";
-import { shapeFieldProblem } from "../shape.js";
-import type { Grid, TileState, TilesetConfig } from "../types.js";
+import { ANCHORS, MAX_AXIS, shapeFieldProblem } from "../shape.js";
+import type { Anchor, Grid, TileState, TilesetConfig } from "../types.js";
 
-/** The corner a decoration is pinned to; it grows away from both of its sides (§4). */
-export type Anchor = "top-left" | "top-right" | "bottom-left" | "bottom-right";
-
-/** Every {@link Anchor}, for checking a value that arrived without types. */
-export const ANCHORS: readonly Anchor[] = ["top-left", "top-right", "bottom-left", "bottom-right"];
+// `Anchor`, `ANCHORS` and `MAX_AXIS` are the engine's (`../shape.ts` says why);
+// re-exported so the renderer's code keeps one import for its placement words.
+export { ANCHORS, MAX_AXIS } from "../shape.js";
+export type { Anchor } from "../types.js";
 
 /** One axis of a placement: an intrinsic count of tiles, or "fill the container" (§4). */
 export type Axis = number | "fill";
-
-/**
- * The largest `maxRows` / `maxColumns` a placement may ask for.
- *
- * Set from the Block 0 measurement (§11.3): `generate()` is linear in cells, about
- * 2.8 µs per cell for an 8-operation style on an M2 Pro, so 64 × 64 is ~11 ms —
- * once per (style, seed, max size), never on resize. The cap exists because `max*`
- * on a fill axis is a promise about generation cost; without one, `maxColumns:
- * 10000` would be a page-load stall that looks like a valid placement.
- */
-export const MAX_AXIS = 64;
 
 /** Which cells of the max-size picture show, in cell units. Half-open. */
 export interface WindowRect {
@@ -203,7 +191,8 @@ export function placementErrors(p: Placement): string[] {
     if (n === "fill") {
       if (max === undefined) {
         errors.push(
-          `\`${name}: "fill"\` needs \`${maxName}\`: the picture is generated once at that size and shown as a window.`,
+          `\`${name}: "fill"\` needs \`${maxName}\`, here or in the style's \`decoration\` block: the picture is ` +
+            "generated once at that size and shown as a window.",
         );
       }
       return;

@@ -8,7 +8,7 @@
   import { untrack } from "svelte";
   import "./tileset.css";
   import type { TilesetFile } from "../types.js";
-  import { assertDecoration, decorationBox, TileDecorationRenderer } from "./decoration.js";
+  import { assertDecoration, decorationBox, effectivePlacement, TileDecorationRenderer } from "./decoration.js";
   import { copyOptions, type TilesetOptions } from "./options.js";
   import { setAside } from "./placeholder.js";
 
@@ -74,7 +74,8 @@
   const reserved = $derived.by(() => {
     if (mounted) return null;
     assertDecoration({ style, rows, columns, cellSize, options });
-    return decorationBox({ rows, columns, cellSize, styleCellSize: style.layout.cellSize });
+    // The same resolution of the style's `decoration` defaults as the renderer's.
+    return decorationBox(effectivePlacement({ style, rows, columns, cellSize }));
   });
 </script>
 

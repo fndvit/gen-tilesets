@@ -163,7 +163,7 @@ describe("TileDecorationRenderer: the box", () => {
   it("is the box decorationBox() describes, which a server placeholder writes, and no measurement changes it", () => {
     const { box } = mount({ columns: "fill", maxColumns: 8 });
     const attrs = () => Object.fromEntries(Array.from(box.attributes, (a) => [a.name, a.value]));
-    const expected = mod.decorationBox({ rows: 2, columns: "fill", cellSize: 40, styleCellSize: 60 });
+    const expected = mod.decorationBox({ rows: 2, columns: "fill", cellSize: 40, fallbackCellSize: 60 });
     expect(attrs()).toEqual(expected);
     observe(200, 80);
     observe(0, 0);
@@ -255,6 +255,109 @@ describe("TileDecorationRenderer: the window", () => {
     await tick();
     expect(frame.getAttribute("style")).toBe("width: 160px; height: 80px; top: 0; right: 0;");
     expect(counts.generate).toBe(2);
+  });
+});
+
+describe("the style's decoration defaults", () => {
+  const withDefaults = (decoration: NonNullable<TilesetFile["decoration"]>): TilesetFile => ({ ...style(), decoration });
+
+  describe("effectivePlacement — the order of resolution", () => {
+    it("is the built-in defaults when the file has no block, as before schema 7", () => {
+      const p = mod.effectivePlacement({ style: style(), rows: 2, columns: "fill", maxColumns: 12 });
+      expect(p).toMatchObject({ maxRows: undefined, maxColumns: 12, anchor: "top-left", cellSize: undefined, fallbackCellSize: 60 });
+    });
+
+    it("takes the file's over the built-in, and the host's input over the file's", () => {
+      const s = withDefaults({ cellSize: 32, maxColumns: 9, maxRows: 5, anchor: "bottom-right" });
+      const fromFile = mod.effectivePlacement({ style: s, rows: "fill", columns: "fill" });
+      expect(fromFile).toMatchObject({ maxRows: 5, maxColumns: 9, anchor: "bottom-right", cellSize: undefined, fallbackCellSize: 32 });
+
+      const fromHost = mod.effectivePlacement({
+        style: s, rows: "fill", columns: "fill", maxRows: 2, maxColumns: 3, anchor: "top-left", cellSize: 40,
+      });
+      expect(fromHost).toMatchObject({ maxRows: 2, maxColumns: 3, anchor: "top-left", cellSize: 40 });
+    });
+
+    it("applies a file max to a fill axis only; an intrinsic axis keeps its count (Pol, 2026-11-25)", () => {
+      const s = withDefaults({ maxColumns: 12, maxRows: 4 });
+      const p = mod.effectivePlacement({ style: s, rows: 2, columns: 3 });
+      expect(p.maxColumns).toBeUndefined();
+      expect(p.maxRows).toBeUndefined();
+      expect(mod.resolvedMax(p.columns, p.maxColumns)).toBe(3);
+      // A count above the file's max is not an error the host never wrote.
+      expect(mod.decorationErrors({ style: s, rows: 6, columns: 6, cellSize: 40 })).toEqual([]);
+    });
+  });
+
+  it("lets a file maxColumns satisfy columns: fill with no maxColumns input", () => {
+    const host = document.createElement("div");
+    document.body.append(host);
+    const s = withDefaults({ maxColumns: 5 });
+    expect(mod.decorationErrors({ style: s, rows: 2, columns: "fill" })).toEqual([]);
+    const { frame } = mount({ columns: "fill", maxColumns: undefined }, s);
+    observe(1000, 80);
+    expect(frame.getAttribute("style")).toBe("width: 200px; height: 80px; top: 0; left: 0;");
+  });
+
+  it("pins to the file's anchor, unless the host gives one", () => {
+    const s = withDefaults({ anchor: "bottom-right" });
+    expect(mount({}, s).frame.getAttribute("style")).toBe("width: 120px; height: 80px; bottom: 0; right: 0;");
+    expect(mount({ anchor: "top-left" }, s).frame.getAttribute("style")).toBe("width: 120px; height: 80px; top: 0; left: 0;");
+  });
+
+  it("puts the file's cellSize inside var(--tile-size, …), so --tile-size still beats it", () => {
+    const s = withDefaults({ cellSize: 32 });
+    const { box } = mount({ columns: "fill", maxColumns: 12, cellSize: undefined }, s);
+    expect(box.getAttribute("style")).toBe("width: 100%; height: calc(2 * var(--tile-size, 32px));");
+    expect(box.querySelector("[data-tileset-probe]")?.getAttribute("style")).toBe("width: var(--tile-size, 32px);");
+  });
+
+  it("draws at the file's cellSize with neither a cellSize nor --tile-size, and at --tile-size when set", () => {
+    room.initial = { width: 160, height: 120, probe: 0 };
+    const s = withDefaults({ cellSize: 32 });
+    const { frame } = mount({ columns: "fill", maxColumns: 12, cellSize: undefined }, s);
+    expect(frame.getAttribute("style")).toBe("width: 160px; height: 64px; top: 0; left: 0;");
+    observe(160, 120, 40);
+    expect(frame.getAttribute("style")).toBe("width: 160px; height: 80px; top: 0; left: 0;");
+  });
+
+  it("is the same box on the server and live: decorationBox(effectivePlacement(…))", () => {
+    const s = withDefaults({ cellSize: 32, maxColumns: 6, anchor: "top-right" });
+    const inputs = { style: s, rows: 2, columns: "fill" as const };
+    const { box } = mount({ ...inputs, maxColumns: undefined, cellSize: undefined }, s);
+    const attrs = Object.fromEntries(Array.from(box.attributes, (a) => [a.name, a.value]));
+    expect(attrs).toEqual(mod.decorationBox(mod.effectivePlacement(inputs)));
+  });
+
+  it("follows a new style's block on update(): a new max reshapes, a new anchor and cell re-lay out", async () => {
+    const { d, box, frame } = mount({ columns: "fill", maxColumns: undefined, cellSize: undefined }, withDefaults({ maxColumns: 12 }));
+    observe(1000, 80, 40);
+    await tick();
+    expect(counts.generate).toBe(1);
+    d.update({ style: withDefaults({ maxColumns: 4, anchor: "top-right", cellSize: 20 }) });
+    await tick();
+    expect(counts.generate).toBe(2);
+    expect(box.querySelector("[data-tileset-probe]")?.getAttribute("style")).toBe("width: var(--tile-size, 20px);");
+    expect(frame.getAttribute("style")).toBe("width: 160px; height: 80px; top: 0; right: 0;");
+  });
+
+  it("refuses an invalid style before update() changes anything, even a default it does not use", async () => {
+    const { d, box, frame } = mount();
+    await tick();
+    const render = frame.querySelector("[data-tileset-box]");
+    const before = [box.getAttribute("style"), frame.getAttribute("style")];
+    // `rows: 2` is intrinsic, so the file's maxRows is never read -- but the file is invalid.
+    const bad = withDefaults({ maxRows: 0 });
+    expect(mod.decorationErrors({ style: bad, rows: 2, columns: 3 })).toEqual([
+      "The `style` is not a valid TilesetFile:",
+      expect.stringMatching(/^ {2}\/decoration\/maxRows \[OUT_OF_RANGE\]/),
+    ]);
+    expect(() => d.update({ style: bad, columns: 4 })).toThrow(/not a valid TilesetFile/);
+    expect([box.getAttribute("style"), frame.getAttribute("style")]).toEqual(before);
+    expect(frame.querySelector("[data-tileset-box]")).toBe(render);
+    // And the decoration still works: a later valid update and a resize do not throw.
+    expect(() => d.update({ columns: 4 })).not.toThrow();
+    expect(() => observe(400, 80)).not.toThrow();
   });
 });
 

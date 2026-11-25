@@ -48,6 +48,7 @@
 import { DEV } from "../dev.js";
 import { reshape, reshapeErrors, shapeFieldProblem } from "../shape.js";
 import type { TilesetFile } from "../types.js";
+import { validate } from "../validate.js";
 import { WRAPPER_ATTRIBUTE } from "./measure.js";
 import { copyOptions, optionErrors, type TilesetOptions } from "./options.js";
 import { TilesetRenderer, WINDOW, type InternalInit } from "./renderer.js";
@@ -78,17 +79,21 @@ export interface TileDecorationInputs {
   columns: Axis;
   /**
    * The generated picture's size on each axis, and the most it can show.
-   * **Required on a fill axis.** On an intrinsic axis it defaults to the count;
-   * a larger one generates a wider picture of which the count is the window.
+   * **Required on a fill axis**, here or in the style's `decoration` block. On
+   * an intrinsic axis it defaults to the count — never to the file's — and a
+   * larger one generates a wider picture of which the count is the window.
    */
   maxRows?: number | undefined;
   maxColumns?: number | undefined;
-  /** The corner the tiles are pinned to; they grow away from it. Default `"top-left"`. */
+  /**
+   * The corner the tiles are pinned to; they grow away from it. Default: the
+   * style's `decoration.anchor`, else `"top-left"`.
+   */
   anchor?: Anchor | undefined;
   /**
    * CSS px per tile. Left out, the tile size is the host's `--tile-size`
-   * custom property on the decoration's container, and failing that the
-   * style's own `layout.cellSize`.
+   * custom property on the decoration's container, failing that the style's
+   * `decoration.cellSize`, and failing that its `layout.cellSize`.
    */
   cellSize?: number | undefined;
   /**
@@ -114,12 +119,57 @@ export interface BoxPlacement {
   columns: Axis;
   /** The `cellSize` input, or `undefined` to read `--tile-size`. */
   cellSize: number | undefined;
-  /** The style's `layout.cellSize`: the tile size when neither of the above is set. */
-  styleCellSize: number;
+  /**
+   * The tile size when neither of the above is set: the style's
+   * `decoration.cellSize`, else its `layout.cellSize` ({@link effectivePlacement}).
+   */
+  fallbackCellSize: number;
 }
 
-function boxPlacement(i: TileDecorationInputs): BoxPlacement {
-  return { rows: i.rows, columns: i.columns, cellSize: i.cellSize, styleCellSize: i.style.layout.cellSize };
+/** A decoration's settings once the style's `decoration` defaults are filled in. */
+export interface EffectivePlacement extends BoxPlacement {
+  /** As given, or the file's on a fill axis; `undefined` still means "the count" ({@link resolvedMax}). */
+  maxRows: number | undefined;
+  maxColumns: number | undefined;
+  anchor: Anchor;
+}
+
+/**
+ * **The one place the order of resolution is decided** (decoration sizing §4,
+ * §6): the host's input, then the style's `decoration` block, then the built-in
+ * default. The class, `decorationErrors`, the box and the Svelte server
+ * placeholder all read this, so the server and the live box cannot disagree.
+ * `--tile-size` sits between the input and the file for the tile size only;
+ * it is CSS, resolved by the box's `calc` and the probe, so here it is the
+ * `fallbackCellSize` both of those carry inside `var(--tile-size, …)`.
+ *
+ * - **A file `max*` fills in a fill axis only** (Pol, 2026-11-25). On an
+ *   intrinsic axis the max is the count itself (§4). Rejected, applying it
+ *   there too: `columns: 3` beside a file `maxColumns: 12` would generate a
+ *   picture 12 wide to show 3 of it, and a file `maxColumns: 4` beside
+ *   `columns: 6` would be an error the host never wrote. A host who wants a
+ *   larger picture behind an intrinsic count passes `max*` itself.
+ * - **`decoration.cellSize` is separate from `layout.cellSize`** (Pol,
+ *   2026-11-25): a style drawn for a page at 60 px tiles can default to 32 px
+ *   as a decoration without changing the page design. Absent, the design size
+ *   is the fallback, as before Block 3.
+ */
+export function effectivePlacement(i: Pick<TileDecorationInputs, "style" | "rows" | "columns"> &
+  Partial<Pick<TileDecorationInputs, "maxRows" | "maxColumns" | "anchor" | "cellSize">>): EffectivePlacement {
+  const file = i.style.decoration;
+  const max = (axis: Axis, input: number | undefined, key: "maxRows" | "maxColumns"): number | undefined =>
+    input !== undefined || axis !== "fill" ? input : file?.[key];
+  const maxRows = max(i.rows, i.maxRows, "maxRows");
+  const maxColumns = max(i.columns, i.maxColumns, "maxColumns");
+  return {
+    rows: i.rows,
+    columns: i.columns,
+    maxRows,
+    maxColumns,
+    anchor: i.anchor ?? file?.anchor ?? "top-left",
+    cellSize: i.cellSize,
+    fallbackCellSize: file?.cellSize ?? i.style.layout.cellSize,
+  };
 }
 
 /**
@@ -136,7 +186,7 @@ export function resolvedMax(axis: Axis, max: number | undefined): number {
 
 /** `n` tiles as a CSS length: px from a `cellSize`, else from `--tile-size` by `calc`. */
 function tiles(n: number, p: BoxPlacement): string {
-  return p.cellSize !== undefined ? `${n * p.cellSize}px` : `calc(${n} * var(--tile-size, ${p.styleCellSize}px))`;
+  return p.cellSize !== undefined ? `${n * p.cellSize}px` : `calc(${n} * var(--tile-size, ${p.fallbackCellSize}px))`;
 }
 
 /**
@@ -293,21 +343,36 @@ function rendererOptions(o: TilesetOptions | undefined): TilesetOptions | undefi
 }
 
 /**
- * Everything wrong with a decoration's inputs, as messages: the placement, the
- * `cellSize`, the style at its max size, and the options. Never throws.
+ * Everything wrong with a decoration's inputs, as messages: the style as a
+ * file, the placement, the `cellSize`, the style at its max size, and the
+ * options. Never throws.
  *
  * The reshape is checked at the **max** size, which is what is generated; the
  * visible count is `placementErrors`' to check, since nothing else sees it.
  */
 export function decorationErrors(i: TileDecorationInputs): string[] {
-  const errors = placementErrors(i);
+  // **The whole style first.** The inner renderer validates the file too, but
+  // only inside `update()` after this class has committed its own fields, so a
+  // style invalid anywhere -- including a `decoration` default the placement
+  // does not use -- would throw half way through and break `update()`'s promise
+  // that a throw changes nothing. Checked here, it throws before anything moves.
+  // It also means every file default read below is known to be in its domain,
+  // so a message about a setting never has to say which of the two wrote it.
+  const invalid = validate(i.style);
+  if (invalid.length > 0) {
+    return ["The `style` is not a valid TilesetFile:", ...invalid.map((e) => `  ${e.path || "/"} [${e.code}] ${e.message}`)];
+  }
+  // The **effective** placement, so a fill axis whose max is the file's is not
+  // reported as missing one.
+  const p = effectivePlacement(i);
+  const errors = placementErrors(p);
   if (i.cellSize !== undefined) {
     const problem = shapeFieldProblem("cellSize", i.cellSize);
     if (problem !== null) errors.push(`\`cellSize\` ${problem.message}.`);
   }
   if (errors.length > 0) return errors;
-  const maxRows = resolvedMax(i.rows, i.maxRows);
-  const maxColumns = resolvedMax(i.columns, i.maxColumns);
+  const maxRows = resolvedMax(p.rows, p.maxRows);
+  const maxColumns = resolvedMax(p.columns, p.maxColumns);
   const reshaping = reshapeErrors(i.style, { rows: maxRows, columns: maxColumns, bleed: 0, yOffset: 0 });
   if (reshaping.length > 0) {
     errors.push(`The \`style\` cannot be placed at ${maxColumns} x ${maxRows}:`, ...reshaping.map((e) => `  ${e}`));
@@ -365,6 +430,8 @@ export class TileDecorationRenderer {
   #probe: HTMLDivElement | null = null;
   readonly #renderer: TilesetRenderer;
   #inputs: TileDecorationInputs;
+  /** {@link effectivePlacement} of `#inputs`, kept beside them. */
+  #placement: EffectivePlacement;
   /**
    * The reshaped file, kept until the style or the max size changes. A fresh
    * file per `update()` would regenerate the grid, because the model memoizes on
@@ -400,14 +467,16 @@ export class TileDecorationRenderer {
     };
     assertDecoration(inputs);
     this.#inputs = inputs;
-    this.#maxRows = resolvedMax(inputs.rows, inputs.maxRows);
-    this.#maxColumns = resolvedMax(inputs.columns, inputs.maxColumns);
+    const placement = effectivePlacement(inputs);
+    this.#placement = placement;
+    this.#maxRows = resolvedMax(placement.rows, placement.maxRows);
+    this.#maxColumns = resolvedMax(placement.columns, placement.maxColumns);
     this.#file = reshapeDecoration(inputs.style, this.#maxRows, this.#maxColumns);
     this.#rect = this.#nominal();
 
     const doc = host.ownerDocument;
     const el = doc.createElement("div");
-    for (const [name, value] of Object.entries(decorationBox(boxPlacement(inputs)))) el.setAttribute(name, value);
+    for (const [name, value] of Object.entries(decorationBox(placement))) el.setAttribute(name, value);
     const frame = doc.createElement("div");
     frame.className = "decoration-window";
     frame.setAttribute("data-tileset-window", "");
@@ -463,15 +532,17 @@ export class TileDecorationRenderer {
     // Everything that can throw runs before anything is committed, so a throw
     // leaves the old picture in the old box.
     assertDecoration(now);
-    const maxRows = resolvedMax(now.rows, now.maxRows);
-    const maxColumns = resolvedMax(now.columns, now.maxColumns);
+    const placement = effectivePlacement(now);
+    const maxRows = resolvedMax(placement.rows, placement.maxRows);
+    const maxColumns = resolvedMax(placement.columns, placement.maxColumns);
     const reshaped = now.style !== was.style || maxRows !== this.#maxRows || maxColumns !== this.#maxColumns;
     const file = reshaped ? reshapeDecoration(now.style, maxRows, maxColumns) : this.#file;
 
     this.#inputs = now;
+    this.#placement = placement;
     this.#maxRows = maxRows;
     this.#maxColumns = maxColumns;
-    const box = decorationBoxStyle(boxPlacement(now));
+    const box = decorationBoxStyle(placement);
     if (this.#el.getAttribute("style") !== box) this.#el.setAttribute("style", box);
     // The room was measured against the old box. Until the observer reports the
     // new one it is not layout: re-checking it would raise a zero-room error
@@ -510,7 +581,7 @@ export class TileDecorationRenderer {
     const i = this.#inputs;
     const rows = i.rows === "fill" ? this.#maxRows : Math.min(i.rows, this.#maxRows);
     const columns = i.columns === "fill" ? this.#maxColumns : Math.min(i.columns, this.#maxColumns);
-    return windowRect(this.#maxRows, this.#maxColumns, rows, columns, i.anchor ?? "top-left");
+    return windowRect(this.#maxRows, this.#maxColumns, rows, columns, this.#placement.anchor);
   }
 
   /**
@@ -519,14 +590,14 @@ export class TileDecorationRenderer {
    * probe element changed, i.e. whether the room must be watched afresh.
    */
   #syncProbe(): boolean {
-    const wanted = this.#inputs.cellSize === undefined;
+    const wanted = this.#placement.cellSize === undefined;
     if (!wanted) {
       if (this.#probe === null) return false;
       this.#probe.remove();
       this.#probe = null;
       return true;
     }
-    const style = `width: var(--tile-size, ${this.#inputs.style.layout.cellSize}px);`;
+    const style = `width: var(--tile-size, ${this.#placement.fallbackCellSize}px);`;
     if (this.#probe !== null) {
       if (this.#probe.getAttribute("style") !== style) this.#probe.setAttribute("style", style);
       return false;
@@ -550,18 +621,21 @@ export class TileDecorationRenderer {
     this.#layout();
   };
 
-  /** The tile size in px: the input, else the probe's resolved `--tile-size`, else the style's. */
+  /**
+   * The tile size in px: the input, else the probe's resolved `--tile-size`,
+   * else the fallback the probe carries (the file's, then the design size).
+   */
   #cell(): number {
-    const i = this.#inputs;
-    if (i.cellSize !== undefined) return i.cellSize;
+    const p = this.#placement;
+    if (p.cellSize !== undefined) return p.cellSize;
     const probe = this.#room.probe;
-    return probe !== null && probe > 0 ? probe : i.style.layout.cellSize;
+    return probe !== null && probe > 0 ? probe : p.fallbackCellSize;
   }
 
   /** The window for the room as last measured: the frame's style, and the renderer's rect. */
   #layout(): void {
     const i = this.#inputs;
-    const anchor = i.anchor ?? "top-left";
+    const anchor = this.#placement.anchor;
     const cell = this.#cell();
     const room = this.#room;
     const rect = windowRect(
