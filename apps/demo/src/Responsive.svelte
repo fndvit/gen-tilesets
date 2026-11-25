@@ -17,11 +17,12 @@
   - "host rules" replaces the file's rules wholesale with one of the page's own:
     fixed 40px cells, left-aligned, below 700px.
 
-  The decoration below the hero is the second use: when its slot is narrower than
-  `columns * cellSize`, a `<TileDecoration>` keeps its tile size and hides whole
-  columns (decoration sizing, Block 2). Until then it shrank its tiles, and a host
-  rule switching to `sizing: "fixed"` was the way to crop instead; a decoration
-  now refuses `options.responsive` rules. Block 4 rewrites this section.
+  The decoration below the hero is the other half of the story: a decoration
+  takes no `responsive` rules (they would key on a box it sizes itself, and
+  loop). Drag the slot below `columns * cellSize` and it keeps its tile size
+  and hides whole columns on the side away from its anchor; nothing is scaled.
+  It is the old-style call, both axes intrinsic; `Placements.svelte` has the
+  `"fill"` axes and `--tile-size`.
 -->
 <script lang="ts">
   import { activeKey, loadTilesetFile, type TilesetFile } from "@vit-foundation/gen-tilesets";

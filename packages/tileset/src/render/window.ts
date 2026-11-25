@@ -12,9 +12,10 @@
  * property of the max size alone: resizing reveals or hides whole tiles on the
  * side away from the anchor, and the visible ones never change.
  *
- * Pure plain functions with no DOM, so a test can import them (CLAUDE.md). Not
- * exported from `render/index.ts` yet: like the model helpers, this is plumbing
- * until the public surface is decided (decoration sizing, Block 4).
+ * Pure plain functions with no DOM, so a test can import them (CLAUDE.md). Only
+ * the `Axis` type is public (`render/index.ts`, decided in Block 4): a host
+ * types its props with it. The functions stay plumbing, like the model helpers,
+ * so exporting them does not freeze code that is still being reshaped.
  */
 
 import { generate } from "../generate.js";

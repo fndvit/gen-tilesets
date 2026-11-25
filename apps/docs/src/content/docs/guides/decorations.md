@@ -27,11 +27,93 @@ They don't need a file each. Author one *decoration style* and place it as many 
 ```
 
 Without Svelte, use `TileDecorationRenderer` the same way:
-`new TileDecorationRenderer(element, { style, rows, columns, cellSize, options })`.
+`new TileDecorationRenderer(element, { style, rows, columns, cellSize, options })`, with
+`update()` for any change and `destroy()` to remove it.
 
-Each placement declares `rows`, `columns` and `cellSize`, and shares the style's `tiles`,
-`operations` and assets by reference. The `rows`, `columns` and `layout` in the style file itself
-are placeholders that every placement overrides.
+Each placement shares the style's `tiles`, `operations` and assets by reference. The `rows`,
+`columns` and `layout` in the style file itself are placeholders that every placement overrides.
+
+## Sizing: a number of tiles, or fill
+
+**CSS owns the area; the decoration owns whole tiles.** Each axis is one of two things:
+
+- **A number** (`columns={3}`): the decoration has its own size on that axis, `3 × cellSize`.
+- **`"fill"`**: the host's layout gives the size, and the decoration shows as many whole tiles as
+  fit. A fill axis needs a **`maxColumns`** (or `maxRows`): the picture is generated once at that
+  size and shown as a window onto it.
+
+```svelte
+<!-- A band across the top of a section: fill the width, two rows tall. -->
+<TileDecoration {style} columns="fill" rows={2} maxColumns={16} anchor="top-right"
+  cellSize={32} options={{ provider, seed: "hero" }} />
+```
+
+**`anchor`** is the corner the tiles are pinned to: `"top-left"` (the default), `"top-right"`,
+`"bottom-left"` or `"bottom-right"`. When the box grows or shrinks, whole tiles appear or disappear
+on the sides away from it, and **the tiles already showing never change**: the picture is the
+max-size one, so resizing reveals more of it instead of drawing a new one. Space left over that is
+smaller than a tile goes to the far sides.
+
+The common placements:
+
+| Where | Props | What the host does |
+| --- | --- | --- |
+| A band in an ordinary block `div` | `columns="fill" rows={2} maxColumns={16}` | Nothing: the width fills the div, and the div takes its height from the two rows. |
+| A box in a card's margin | `columns="fill" rows="fill" maxColumns={8} maxRows={8} anchor="bottom-right"` | Sizes an absolute box with insets: `position: absolute; top: 0; right: 0; bottom: 0; width: 30%`. |
+| A fixed block | `columns={3} rows={2} cellSize={44}` | Nothing; the old call, unchanged. |
+
+**Nothing is ever scaled to fit.** An axis with less room than its tiles shows fewer whole tiles. A
+numbered axis wider than its parent keeps `max-width: 100%`, so the page never scrolls sideways,
+and hides its far tiles the same way. (Up to 0.12 the tiles came out smaller instead.)
+
+**A fill axis needs a size from the host.** If the decoration's box measures 0 on an axis that wants
+tiles, a development build reports it in the console, naming the fix. The usual cause is a
+container that sizes itself from its content, such as an absolute box with no insets, a float, an
+`inline-block` or a flex item: a fill axis has nothing to give it. Give the container a size on
+that axis (insets, `width`, `height`), or give the axis a number. A production build draws nothing
+on that axis and does not throw.
+
+## The tile size: `cellSize` or `--tile-size`
+
+Pass `cellSize` for a fixed size in CSS px. Leave it out and the decoration reads the
+**`--tile-size`** custom property from its container, so the tile size follows your own media or
+container queries:
+
+```css
+.hero-deco { --tile-size: 44px; }
+@media (max-width: 600px) { .hero-deco { --tile-size: 28px; } }
+/* or @container, on whatever container you like */
+```
+
+```svelte
+<div class="hero-deco">
+  <TileDecoration {style} columns="fill" rows={2} maxColumns={16} options={{ provider, seed: "hero" }} />
+</div>
+```
+
+`--tile-size` must be a length above 0 (`px`, `rem`, …); a percentage is refused in development,
+because it would resolve against a different box in each place it is read. Without either, the
+tile size is the style's own default (below), then its `layout.cellSize`.
+
+`options.sizing: "fixed"` and `options.responsive` rules have no meaning on a decoration and are
+refused in development: the window already draws whole tiles at the tile size, and `responsive`
+rules would key on a box the decoration sizes itself. Use `"fill"` to follow the container, and
+`--tile-size` to change the tile size.
+
+## Defaults in the style file
+
+A style can carry defaults for the decorations placed from it, in an optional `decoration` block:
+
+```json
+"decoration": { "cellSize": 32, "maxColumns": 16, "maxRows": 4, "anchor": "top-right" }
+```
+
+A prop always wins. `--tile-size` beats the file's `cellSize`. The file's `maxColumns` and `maxRows`
+fill in a **fill** axis only: on a numbered axis the picture is the count itself, unless you pass a
+`max*` prop. Whether an axis fills is not in the file, because that depends on where the host puts
+the decoration.
+
+## Seeds, and the editor preview
 
 **`options.seed` is what makes two decorations of the same size differ.** Give each spot its own
 seed string. Two spots with the same size and the same seed show the same picture.
@@ -61,24 +143,15 @@ spot a new seed. The preview tells you if an operation stops the file being a de
 
 ## Exact by construction
 
-A decoration has no bleed and no vertical offset: its width is exactly `columns × cellSize`. At an
-integer device pixel ratio, cells land on whole pixels at scale 1, with nothing to resample.
-
-The box sizes itself to `columns × cellSize` px with `max-width: 100%`, so a decoration wider than a
-phone shrinks instead of opening a horizontal scrollbar. The tiles just come out smaller. To keep the
-tile size and crop instead, give it a rule that switches to fixed sizing just below its own width:
-
-```svelte
-<TileDecoration {style} rows={3} columns={6} cellSize={44}
-  options={{ provider, responsive: [{ maxWidth: 6 * 44 - 0.01, sizing: "fixed", align: { x: "left" } }] }} />
-```
-
-The style's own `responsive` rules, if it has any, are dropped, because they were written for its
+A decoration has no bleed and no vertical offset, and each tile is drawn at the tile size. At an
+integer device pixel ratio, cells land on whole pixels at scale 1, with nothing to resample. The
+style's own `responsive` rules, if it has any, are dropped, because they were written for its
 shape, not for this placement.
 
 ## Owning the box yourself
 
 `reshape(style, { rows, columns, cellSize, bleed: 0, yOffset: 0 })` gives you the derived
-`TilesetFile` to pass to a plain `<Tileset>`. `<TileDecoration>` is exactly that plus a box. What it
-saves you is keeping `referenceWidth` and the box width in agreement: if they disagree, a bleed
-appears without any error.
+`TilesetFile` to pass to a plain `<Tileset>`, at a fixed size. You then keep `referenceWidth` and
+the box width in agreement yourself (if they disagree, a bleed appears without any error), and you
+give up what `<TileDecoration>` adds: `"fill"` axes, the window that keeps tiles still while the box
+resizes, and `--tile-size`.

@@ -1,7 +1,9 @@
 <!--
   `<TileDecoration>`: one style, placed at a block size the page chooses. The
-  box is `columns * cellSize` CSS px wide, so the tile size shown here is the one
-  asked for until the column is narrower than that (then `max-width: 100%` wins).
+  box is `columns * cellSize` CSS px wide, so the tile size shown here is always
+  the one asked for; in a column narrower than that, `max-width: 100%` hides
+  whole tiles instead (decoration sizing, Block 2). Both axes intrinsic; the
+  `"fill"` axes get their own controls with the docs pass (Block 6).
 -->
 <script lang="ts">
   import { loadTilesetFile } from "@vit-foundation/gen-tilesets";

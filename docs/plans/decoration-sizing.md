@@ -310,7 +310,8 @@ Investigation only; no package code changed. Measured in Chromium, WebKit and Fi
 
 ### 11.1 B-042(a): reproduced, and the cause is one CSS rule pair
 
-Fixture: `apps/demo/repro.html` (`src/BoxRepro.svelte`). It holds one 3 × 2 decoration at 40 px
+Fixture: `apps/demo/repro.html` (`src/BoxRepro.svelte`), removed in Block 4; its zero-room
+cases live on in the "Zero room" toggle of `apps/demo/src/Placements.svelte`. It held one 3 × 2 decoration at 40 px
 (so 120 × 80) in each of 21 parent arrangements, each mounted 6 ways: Svelte or vanilla
 `TileDecorationRenderer`, with or without `options.responsive` (the inner `container-type`
 wrapper), and for vanilla, built attached, built detached and appended a frame later, or built
@@ -358,6 +359,8 @@ layout cells. Worth asking.
   a width."
 - The production behaviour is unchanged: draw nothing on that axis, never throw.
 - The fixture stays (agreed) and is cut down in Block 4 to the container case and the §5 placements.
+  Done as: `repro.html` deleted, and `Placements.svelte` holds the §5 placements plus a "Zero
+  room" toggle with this container case and a fill axis in an absolute box with no insets.
 
 ### 11.2 Reading `--tile-size`: a probe element watched by the `ResizeObserver`
 
