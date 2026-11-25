@@ -21,6 +21,9 @@ let mod: typeof DecorationModule;
 const counts = vi.hoisted(() => ({ generate: 0 }));
 const room = vi.hoisted(() => ({
   initial: { width: 120, height: 80, probe: null as number | null },
+  /** The layout as last observed, which a new watch reads (as `layoutSize` would), else `initial`. */
+  laidOut: null as { width: number; height: number; probe: number | null } | null,
+  watches: 0,
   push: null as ((r: Room) => void) | null,
   probe: null as HTMLElement | null,
   raised: [] as Error[],
@@ -49,7 +52,8 @@ vi.mock("./room.js", () => ({
   watchRoom: (_box: HTMLElement, probe: HTMLElement | null, onRoom: (r: Room) => void) => {
     room.probe = probe;
     room.push = onRoom;
-    const i = room.initial;
+    room.watches++;
+    const i = room.laidOut ?? room.initial;
     onRoom({ width: i.width, height: i.height, probe: probe === null ? null : i.probe, observed: false });
     return () => {
       if (room.push === onRoom) room.push = null;
@@ -99,6 +103,7 @@ const tick = () => new Promise<void>((r) => setTimeout(r, 0));
 
 /** An observed room (real layout), as the shared ResizeObserver reports it. */
 function observe(width: number, height: number, probe: number | null = room.probe === null ? null : 40) {
+  room.laidOut = { width, height, probe };
   room.push!({ width, height, probe, observed: true });
 }
 
@@ -108,6 +113,8 @@ beforeEach(async () => {
   mod = await import("./decoration.js");
   counts.generate = 0;
   room.initial = { width: 120, height: 80, probe: null };
+  room.laidOut = null;
+  room.watches = 0;
   room.push = null;
   room.probe = null;
   room.raised = [];
@@ -406,9 +413,48 @@ describe("TileDecorationRenderer: development errors", () => {
   it("names an invalid --tile-size rather than the room it empties", () => {
     mount({ cellSize: undefined });
     vi.spyOn(window, "getComputedStyle").mockReturnValue({ getPropertyValue: () => " big" } as never);
-    observe(120, 0, 0);
+    // happy-dom's `CSS.supports` says yes to anything; a browser says no to this.
+    vi.stubGlobal("CSS", { supports: () => false });
+    try {
+      observe(120, 0, 0);
+    } finally {
+      vi.unstubAllGlobals();
+    }
     expect(room.raised.map((e) => e.message)).toEqual([
       expect.stringMatching(/`--tile-size` \("big"\) is not a length/),
+    ]);
+  });
+
+  it("names a --tile-size that resolves to 0 as zero, not as 'not a length'", () => {
+    mount({ cellSize: undefined });
+    vi.spyOn(window, "getComputedStyle").mockReturnValue({ getPropertyValue: () => " 0px" } as never);
+    const supports = vi.fn((_p: string, v: string) => v === "0px");
+    vi.stubGlobal("CSS", { supports });
+    try {
+      observe(120, 0, 0);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(supports).toHaveBeenCalledWith("width", "0px");
+    expect(room.raised.map((e) => e.message)).toEqual([expect.stringMatching(/`--tile-size` \("0px"\) resolves to 0/)]);
+    expect(mod.tileSizeErrors("big", 0, false)[0]).toMatch(/is not a length/);
+    expect(mod.tileSizeErrors("big", 0)[0]).toMatch(/is not a length/);
+    expect(mod.tileSizeErrors("40px", 40, true)).toEqual([]);
+  });
+
+  it("checks the room again after any update(), even one that leaves the box's size alone", () => {
+    const { d } = mount();
+    observe(0, 80);
+    expect(room.raised.map((e) => e.message)).toEqual([expect.stringMatching(/`columns: 3` has no room/)]);
+    const watches = room.watches;
+    d.update({ columns: "fill", maxColumns: 12 });
+    // Watched afresh, so the observer answers with the same 0-wide size...
+    expect(room.watches).toBe(watches + 1);
+    observe(0, 80);
+    // ...and the fill axis gets its own advice.
+    expect(room.raised.map((e) => e.message)).toEqual([
+      expect.stringMatching(/`columns: 3` has no room/),
+      expect.stringMatching(/`columns: "fill"` has no room/),
     ]);
   });
 

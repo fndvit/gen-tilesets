@@ -284,7 +284,7 @@ export function roomErrors(name: "rows" | "columns", axis: Axis, max: number, ro
  * count tiles of one size inside a box of another. Rejected: placing the probe
  * so a percentage resolves to 0, which falls back silently.
  */
-export function tileSizeErrors(raw: string, probePx: number | null): string[] {
+export function tileSizeErrors(raw: string, probePx: number | null, isLength?: boolean): string[] {
   const value = raw.trim();
   if (value === "") return [];
   if (value.includes("%")) {
@@ -295,6 +295,15 @@ export function tileSizeErrors(raw: string, probePx: number | null): string[] {
   // then invalid at computed-value time, and the box's `calc` falls back to
   // `auto` — a box 0 tall whose room error would point at the container. The
   // probe's width is the same expression, so a 0 there names the real cause.
+  //
+  // A probe at 0 has a second cause: a length that resolves to 0 (`0px`,
+  // `calc(1rem - 16px)`). `isLength` is the browser's own answer
+  // (`CSS.supports`), so the message names the cause that holds; without one,
+  // the "not a length" reading stands, as before.
+  if (probePx !== null && probePx <= 0 && isLength === true) {
+    return [`\`--tile-size\` (${JSON.stringify(value)}) resolves to 0, so no tile can show. Give it a length ` +
+      "above 0. To hide the decoration at some sizes, hide its container (`display: none`) instead."];
+  }
   if (probePx !== null && probePx <= 0) {
     return [`\`--tile-size\` (${JSON.stringify(value)}) is not a length, so the decoration's size cannot be ` +
       "computed. Give it a length (px, rem, …)."];
@@ -548,10 +557,7 @@ export class TileDecorationRenderer {
     // new one it is not layout: re-checking it would raise a zero-room error
     // for a box the host has just fixed (`columns: "fill"` to `columns: 3`).
     this.#room = { ...this.#room, observed: false };
-    if (this.#syncProbe()) {
-      this.#unwatch();
-      this.#watch();
-    }
+    this.#syncProbe();
     if (reshaped) {
       // The old window may lie outside the new picture; one inside it goes in
       // with the file, before the render the two trigger.
@@ -562,7 +568,19 @@ export class TileDecorationRenderer {
     } else {
       this.#renderer.update({ options: rendererOptions(now.options) });
     }
-    this.#layout();
+    // **Watched afresh on every update, not only when the probe changes**, and
+    // last, because watching lays out synchronously (`#onRoom`) and must see
+    // the new file and max. Marking the room unobserved above is only half the
+    // job: if the box's size does not change, no ResizeObserver entry follows
+    // and the development checks would stay silent for good -- a 0-wide
+    // container switched from `columns: 3` to `"fill"` would keep the old
+    // message and never get the fill axis's advice. A new watch is always
+    // answered: the observer's first notification for a box with any size, or
+    // `RoomObserver.watch`'s one-frame read for a 0 x 0 one. Rejected: reading
+    // `layoutSize` here and checking at once, which would raise for a box the
+    // host is still in the middle of re-laying out.
+    this.#unwatch();
+    this.#watch();
   }
 
   /** Stops the renderer and removes the decoration box, leaving `host` as it was found. Idempotent. */
@@ -681,7 +699,7 @@ export class TileDecorationRenderer {
         const view = this.#el.ownerDocument.defaultView;
         if (view !== null) {
           const raw = view.getComputedStyle(this.#el).getPropertyValue("--tile-size");
-          const tileSize = tileSizeErrors(raw, room.probe);
+          const tileSize = tileSizeErrors(raw, room.probe, view.CSS?.supports?.("width", raw.trim()));
           // A bad `--tile-size` explains the room too; reporting both would
           // send the developer to the container first.
           if (tileSize.length > 0) errors = tileSize;
