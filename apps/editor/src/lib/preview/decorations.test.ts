@@ -30,7 +30,10 @@ import {
   placementCode,
   placementCounts,
   placementProps,
-  placementReadout,
+  placementGeometry,
+  placementTiles,
+  sampleFraction,
+  samplePlace,
   placementRoomErrors,
   placementTileSize,
   type Placement,
@@ -255,12 +258,69 @@ describe("placementTileSize", () => {
   });
 });
 
-describe("placementCounts and placementReadout", () => {
+describe("placementCounts and placementTiles", () => {
   it("counts whole tiles in the room, capped by the max", () => {
     const file = withDefaults({ maxColumns: 12 });
     expect(placementCounts(file, band, { width: 312, height: 88 }, 44)).toEqual({ columns: 7, rows: 2 });
     expect(placementCounts(file, band, { width: 5000, height: 88 }, 44)).toEqual({ columns: 12, rows: 2 });
-    expect(placementReadout(file, band, { width: 312, height: 88 }, 44)).toBe("312 × 88 px → 7 × 2 tiles (max 12 × 2)");
+    expect(placementTiles(file, band, { width: 312, height: 88 }, 44)).toBe("7 × 2 tiles (max 12 × 2)");
+  });
+});
+
+describe("placementGeometry", () => {
+  const room = { width: 500, height: 300 };
+  const count = (n: number) => ({ mode: "count" as const, count: n });
+  const fill = { mode: "fill" as const, count: 4 };
+
+  it("is the container on fill axes, the window pinned to each anchor corner", () => {
+    const at = (anchor: "top-left" | "top-right" | "bottom-left" | "bottom-right") =>
+      placementGeometry(withDefaults({ maxColumns: 4, maxRows: 2, anchor }), { columns: fill, rows: fill }, room, 50);
+    expect(at("top-left")).toEqual({
+      box: { left: 0, top: 0, width: 500, height: 300 },
+      window: { left: 0, top: 0, width: 200, height: 100 },
+    });
+    expect(at("top-right").window).toEqual({ left: 300, top: 0, width: 200, height: 100 });
+    expect(at("bottom-left").window).toEqual({ left: 0, top: 200, width: 200, height: 100 });
+    expect(at("bottom-right").window).toEqual({ left: 300, top: 200, width: 200, height: 100 });
+  });
+
+  it("is n × cell on count axes, and the anchor pins to that box, not the container", () => {
+    const g = placementGeometry(withDefaults({ anchor: "bottom-right" }), { columns: count(3), rows: count(2) }, room, 50);
+    expect(g.box).toEqual({ left: 0, top: 0, width: 150, height: 100 });
+    expect(g.window).toEqual({ left: 0, top: 0, width: 150, height: 100 });
+  });
+
+  it("caps a count axis's box at the container's width, and the window at whole tiles", () => {
+    const g = placementGeometry(withDefaults({ anchor: "top-right" }), { columns: count(12), rows: count(1) }, room, 50);
+    expect(g.box.width).toBe(500);
+    expect(g.window).toEqual({ left: 0, top: 0, width: 500, height: 50 });
+    const narrow = placementGeometry(withDefaults({ anchor: "top-right" }), { columns: count(12), rows: count(1) }, { width: 520, height: 50 }, 50);
+    expect(narrow.window).toEqual({ left: 20, top: 0, width: 500, height: 50 });
+  });
+
+  it("defaults to the top-left anchor when the file has none", () => {
+    const g = placementGeometry(withDefaults({ maxColumns: 2 }), { columns: fill, rows: count(1) }, room, 50);
+    expect(g.window).toEqual({ left: 0, top: 0, width: 100, height: 50 });
+  });
+});
+
+describe("samplePlace and sampleFraction", () => {
+  const text = { width: 100, height: 20 };
+  const room = { width: 400, height: 200 };
+
+  it("places the centre by fraction and keeps the whole text inside", () => {
+    expect(samplePlace({ x: 0.5, y: 0.5 }, text, room)).toEqual({ x: 200, y: 100 });
+    expect(samplePlace({ x: 0, y: 0 }, text, room)).toEqual({ x: 50, y: 10 });
+    expect(samplePlace({ x: 1, y: 1 }, text, room)).toEqual({ x: 350, y: 190 });
+  });
+
+  it("centres the text on an axis narrower than it", () => {
+    expect(samplePlace({ x: 0.9, y: 0.9 }, text, { width: 60, height: 10 })).toEqual({ x: 30, y: 5 });
+  });
+
+  it("turns px back into a fraction, the middle where there is no room", () => {
+    expect(sampleFraction({ x: 100, y: 50 }, room)).toEqual({ x: 0.25, y: 0.25 });
+    expect(sampleFraction({ x: 0, y: 0 }, { width: 0, height: 0 })).toEqual({ x: 0.5, y: 0.5 });
   });
 });
 

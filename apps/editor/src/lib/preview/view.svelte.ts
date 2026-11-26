@@ -13,7 +13,16 @@
  * is in `width.ts`, which is tested; this module only holds runes.
  */
 
-import { DEFAULT_CELL, DEFAULT_PLACEMENT, FILE_CELL, type CellSetting, type Placement, type PlacementCell } from "./decorations.js";
+import {
+  DEFAULT_CELL,
+  DEFAULT_PLACEMENT,
+  DEFAULT_SAMPLE,
+  FILE_CELL,
+  type CellSetting,
+  type Placement,
+  type PlacementCell,
+  type SamplePosition,
+} from "./decorations.js";
 import { roomFor, WHITE, widthFor, zoomFor } from "./width.js";
 
 /** How much room the preview column has, from `PreviewFrame`'s track. */
@@ -106,11 +115,15 @@ let container = $state.raw<{ width: number; height: number } | null>(null);
 /** Whether the sample paragraph, the `avoid` target, shows. On, so `avoid` is seen at once. */
 let sampleText = $state(true);
 /**
- * What Placement measured, written by `PlacementStage` (which alone has the
- * container) and read by the bar's readout and App's notices, as
- * `drawnDecorationCell` is.
+ * Where the sample text sits, its centre as a fraction of the container
+ * (`samplePlace`), so it keeps its place when the container is resized.
  */
-let placementReadout = $state("");
+let samplePosition = $state.raw<SamplePosition>(DEFAULT_SAMPLE);
+/**
+ * The zero-room errors Placement measured, written by `PlacementStage` (which
+ * alone has the container) and read by App's notices, as
+ * `drawnDecorationCell` is. The readout is drawn on the stage itself.
+ */
 let placementErrors = $state.raw<readonly string[]>([]);
 /** How many times Reroll spots was pressed: half of each spot's seed (`spotSeed`). */
 let reroll = $state(0);
@@ -218,11 +231,11 @@ export const preview = {
     sampleText = next;
   },
 
-  get placementReadout(): string {
-    return placementReadout;
+  get samplePosition(): SamplePosition {
+    return samplePosition;
   },
-  set placementReadout(next: string) {
-    placementReadout = next;
+  set samplePosition(next: SamplePosition) {
+    samplePosition = next;
   },
 
   get placementErrors(): readonly string[] {

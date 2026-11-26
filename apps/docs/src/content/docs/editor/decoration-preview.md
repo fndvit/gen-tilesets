@@ -8,7 +8,7 @@ sidebar:
 **Written from:** `apps/editor/src/lib/preview/DecorationPreview.svelte`,
 `apps/editor/src/lib/preview/PlacementStage.svelte`,
 `apps/editor/src/lib/preview/PlacementStrip.svelte`,
-`apps/editor/src/lib/preview/decorations.ts`, `decorations.test.ts`, the decoration transitions in
+`apps/editor/src/lib/preview/decorations.ts`, `decorations.test.ts`, `decorations-explainer.ts`, the decoration transitions in
 `document.ts`, and their call sites in `App.svelte` and `PreviewTopBar.svelte`.
 
 ## Overview
@@ -22,17 +22,26 @@ through [`<TileDecoration>`](/renderer/tile-decoration/), the component a host p
   one max-size picture (`galleryMax`), anchored where the file says, so a style using `gradient`
   or `everyNth` looks here as it does in Placement and on a host's page.
 - **Placement**: one decoration in a dashed container the author resizes, set up with the strip
-  under the top bar: Columns and Rows each **Fill | Count** with a number, a four-corner
-  **Anchor** picker, **Sample text** (the `avoid` target) and **Copy code**. The bar's readout
-  says `312 × 88 px → 7 × 2 tiles (max 12 × 2)`.
+  under the top bar. The strip has two labelled groups. **This preview only**: Columns and Rows
+  each **Fill | Count** with a number, **Cell px** and **Sample text** (the `avoid` target, which
+  can be dragged). **In the file**: the **Max** of each fill axis and a four-corner **Anchor**
+  picker. Then **Copy code**. The stage outlines three things: the container (dashed, its px on a
+  tab above it), the decoration's own box (solid), and the anchor (a square on the box corner).
+  Under the container: `Decoration box · 7 × 2 tiles (max 12 × 2)`.
 
-Cell size: in the Gallery **Fit** (the default) or 24 / 44 / 64 / 96 px; Fit picks the largest
-cell, up to 160 px, at which every spot fits the area. In Placement **File** (the default: the
-style's own `decoration.cellSize`, else `layout.cellSize`) or a fixed px set as `--tile-size` on
-the container, as a host's CSS would. **Reroll spots** applies to both.
+The top bar's **(i)** opens "How decorations work" (`decorations-explainer.ts`): what a
+decoration is, what each view is for, the three outlines, and which settings are saved.
 
-**What writes the file.** Fill or Count and the count are where a host puts the decoration, which
-the file cannot know: preview state ([view.svelte.ts](/editor/preview-width/)), gone on a reload.
+Cell size: in the Gallery, in the top bar, **Fit** (the default) or 24 / 44 / 64 / 96 px; Fit
+picks the largest cell, up to 160 px, at which every spot fits the area. In Placement, in the
+strip, **File** (the default: the style's own `decoration.cellSize`, else `layout.cellSize`) or a
+fixed px set as `--tile-size` on the container, as a host's CSS would. **Reroll spots** applies to
+both.
+
+**What writes the file.** The strip's two groups say it on screen. Fill or Count, the count, Cell
+px and Sample text are where a host puts the decoration, which the file cannot know: preview state
+([view.svelte.ts](/editor/preview-width/)), gone on a reload. On a Count axis the file group says
+the max is not used, rather than hiding it.
 The max on a fill axis and the anchor are the style's `decoration` defaults: edited through
 `session.apply`, so undoable. A fill axis the file gives no max shows `FALLBACK_MAX` (12) marked
 "not in file"; typing a value, or **Save to file** for the fallback itself, writes it.
@@ -62,7 +71,9 @@ The max on a fill axis and the anchor are the style's `decoration` defaults: edi
 | `FILE_CELL`, `PlacementCell`, `placementTileSize(file, cell)` | `"file"` or px; the tile size drawn. |
 | `maxField(file, axis)`, `axisMax(...)` | The strip's max field (`{ value, inFile }`), and an axis's generated size. |
 | `placementProps(file, placement)` | The axes for `<TileDecoration>`, plus `max*` only where a fill axis has none in the file. |
-| `placementCounts`, `placementReadout` | Whole tiles shown, by the package's `visibleCount`, and the bar's readout. |
+| `placementCounts`, `placementTiles` | Whole tiles shown, by the package's `visibleCount`, and the stage's readout (`7 × 2 tiles (max 12 × 2)`). |
+| `placementGeometry(file, placement, room, cell)` | `{ box, window }` in container px: the `<TileDecoration>` box (the container on a fill axis, `n × cell` capped at the container's width on a count axis) and the whole-tile window pinned to its anchor corner. The stage's outlines and grid lattice. |
+| `samplePlace(pos, text, room)`, `sampleFraction(px, room)` | The sample text's centre in px, held so the text stays inside (centred on an axis narrower than it); and px back to the stored fraction. |
 | `placementRoomErrors(file, placement, room)` | The package's `roomErrors` for the container: App shows them as a failure notice. |
 | `placementCode(file, placement, seed, cell)` | Copy code: `{ markup, css }`. Writes `style`, axes, seed, and `max*` only where the file lacks it; never `anchor` or `cellSize`. A fixed cell is written as `--tile-size` CSS. |
 | `defaultContainer(area, cell)`, `clampContainer(size, area)` | The container before the first drag (60% wide, three tiles tall), and the clamp to `0…area`. 0 is allowed so the zero-room notice can be reached. |
@@ -107,13 +118,20 @@ Both return the file itself when nothing changes, so `session.apply` pushes no e
   area, so its height cannot grow the room it is clamped to. Handles on the right, the bottom and
   the corner (fill rows only), pointer and arrow keys (10 px, 100 with Shift).
 - **Measured, then said.** The container's size gives the readout and the zero-room errors, both
-  by the package's own rules; they go to `preview.placementReadout` / `placementErrors`, read by
-  the bar and App's notices.
-- **Sample text** is a paragraph in the container, `options.avoid`'s target, so the tiles under
-  it clear, whole.
+  by the package's own rules. The readout and the container's px tab are drawn on the stage; the
+  errors go to `preview.placementErrors`, read by App's notices.
+- **Three outlines.** The container's dashed edge, the box's solid one (`placementGeometry`; on
+  a fill axis the two coincide), and the anchor square centred on the box corner, ringed in the
+  paper colour so it shows on a dark tile. All `pointer-events: none`.
+- **Sample text** is a text in the container, `options.avoid`'s target, so the tiles under it
+  clear, whole. It is a `role="button"` you can drag (pointer capture) or move with the arrow keys
+  (10 px, 100 with Shift); its place is a fraction of the container, so a resize keeps it. The
+  package's `MutationObserver` sees its inline `left` / `top` change and the mask follows.
 - **The strip** sits in App's `.canvas` above the picture area, not in the top bar, which shares a
-  subgrid row with the sidebar's. The max field commits on Enter or blur, so a typed value is one
-  undo step. The anchor picker is a radio group over a 2 × 2 grid, 24 px targets.
+  subgrid row with the sidebar's. Two groups, each with its name and what it means written beside
+  it (not in a hint): "This preview only" and, after a hairline, "In the file". The max field
+  commits on Enter or blur, so a typed value is one undo step. The anchor picker is a radio group
+  over a 2 × 2 grid, 24 px targets.
 - **Copy code** opens a popup with the markup and, for a fixed cell, the CSS, each with its own
   Copy button; the text stays selectable if the clipboard refuses.
 
@@ -128,6 +146,8 @@ differ per spot and per reroll and are stable; `decorationErrors` is empty for a
 at every shape and names a `rect`; `boundOperations` numbers by the saved stack and labels Drag
 and Handpick; `galleryMax` falls back and floors at the largest spot; `placementProps` adds a max
 only where the file lacks one; counts, readout and room errors follow the package's rules (room
-less than a tile is not an error); `placementCode` leaves out what the file says and writes a
+less than a tile is not an error); `placementGeometry` pins the window to each anchor corner of
+the box, not the container, and caps a count box at the container's width; `samplePlace` keeps
+the text inside and centres it on an axis narrower than it; `placementCode` leaves out what the file says and writes a
 fixed cell as CSS; the container clamps to `0…area`. `document.test.ts`: the max and anchor
 transitions write, refuse out-of-range text, and are the identity when nothing changes.

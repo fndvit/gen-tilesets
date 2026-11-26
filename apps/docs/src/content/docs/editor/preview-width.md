@@ -37,8 +37,9 @@ None of it reaches the document. It is session state that a reload forgets.
 | `placement` | get / set | Placement's axes, `{ columns, rows }` each `{ mode, count }`. Starts `DEFAULT_PLACEMENT` (columns Fill, 2 rows). `$state.raw`, replaced. |
 | `placementCell` | get / set | `"file"` (starts) or a px set as `--tile-size` on the container. |
 | `container` | get / set | The container's `{ width, height }` in px, or `null` before the first drag. |
-| `sampleText` | get / set | Whether the `avoid` target paragraph shows. Starts on. |
-| `placementReadout`, `placementErrors` | get / set | Written by `PlacementStage`, read by the bar's readout and App's zero-room notice. |
+| `sampleText` | get / set | Whether the `avoid` target text shows. Starts on. |
+| `samplePosition` | get / set | The sample text's centre as a fraction of the container, `{ x, y }`. Starts `DEFAULT_SAMPLE` (the middle). `$state.raw`, replaced. |
+| `placementErrors` | get / set | Written by `PlacementStage`, read by App's zero-room notice. |
 | `reroll` | get / set | How many times Reroll spots was pressed; half of each spot's seed (`spotSeed`). Starts `0`. |
 | `room` | get | `roomFor(available)`. |
 | `width` | get | `widthFor(requested, room)`: `Wpx`. |

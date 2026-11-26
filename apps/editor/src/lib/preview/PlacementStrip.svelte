@@ -3,16 +3,33 @@
   (decoration sizing §8). Shown only in Placement, so the bar keeps one row.
 
   ```
-  Columns Fill|Count  Max [12]   Anchor ┌─┬─┐   ☑ Sample text   ⧉ Copy code
-  Rows    Fill|Count  Count [2]         └─┴─┘
+  THIS PREVIEW ONLY  Not saved…           │ IN THE FILE  Exported…
+  Columns Fill|Count  [Count 9]  Cell px  │ Columns max [12]       Anchor ┌─┬─┐   Copy code
+  Rows    Fill|Count             ☑ Sample │ Rows max    [5]               └─┴─┘
   ```
 
-  **Two kinds of setting, kept apart on purpose.** Fill or Count, and the
-  count, are where a host puts a decoration, which the file cannot know (§6):
-  view state, never written (**E11**). The max on a fill axis and the anchor
-  are properties of the style — the picture's size, the corner it grows from —
-  so they are the file's `decoration` defaults, edited through `session.apply`
-  and undoable like any edit. The max field commits on Enter or blur, not per
+  **Two kinds of setting, kept apart on purpose, and now visibly** (Pol,
+  Block 5b: "does this affect the thing I will export?"). Fill or Count, the
+  count, Cell px and Sample text are where a host puts a decoration, which the
+  file cannot know (§6): view state, never written (**E11**). The max on a fill
+  axis and the anchor are properties of the style — the picture's size, the
+  corner it grows from — so they are the file's `decoration` defaults, edited
+  through `session.apply` and undoable like any edit. Each side is a labelled
+  group with its consequence written under its name, visible rather than in a
+  hint, because the question comes before the author thinks to hover.
+
+  So an axis appears in both groups: its mode on the left, its max on the
+  right. Rejected: one row per axis with an "in file" marker on the max field,
+  which keeps the axis together but leaves the anchor and Sample text to say
+  which side they are on by themselves. On a Count axis the max is not used
+  (the count is the max), so the file side says that instead of hiding the
+  row, which would make the max look lost.
+
+  **Cell px is here, not in the top bar** (Block 5b), with the other
+  preview-only settings; the bar then fits one row. It offers File (no size
+  from the preview, so the style's own `decoration.cellSize` shows) and fixed
+  sizes set as `--tile-size` on the container, as a host's CSS would. Fit,
+  the Gallery's, has no meaning for a container the author sizes. The max field commits on Enter or blur, not per
   keystroke, so typing "12" is one undo step and never passes through a
   1-wide picture.
 
@@ -36,8 +53,18 @@
   import Popup from "../ui/Popup.svelte";
   import Toggle from "../ui/Toggle.svelte";
   import { rovingIndex } from "../ui/keys.js";
-  import { maxField, parseCount, placementCode, spotSeed, type Placement } from "./decorations.js";
+  import {
+    CELL_SIZES,
+    FILE_CELL,
+    maxField,
+    parseCount,
+    placementCode,
+    spotSeed,
+    type Placement,
+    type PlacementCell,
+  } from "./decorations.js";
   import { preview } from "./view.svelte.js";
+  import WidthChoices from "./WidthChoices.svelte";
 
   const file = $derived(session.file);
   const anchor = $derived<Anchor>(file.decoration?.anchor ?? "top-left");
@@ -55,6 +82,11 @@
   function setAxis(axis: keyof Placement, patch: Partial<Placement[keyof Placement]>): void {
     preview.placement = { ...preview.placement, [axis]: { ...preview.placement[axis], ...patch } };
   }
+
+  const cells: { value: PlacementCell; label: string }[] = [
+    { value: FILE_CELL, label: "File" },
+    ...CELL_SIZES.map((c) => ({ value: c as PlacementCell, label: `${c}` })),
+  ];
 
   const parseMax = (text: string): number | null => parseDecorationMax(text, MAX_AXIS);
 
@@ -102,94 +134,135 @@
 </script>
 
 <div class="strip">
-  <div class="axes">
-    {#each axes as a (a.axis)}
-      {@const axis = preview.placement[a.axis]}
-      {@const max = maxField(file, a.axis)}
-      <div class="axis">
-        <span class="t-label name" aria-hidden="true">{a.label}</span>
-        <span class="mode">
-          <Toggle
-            label="{a.label}: fill the container, or a count of tiles"
-            options={modes}
-            value={axis.mode}
-            onChange={(mode) => setAxis(a.axis, { mode })}
-          />
-        </span>
-        <span class="field">
-          {#if axis.mode === "fill"}
-            <NumericInput
-              label="Max"
-              value={max.value}
-              parse={parseMax}
-              step="1"
-              commit="blur"
-              hint="The picture's size on this axis, and the most tiles it shows. Saved in the file as the style's default."
-              onCommit={(t) => session.apply(setDecorationMax(a.key, t))}
-            />
-          {:else}
-            <NumericInput
-              label="Count"
-              value={axis.count}
-              parse={parseCount}
-              step="1"
-              onCommit={(t) => {
-                const n = parseCount(t);
-                if (n !== null) setAxis(a.axis, { count: n });
-              }}
-            />
-          {/if}
-        </span>
-        {#if axis.mode === "fill" && !max.inFile}
-          <!--
-            The fallback shown in the field cannot be committed by typing it:
-            the field commits only a value that differs from the one it shows.
-            So "not in file" is also the way to keep it.
-          -->
-          <span class="not-in-file">
-            <span class="t-xs note">not in file</span>
-            <Button
-              label="Save to file"
-              variant="tertiary"
-              onclick={() => session.apply(setDecorationMax(a.key, String(max.value)))}
+  <section class="group" aria-labelledby="preview-only">
+    <p class="head">
+      <span class="t-label title" id="preview-only">This preview only</span>
+      <span class="t-xs note">Not saved. Copy code writes it for the host.</span>
+    </p>
+    <div class="body">
+      <div class="axes">
+        {#each axes as a (a.axis)}
+          {@const axis = preview.placement[a.axis]}
+          <div class="axis">
+            <span class="t-label name" aria-hidden="true">{a.label}</span>
+            <span class="mode">
+              <Toggle
+                label="{a.label}: fill the container, or a count of tiles"
+                options={modes}
+                value={axis.mode}
+                onChange={(mode) => setAxis(a.axis, { mode })}
+              />
+            </span>
+            {#if axis.mode === "count"}
+              <span class="field">
+                <NumericInput
+                  label="Count"
+                  value={axis.count}
+                  parse={parseCount}
+                  step="1"
+                  onCommit={(t) => {
+                    const n = parseCount(t);
+                    if (n !== null) setAxis(a.axis, { count: n });
+                  }}
+                />
+              </span>
+            {/if}
+          </div>
+        {/each}
+        <div class="axis">
+          <span class="t-label name" aria-hidden="true">Cell px</span>
+          <span class="cells">
+            <WidthChoices
+              choices={cells}
+              chosen={preview.placementCell}
+              onChoose={(c) => (preview.placementCell = c)}
+              label="Cell size in px"
             />
           </span>
-        {/if}
+          <span class="sample">
+            <Checkbox label="Sample text" checked={preview.sampleText} onChange={(on) => (preview.sampleText = on)} />
+          </span>
+        </div>
       </div>
-    {/each}
-  </div>
-
-  <div class="anchor">
-    <span class="t-label" id="anchor-label">Anchor</span>
-    <div class="corners" role="radiogroup" aria-labelledby="anchor-label">
-      {#each ANCHORS as a, i (a)}
-        <button
-          type="button"
-          role="radio"
-          class="corner {a}"
-          aria-checked={a === anchor}
-          aria-label={ANCHOR_LABELS[a]}
-          title={ANCHOR_LABELS[a]}
-          tabindex={a === anchor ? 0 : -1}
-          bind:this={corners[i]}
-          onclick={() => chooseAnchor(a)}
-          onkeydown={(e) => onAnchorKey(e, i)}
-        ><span class="dot" aria-hidden="true"></span></button>
-      {/each}
     </div>
-  </div>
+  </section>
 
-  <span class="sample">
-    <Checkbox label="Sample text" checked={preview.sampleText} onChange={(on) => (preview.sampleText = on)} />
+  <section class="group file" aria-labelledby="in-file">
+    <p class="head">
+      <span class="t-label title" id="in-file">In the file</span>
+      <span class="t-xs note">Exported with the tileset. Hosts get it unless their code overrides it.</span>
+    </p>
+    <div class="body">
+      <div class="axes">
+        {#each axes as a (a.axis)}
+          {@const max = maxField(file, a.axis)}
+          <div class="max">
+            <span class="t-label name" aria-hidden="true">{a.label}</span>
+            {#if preview.placement[a.axis].mode === "fill"}
+              <span class="field">
+                <NumericInput
+                  label="Max"
+                  value={max.value}
+                  parse={parseMax}
+                  step="1"
+                  commit="blur"
+                  hint="The most tiles the decoration shows on this axis when it fills its container. Saved in the file as the style's default."
+                  onCommit={(t) => session.apply(setDecorationMax(a.key, t))}
+                />
+              </span>
+              {#if !max.inFile}
+                <!--
+                  The fallback shown in the field cannot be committed by typing it:
+                  the field commits only a value that differs from the one it shows.
+                  So "not in file" is also the way to keep it.
+                -->
+                <span class="not-in-file">
+                  <span class="t-xs note">not in file</span>
+                  <Button
+                    label="Save to file"
+                    variant="tertiary"
+                    onclick={() => session.apply(setDecorationMax(a.key, String(max.value)))}
+                  />
+                </span>
+              {/if}
+            {:else}
+              <span class="t-xs note unused">Not used with Count: the count is the size.</span>
+            {/if}
+          </div>
+        {/each}
+      </div>
+
+      <div class="anchor">
+        <span class="t-label" id="anchor-label">Anchor</span>
+        <div class="corners" role="radiogroup" aria-labelledby="anchor-label">
+          {#each ANCHORS as a, i (a)}
+            <button
+              type="button"
+              role="radio"
+              class="corner {a}"
+              aria-checked={a === anchor}
+              aria-label={ANCHOR_LABELS[a]}
+              title={ANCHOR_LABELS[a]}
+              tabindex={a === anchor ? 0 : -1}
+              bind:this={corners[i]}
+              onclick={() => chooseAnchor(a)}
+              onkeydown={(e) => onAnchorKey(e, i)}
+            ><span class="dot" aria-hidden="true"></span></button>
+          {/each}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <span class="copy">
+    <Button
+      label="Copy code"
+      onclick={() => {
+        copied = null;
+        showing = true;
+      }}
+    />
   </span>
-
-  <Button
-    label="Copy code"
-    onclick={() => {
-      copied = null;
-      showing = true;
-    }}
-  />
 </div>
 
 <Popup title="Code for this placement" bind:open={showing} closable wide>
@@ -215,7 +288,7 @@
 
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
+    align-items: stretch;
     gap: var(--space-4) var(--space-7);
     padding: var(--space-3) var(--space-6) var(--space-3) var(--space-7);
     border-bottom: var(--rule-w) solid var(--color-bar-rule);
@@ -223,16 +296,72 @@
     color: var(--color-ink);
   }
 
+  /* A group: its name and consequence on one line, its controls under it. */
+  .group {
+    display: grid;
+    align-content: start;
+    gap: var(--space-3);
+  }
+
+  /* The file side, after a hairline: two groups read as two, not as one row. */
+  .group.file {
+    padding-left: var(--space-7);
+    border-left: var(--rule-w) solid var(--color-bar-rule);
+  }
+
+  .head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-2) var(--space-4);
+    margin: 0;
+  }
+
+  .title {
+    font-weight: var(--weight-medium);
+    color: var(--color-ink);
+  }
+
+  .body {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-4) var(--space-7);
+  }
+
   .axes {
     display: grid;
     gap: var(--space-3);
   }
 
+  /* Columns, Rows, then Cell px with Sample text in the last column. */
   .axis {
     display: grid;
     grid-template-columns: 4rem 9rem 8.5rem auto;
     align-items: center;
     gap: var(--space-4);
+    min-height: var(--control-h);
+  }
+
+  .max {
+    display: grid;
+    grid-template-columns: 4rem 8.5rem auto;
+    align-items: center;
+    gap: var(--space-4);
+    min-height: var(--control-h);
+  }
+
+  /* Spans the field and the note's columns: it stands where the field would. */
+  .unused {
+    grid-column: 2 / -1;
+  }
+
+  .cells {
+    grid-column: 2 / 4;
+  }
+
+  .copy {
+    align-self: center;
   }
 
   .not-in-file {

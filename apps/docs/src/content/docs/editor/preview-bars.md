@@ -24,11 +24,12 @@ top bar (Stage 2): "So there is only the top UI". The bar stays put; only the pi
   P2 review); white is picked like any other colour.
 
 - **Decorations mode.** A **Page | Decorations** switch leads the bar. In Decorations the width
-  readout, the breakpoints and the size presets give way to: a "Decoration" readout (Placement's
-  container and the tiles shown in it, or how many shapes the gallery holds; its hint says the
-  file's breakpoints do not apply), **Gallery | Placement**, **Cell px** (Fit or File, then
-  24 / 44 / 64 / 96), and **Reroll spots**. Grid and the swatch stay. Placement's own settings
-  are a strip under the bar. See [DecorationPreview](/editor/decoration-preview/).
+  readout, the breakpoints and the size presets give way to: **Gallery | Placement** with an
+  **(i)** that opens "How decorations work", and **Reroll spots**. The Gallery adds a
+  "Decoration" readout (how many shapes, at what cell) and **Cell px** (Fit, then
+  24 / 44 / 64 / 96). Placement keeps the bar to one row: its readout is on the stage and its
+  Cell px is in the strip under the bar. Grid and the swatch stay. See
+  [DecorationPreview](/editor/decoration-preview/).
 
 All of the bar is preview state ([view.svelte.ts](/editor/preview-width/)) and writes no field.
 The Placement strip's max and anchor are the exception, and are documented with it.
@@ -58,7 +59,8 @@ The Placement strip's max and anchor are the exception, and are documented with 
   transparent itself. It touches the presets, as in Figma (`.sizes` groups them, Stage 2 P4), so
   the two wrap together.
 - **Hints are hover-only**, like every `ui/Hint`: the readout's hint is its `aria-describedby`, and
-  the readout is not a tab stop.
+  the readout is not a tab stop. Decorations has no readout hint: what it said is in the (i)'s
+  explainer (`decorations-explainer.ts`), which a keyboard reaches.
 - **The readout's hint never reaches past the bar** (batch 01, T-04, B-013). The bar is an
   inline-size container, and the hint's `max-width` is `min(--hint-w, 100cqi − the bar's side
   padding)`. In a narrow preview column the 260px bubble used to hang past the window and make the

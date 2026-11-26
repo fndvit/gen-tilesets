@@ -25,6 +25,18 @@
   **Sample text** is the `avoid` target: the selector resolves in the
   container, the section the decoration sits in (`RESPONSIVE-HOSTING.md` §8.2),
   so the tiles under it clear, whole, and the edge `avoid` makes is visible.
+  It can be dragged (Pol, Block 5b), so `avoid` can be tried anywhere; its
+  place is a fraction of the container (`samplePlace`). Moving it changes
+  only its inline `left`/`top`, and the package's `MutationObserver` watches
+  `style` in the scope, so the mask follows with no call from here.
+
+  **Three boxes, all outlined** (Pol, Block 5b: "we should be able to see the
+  decoration container, as it is what gets affected by the anchor"). The
+  container, dashed, labelled with its px on a tab; the decoration's own box,
+  solid (`placementGeometry`: it differs from the container on a Count axis);
+  and the anchor, a filled square in the box's corner, drawn as the strip's
+  picker draws it so the two read as one control. The tiles readout sits under
+  the container, out of the top bar, which then keeps one row.
 
   Grid on: the box's cell lattice over the drawn window, pinned to the anchor
   corner as the package pins its frame (`frameStyle`).
@@ -38,10 +50,13 @@
     defaultContainer,
     FILE_CELL,
     placementCounts,
+    placementGeometry,
     placementProps,
-    placementReadout,
     placementRoomErrors,
     placementTileSize,
+    placementTiles,
+    sampleFraction,
+    samplePlace,
     spotSeed,
     type Room,
   } from "./decorations.js";
@@ -72,18 +87,17 @@
   const room = $derived<Room>({ width: roomWidth, height: roomHeight });
   const counts = $derived(placementCounts(style, preview.placement, room, cell));
   const anchor = $derived(style.decoration?.anchor ?? "top-left");
+  const geometry = $derived(placementGeometry(style, preview.placement, room, cell));
 
   // Only once the container has been laid out at the size just applied: on
   // mount the area is measured a frame before the container takes its width,
   // and a zero-room notice would flash for a box nobody has laid out yet. A
   // container the author dragged to 0 matches its size, so the error shows.
+  const measured = $derived(areaWidth > 0 && Math.abs(roomWidth - size.width) < 1);
   $effect(() => {
-    const measured = areaWidth > 0 && Math.abs(roomWidth - size.width) < 1;
-    preview.placementReadout = measured ? placementReadout(style, preview.placement, room, cell) : "";
     preview.placementErrors = measured ? placementRoomErrors(style, preview.placement, room) : [];
   });
   $effect(() => () => {
-    preview.placementReadout = "";
     preview.placementErrors = [];
   });
 
@@ -137,21 +151,59 @@
     resize({ width: size.width + d.dx, height: size.height + d.dy });
   }
 
-  /**
-   * The lattice's place in the container: over the drawn window, which the
-   * package pins to the anchor corner of the **decoration box**, not of the
-   * container. On a count axis the box is `n × cell` (capped by the room) and
-   * sits at the container's start, so a right anchor's window ends at the
-   * box's right edge, not the container's.
-   */
-  const lattice = $derived.by(() => {
+  /** The sample text's own size, for keeping it inside the container. */
+  let textWidth = $state(0);
+  let textHeight = $state(0);
+  const text = $derived<Room>({ width: textWidth, height: textHeight });
+  const sampleAt = $derived(samplePlace(preview.samplePosition, text, room));
+
+  interface TextDrag {
+    pointerId: number;
+    startX: number;
+    startY: number;
+    start: { x: number; y: number };
+  }
+
+  let textDrag: TextDrag | null = null;
+
+  /** Moves the centre to `px`, held inside the container, and stores it as a fraction. */
+  function moveText(px: { x: number; y: number }): void {
+    preview.samplePosition = sampleFraction(samplePlace(sampleFraction(px, room), text, room), room);
+  }
+
+  function onTextDown(event: PointerEvent): void {
+    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+    textDrag = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, start: sampleAt };
+  }
+
+  function onTextMove(event: PointerEvent): void {
+    if (textDrag === null || event.pointerId !== textDrag.pointerId) return;
+    moveText({ x: textDrag.start.x + event.clientX - textDrag.startX, y: textDrag.start.y + event.clientY - textDrag.startY });
+  }
+
+  function onTextUp(event: PointerEvent): void {
+    if (textDrag === null || event.pointerId !== textDrag.pointerId) return;
+    (event.currentTarget as HTMLElement).releasePointerCapture(event.pointerId);
+    textDrag = null;
+  }
+
+  /** Keyboard equivalent, the handles' steps: 10 px, 100 with Shift. */
+  function onTextKey(event: KeyboardEvent): void {
+    const step = event.shiftKey ? 100 : 10;
+    const d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[event.key];
+    if (d === undefined) return;
+    event.preventDefault();
+    moveText({ x: sampleAt.x + d[0]!, y: sampleAt.y + d[1]! });
+  }
+
+  /** The lattice covers the drawn window (`placementGeometry`), pinned to the box's anchor corner. */
+  const lattice = $derived(geometry.window);
+
+  /** The anchor mark's place: the box corner the anchor names. */
+  const mark = $derived.by(() => {
     const [v, h] = anchor.split("-") as ["top" | "bottom", "left" | "right"];
-    const p = preview.placement;
-    const boxW = p.columns.mode === "fill" ? roomWidth : Math.min(p.columns.count * cell, roomWidth);
-    const boxH = p.rows.mode === "fill" ? roomHeight : p.rows.count * cell;
-    const w = counts.columns * cell;
-    const hgt = counts.rows * cell;
-    return { left: h === "right" ? boxW - w : 0, top: v === "bottom" ? boxH - hgt : 0, width: w, height: hgt };
+    const b = geometry.box;
+    return { left: h === "right" ? b.width : 0, top: v === "bottom" ? b.height : 0, h, v };
   });
 </script>
 
@@ -172,7 +224,43 @@
     />
 
     {#if preview.sampleText}
-      <p class="sample-text t-body">Sample text. Tiles under it are cleared.</p>
+      <!--
+        Focusable and draggable, so it is a control: arrow keys move it, as
+        they resize the container. It has no role that would say "drag", so
+        its label says how.
+      -->
+      <div
+        class="sample-text t-body"
+        role="button"
+        tabindex="0"
+        aria-label="Sample text. Drag, or use the arrow keys, to move it."
+        bind:offsetWidth={textWidth}
+        bind:offsetHeight={textHeight}
+        style:left="{sampleAt.x}px"
+        style:top="{sampleAt.y}px"
+        onpointerdown={onTextDown}
+        onpointermove={onTextMove}
+        onpointerup={onTextUp}
+        onpointercancel={onTextUp}
+        onkeydown={onTextKey}
+      >Sample text. Tiles under it are cleared.</div>
+    {/if}
+
+    <!-- The decoration's own box and its anchor corner; the container's dashed edge is its outline. -->
+    <div
+      class="box"
+      aria-hidden="true"
+      style="width: {geometry.box.width}px; height: {geometry.box.height}px;"
+    >
+      <span class="anchor-mark {mark.v} {mark.h}"></span>
+    </div>
+
+    <span class="tab t-xs" aria-hidden="true">Container {Math.round(roomWidth)} × {Math.round(roomHeight)} px</span>
+    {#if measured}
+      <p class="tiles t-xs">
+        <span class="swatch-solid" aria-hidden="true"></span>Decoration box ·
+        {placementTiles(style, preview.placement, room, cell)}
+      </p>
     {/if}
 
     {#if preview.showGrid && counts.columns > 0 && counts.rows > 0}
@@ -233,7 +321,12 @@
     display: flex;
     min-width: 0;
     min-height: 0;
-    padding: 0 var(--handle-w) var(--handle-w) 0;
+    /*
+      Above: room for the container's label tab. Below: the handles' hit area,
+      then the tiles readout under it (Block 5b moved both out of the top bar).
+    */
+    padding: var(--stage-tab-h) var(--handle-w) calc(var(--handle-w) + var(--stage-tab-h)) 0;
+    --stage-tab-h: calc(var(--space-7) + var(--space-4));
   }
 
   /* The room the container may take, measured inside the gutter (`clientWidth` would count padding). */
@@ -265,14 +358,97 @@
 
   .sample-text {
     position: absolute;
-    top: 50%;
-    left: 50%;
     translate: -50% -50%;
     z-index: 1;
     margin: 0;
+    /*
+      Room around the letters: `.t-body` trims its box to cap height (9 px),
+      too small to grab or to outline. The padding is also in the rect `avoid`
+      clears, so the clear edge sits a little further from the words.
+    */
+    padding: var(--space-3) var(--space-4);
     /* One line, so a narrow container shows the text it clears rather than a column of words. */
     white-space: nowrap;
     color: var(--color-ink);
+    cursor: move;
+    touch-action: none;
+    user-select: none;
+    border-radius: var(--radius-sm);
+  }
+
+  .sample-text:hover {
+    box-shadow: inset 0 0 0 var(--rule-w) var(--color-muted);
+  }
+
+  .sample-text:focus-visible {
+    outline: var(--focus-w) solid var(--color-ink);
+    outline-offset: var(--focus-offset);
+  }
+
+  /*
+    The decoration's box: a solid hairline, so it reads apart from the dashed
+    container it sits in (on a Fill axis the two edges coincide, which is the
+    point: there the box is the container).
+  */
+  .box {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 2;
+    pointer-events: none;
+    box-shadow: inset 0 0 0 var(--rule-w) var(--color-ink);
+  }
+
+  /*
+    The anchor: the strip picker's chosen dot, centred on the box corner it
+    names, so half of it sits outside the tiles. Ringed in the paper colour so
+    it shows on a dark tile as on the white ground.
+  */
+  .anchor-mark {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    border-radius: 1px;
+    background: var(--color-ink);
+    box-shadow: 0 0 0 2px var(--color-panel);
+  }
+
+  .anchor-mark.top { top: 0; }
+  .anchor-mark.bottom { bottom: 0; }
+  .anchor-mark.left { left: 0; }
+  .anchor-mark.right { right: 0; }
+  .anchor-mark.top.left { translate: -50% -50%; }
+  .anchor-mark.top.right { translate: 50% -50%; }
+  .anchor-mark.bottom.left { translate: -50% 50%; }
+  .anchor-mark.bottom.right { translate: 50% 50%; }
+
+  /* The container's name and size on a tab above its top-left corner, as a design tool labels a frame. */
+  .tab {
+    position: absolute;
+    bottom: calc(100% + var(--space-2));
+    left: 0;
+    padding: 0 var(--space-2);
+    white-space: nowrap;
+    color: var(--color-muted);
+  }
+
+  /* The tiles readout, under the container, clear of the bottom handle's hit area. */
+  .tiles {
+    position: absolute;
+    top: calc(100% + var(--handle-w));
+    left: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    white-space: nowrap;
+    color: var(--color-ink);
+  }
+
+  .swatch-solid {
+    width: 12px;
+    height: 8px;
+    box-shadow: inset 0 0 0 var(--rule-w) var(--color-ink);
   }
 
   .lattice {

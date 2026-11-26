@@ -412,12 +412,87 @@ export function placementCounts(
   };
 }
 
-/** The bar's readout (§8): "312 × 88 px → 7 × 2 tiles (max 12 × 2)", columns first as every size here. */
-export function placementReadout(file: TilesetFile, placement: Placement, room: Room, cell: number): string {
+/**
+ * The tiles part of the readout (§8): "7 × 2 tiles (max 12 × 2)", columns first
+ * as every size here. Shown under the container on the stage (Block 5b): the
+ * container's px are on its own label tab, so the top bar keeps one row.
+ */
+export function placementTiles(file: TilesetFile, placement: Placement, room: Room, cell: number): string {
   const n = placementCounts(file, placement, room, cell);
-  const px = `${Math.round(room.width)} × ${Math.round(room.height)} px`;
   const max = `${axisMax(file, placement, "columns")} × ${axisMax(file, placement, "rows")}`;
-  return `${px} → ${n.columns} × ${n.rows} tiles (max ${max})`;
+  return `${n.columns} × ${n.rows} tiles (max ${max})`;
+}
+
+/** A rect in the container's own px, from its top-left. */
+export interface Rect {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * The two boxes the Placement stage outlines (Block 5b), in the container's px:
+ *
+ * - **box**, the `<TileDecoration>` element: the container on a fill axis; on a
+ *   count axis `n × cell`, capped by the container's width (the element is a
+ *   block, so it cannot be wider than its parent) and not by its height (the
+ *   container has no height of its own then: the box gives it one).
+ * - **window**, the whole tiles drawn: `counts × cell`, pinned to the anchor
+ *   corner of the **box**, as the package pins its frame (`frameStyle`). This
+ *   is what the anchor moves, and why the stage shows the box: on a count axis
+ *   a right anchor ends at the box's right edge, not the container's.
+ *
+ * Computed, not measured from the element: the component exposes no handle to
+ * its box, and these are the same rules the package lays it out by.
+ */
+export function placementGeometry(
+  file: TilesetFile,
+  placement: Placement,
+  room: Room,
+  cell: number,
+): { box: Rect; window: Rect } {
+  const anchor = file.decoration?.anchor ?? "top-left";
+  const [v, h] = anchor.split("-") as ["top" | "bottom", "left" | "right"];
+  const { columns, rows } = placement;
+  const boxW = columns.mode === "fill" ? room.width : Math.min(columns.count * cell, room.width);
+  const boxH = rows.mode === "fill" ? room.height : rows.count * cell;
+  const n = placementCounts(file, placement, room, cell);
+  const w = n.columns * cell;
+  const hgt = n.rows * cell;
+  return {
+    box: { left: 0, top: 0, width: boxW, height: boxH },
+    window: { left: h === "right" ? boxW - w : 0, top: v === "bottom" ? boxH - hgt : 0, width: w, height: hgt },
+  };
+}
+
+/** Where the sample text sits: its centre, as a fraction of the container on each axis. View state. */
+export interface SamplePosition {
+  x: number;
+  y: number;
+}
+
+export const DEFAULT_SAMPLE: SamplePosition = { x: 0.5, y: 0.5 };
+
+/**
+ * The sample text's centre in container px, held so the whole text stays
+ * inside the container. Stored as a fraction so a resize keeps it in the same
+ * place relative to the container; clamped here, at draw time, so a container
+ * shrunk under it pushes it in rather than cutting it. A container narrower
+ * than the text centres it on that axis: there is no place it fits.
+ */
+export function samplePlace(pos: SamplePosition, text: Room, room: Room): { x: number; y: number } {
+  const one = (f: number, size: number, span: number): number => {
+    const half = size / 2;
+    if (span <= size) return span / 2;
+    return Math.min(Math.max(f * span, half), span - half);
+  };
+  return { x: one(pos.x, text.width, room.width), y: one(pos.y, text.height, room.height) };
+}
+
+/** A centre in container px back to the stored fraction; the middle for an axis with no room. */
+export function sampleFraction(px: { x: number; y: number }, room: Room): SamplePosition {
+  return { x: room.width > 0 ? px.x / room.width : 0.5, y: room.height > 0 ? px.y / room.height : 0.5 };
 }
 
 /**

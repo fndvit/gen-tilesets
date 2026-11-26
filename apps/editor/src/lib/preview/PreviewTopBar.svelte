@@ -18,15 +18,20 @@
   the bar, because it decides what every other control means. In Decorations
   the width readout, breakpoints and size presets go: a decoration's width is
   its container's or `columns * cellSize`, not a width the preview chooses. In
-  their place: Gallery | Placement, the cell size and Reroll. Placement's own
-  settings are in the strip under this bar (`PlacementStrip`). Grid and the
-  background stay, since both still mean something to a decoration.
+  their place: Gallery | Placement, an (i) for "How decorations work", and
+  Reroll. Grid and the background stay, since both still mean something to a
+  decoration.
 
-  **Cell px means two things, one per view** (Pol, 2026-11-25). The Gallery
-  offers Fit, which fills the area. Placement offers File in its place: no
-  tile size from the preview at all, so the style's own `decoration.cellSize`
-  shows, and the fixed sizes are set as `--tile-size` on the container, as a
-  host's CSS would. Fit has no meaning for a container the author sizes.
+  **Placement keeps this bar to one row** (Pol, Block 5b): its readout is on
+  the stage, labelling the container it measures, and its Cell px is in the
+  strip under this bar (`PlacementStrip`), with the other preview-only
+  settings. With both here the bar wrapped and left a gap at the right. The
+  Gallery keeps its short readout and its Cell px (with Fit, which fills the
+  area) here.
+
+  **The explanation is a button, not a hover** (Pol, Block 5b): the old hint
+  on the readout was found by nobody. The (i) opens `Explainer` with
+  `DECORATIONS_EXPLAINER`, as the sidebar's sections do.
 
   Everything here is preview state (`view.svelte.ts`) and writes no field
   (**E11**). What used to be the preview's notes, that a resize changes nothing
@@ -35,9 +40,12 @@
 <script lang="ts">
   import type { ResponsiveRule } from "@vit-foundation/gen-tilesets";
   import Button from "../ui/Button.svelte";
+  import Explainer from "../ui/Explainer.svelte";
   import Hint from "../ui/Hint.svelte";
+  import IconButton from "../ui/IconButton.svelte";
   import Toggle from "../ui/Toggle.svelte";
-  import { CELL_SIZES, FILE_CELL, FIT, GALLERY, type CellSetting, type PlacementCell } from "./decorations.js";
+  import { CELL_SIZES, FIT, GALLERY, type CellSetting } from "./decorations.js";
+  import { DECORATIONS_EXPLAINER } from "./decorations-explainer.js";
   import { preview } from "./view.svelte.js";
   import { activeBound, boundsOf, holdingLabel, PRESETS } from "./width.js";
   import WidthChoices from "./WidthChoices.svelte";
@@ -70,26 +78,9 @@
     { value: FIT, label: "Fit" },
     ...CELL_SIZES.map((c) => ({ value: c as CellSetting, label: `${c}` })),
   ];
-  const placementCells: { value: PlacementCell; label: string }[] = [
-    { value: FILE_CELL, label: "File" },
-    ...CELL_SIZES.map((c) => ({ value: c as PlacementCell, label: `${c}` })),
-  ];
-
-  const decorationHint =
-    "Draws this file as a decoration style, with the same component a page uses. " +
-    "The file's breakpoints do not apply to a decoration. " +
-    "In Placement, the max and the anchor edit the file; nothing else here does.";
-
-  /**
-   * Placement: the container and what shows in it (`placementReadout`).
-   * Gallery: how many shapes, at what cell, the cell actually drawn, so under
-   * Fit it says what Fit chose.
-   */
-  const decorationReadout = $derived(
-    preview.decorationView === "placement"
-      ? preview.placementReadout
-      : `${GALLERY.length} shapes · ${preview.drawnDecorationCell} px cells`,
-  );
+  /** The trigger while "How decorations work" is open, else `undefined` (`OperationsSection`'s pattern). */
+  let explaining = $state<HTMLButtonElement | undefined>(undefined);
+  let explainTrigger = $state<HTMLButtonElement | undefined>(undefined);
 
   const hint = $derived(
     [
@@ -107,22 +98,29 @@
     <WidthChoices choices={modes} chosen={preview.mode} onChoose={(m) => (preview.mode = m)} label="Preview as" />
 
     {#if preview.mode === "decorations"}
-      <!-- The readout says what the page mode's says: how big the picture is. -->
-      <Hint text={decorationHint}>
-        {#snippet children(id)}
-          <p class="readout" aria-describedby={id}>
-            <span class="t-label">Decoration</span>
-            <span class="value t-value">{decorationReadout}</span>
-          </p>
-        {/snippet}
-      </Hint>
+      <span class="views">
+        <WidthChoices
+          choices={views}
+          chosen={preview.decorationView}
+          onChoose={(v) => (preview.decorationView = v)}
+          label="Decoration view"
+        />
+        <IconButton
+          icon="info"
+          label="How decorations work"
+          expanded={explaining !== undefined}
+          bind:element={explainTrigger}
+          onclick={() => (explaining = explaining === undefined ? explainTrigger : undefined)}
+        />
+      </span>
 
-      <WidthChoices
-        choices={views}
-        chosen={preview.decorationView}
-        onChoose={(v) => (preview.decorationView = v)}
-        label="Decoration view"
-      />
+      <!-- Gallery only: how many shapes, at the cell actually drawn, so under Fit it says what Fit chose. -->
+      {#if preview.decorationView === "gallery"}
+        <p class="readout">
+          <span class="t-label">Decoration</span>
+          <span class="value t-value">{GALLERY.length} shapes · {preview.drawnDecorationCell} px cells</span>
+        </p>
+      {/if}
 
     {:else}
     <Hint text={hint}>
@@ -152,24 +150,17 @@
 
   <div class="tools">
     {#if preview.mode === "decorations"}
-      <div class="cell">
-        <span class="t-label" aria-hidden="true">Cell px</span>
-        {#if preview.decorationView === "placement"}
-          <WidthChoices
-            choices={placementCells}
-            chosen={preview.placementCell}
-            onChoose={(c) => (preview.placementCell = c)}
-            label="Cell size in px"
-          />
-        {:else}
+      {#if preview.decorationView === "gallery"}
+        <div class="cell">
+          <span class="t-label" aria-hidden="true">Cell px</span>
           <WidthChoices
             choices={cells}
             chosen={preview.decorationCell}
             onChoose={(c) => (preview.decorationCell = c)}
             label="Cell size in px"
           />
-        {/if}
-      </div>
+        </div>
+      {/if}
       <Button label="Reroll spots" icon="reseed" onclick={() => (preview.reroll += 1)} />
     {/if}
 
@@ -212,6 +203,18 @@
     </div>
   </div>
 </div>
+
+{#if explaining !== undefined}
+  <Explainer
+    anchor={explaining}
+    content={DECORATIONS_EXPLAINER}
+    onClose={(refocus) => {
+      const trigger = explaining;
+      explaining = undefined;
+      if (refocus) trigger?.focus();
+    }}
+  />
+{/if}
 
 <style>
   .top-bar {
@@ -260,6 +263,13 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-4) var(--space-7);
+  }
+
+  /* The (i) belongs to the view switch it explains, so it sits against it. */
+  .views {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
   }
 
   .breakpoints {
