@@ -7,8 +7,8 @@
  * drew it as a page tileset at a width, never at the 1×1, 3×2, 1×4 a host
  * places it at. This module is the arithmetic of that view; it holds no runes
  * so the tests can load it (`CLAUDE.md`, *Testing*). It writes nothing to the
- * file (**E11**): the two Placement settings that are file defaults, the max
- * and the anchor, are edited by `document.ts` transitions through
+ * file (**E11**): the Placement settings that are file defaults, the max, the
+ * anchor and the edges, are edited by `document.ts` transitions through
  * `session.apply`, so they can be undone.
  */
 
@@ -16,6 +16,7 @@ import {
   coordinateBoundOperations,
   isCoordinateBound,
   reshapeErrors,
+  type Edges,
   type Operation,
   type TilesetFile,
 } from "@vit-foundation/gen-tilesets";
@@ -229,16 +230,28 @@ export function boundOperations(
 }
 
 /**
- * How many of a spot's columns show in `width` px at `cell`: all of them, or the
- * whole columns that fit. Since decoration sizing Block 2 a decoration narrower
- * than `columns × cell` keeps its tile size and hides whole columns instead of
- * scaling down, so the spot's frame, grid lattice and caption follow this count
- * rather than `span.columns`. Never below 1 for a measured width: the lattice
- * divides by it.
+ * The file's `decoration.edges`, else the package's default. The editor never
+ * passes `edges` as a prop: the strip edits the file's, so the preview reads it
+ * exactly as a host's page does (`effectivePlacement`).
  */
-export function shownColumns(span: Span, cell: number, width: number): number {
+export function fileEdges(file: TilesetFile): Edges {
+  return file.decoration?.edges ?? "whole";
+}
+
+/**
+ * How many of a spot's columns show in `width` px at `cell`: all of them, or the
+ * columns that fit. Since decoration sizing Block 2 a decoration narrower than
+ * `columns × cell` keeps its tile size and hides columns instead of scaling
+ * down, so the spot's frame, grid lattice and caption follow this count rather
+ * than `span.columns`. Under `edges: "cut"` the last of them is cut by the box.
+ *
+ * The package's own `visibleCount`, so the Gallery and a host's page round the
+ * same way (it held a copy of the 0.05 px slack until 2026-12-14). Never below
+ * 1 for a measured width, as before: the caption reports at least one column.
+ */
+export function shownColumns(span: Span, cell: number, width: number, edges: Edges = "whole"): number {
   if (!(width > 0) || !(cell > 0)) return span.columns;
-  return Math.max(1, Math.min(span.columns, Math.floor((width + 0.05) / cell)));
+  return Math.max(1, visibleCount(span.columns, span.columns, width, cell, edges));
 }
 
 /**
@@ -406,9 +419,10 @@ export function placementCounts(
   cell: number,
 ): { columns: number; rows: number } {
   const props = placementProps(file, placement);
+  const edges = fileEdges(file);
   return {
-    columns: visibleCount(props.columns, axisMax(file, placement, "columns"), room.width, cell),
-    rows: visibleCount(props.rows, axisMax(file, placement, "rows"), room.height, cell),
+    columns: visibleCount(props.columns, axisMax(file, placement, "columns"), room.width, cell, edges),
+    rows: visibleCount(props.rows, axisMax(file, placement, "rows"), room.height, cell, edges),
   };
 }
 
@@ -416,11 +430,18 @@ export function placementCounts(
  * The tiles part of the readout (§8): "7 × 2 tiles (max 12 × 2)", columns first
  * as every size here. Shown under the container on the stage (Block 5b): the
  * container's px are on its own label tab, so the top bar keeps one row.
+ *
+ * Under `edges: "cut"` it says which line of tiles the box cuts, so a count one
+ * higher than the whole tiles in sight reads as meant: "8 × 2 tiles, last
+ * column cut (max 12 × 2)".
  */
 export function placementTiles(file: TilesetFile, placement: Placement, room: Room, cell: number): string {
   const n = placementCounts(file, placement, room, cell);
+  const { cut } = placementGeometry(file, placement, room, cell);
   const max = `${axisMax(file, placement, "columns")} × ${axisMax(file, placement, "rows")}`;
-  return `${n.columns} × ${n.rows} tiles (max ${max})`;
+  const lines = [cut.columns ? "column" : null, cut.rows ? "row" : null].filter((l) => l !== null);
+  const cutNote = lines.length > 0 ? `, last ${lines.join(" and ")} cut` : "";
+  return `${n.columns} × ${n.rows} tiles${cutNote} (max ${max})`;
 }
 
 /** A rect in the container's own px, from its top-left. */
@@ -438,10 +459,16 @@ export interface Rect {
  *   count axis `n × cell`, capped by the container's width (the element is a
  *   block, so it cannot be wider than its parent) and not by its height (the
  *   container has no height of its own then: the box gives it one).
- * - **window**, the whole tiles drawn: `counts × cell`, pinned to the anchor
- *   corner of the **box**, as the package pins its frame (`frameStyle`). This
- *   is what the anchor moves, and why the stage shows the box: on a count axis
- *   a right anchor ends at the box's right edge, not the container's.
+ * - **window**, the tiles drawn: `counts × cell`, pinned to the anchor corner
+ *   of the **box**, as the package pins its frame (`frameStyle`). This is what
+ *   the anchor moves, and why the stage shows the box: on a count axis a right
+ *   anchor ends at the box's right edge, not the container's.
+ *
+ * Under `edges: "cut"` the package's frame overhangs the box by less than a
+ * tile, and the box cuts it. **The window here is what shows**, the frame
+ * clipped to the box, so the stage's outline and lattice never draw past the
+ * decoration; `cut` says on which axes a tile is cut. The lattice then runs
+ * from the anchor corner, where the window's whole tiles are.
  *
  * Computed, not measured from the element: the component exposes no handle to
  * its box, and these are the same rules the package lays it out by.
@@ -451,18 +478,25 @@ export function placementGeometry(
   placement: Placement,
   room: Room,
   cell: number,
-): { box: Rect; window: Rect } {
+): { box: Rect; window: Rect; cut: { columns: boolean; rows: boolean } } {
   const anchor = file.decoration?.anchor ?? "top-left";
   const [v, h] = anchor.split("-") as ["top" | "bottom", "left" | "right"];
   const { columns, rows } = placement;
   const boxW = columns.mode === "fill" ? room.width : Math.min(columns.count * cell, room.width);
   const boxH = rows.mode === "fill" ? room.height : rows.count * cell;
   const n = placementCounts(file, placement, room, cell);
-  const w = n.columns * cell;
-  const hgt = n.rows * cell;
+  // A tile is cut where "cut" counts more tiles than "whole" would: the
+  // package's own rounding, slack included. Rejected: `n × cell > box`, which a
+  // box laid out a subpixel short of its tiles (131.99 for 3 × 44) would call
+  // cut under "whole" too.
+  const whole = placementCounts({ ...file, decoration: { ...file.decoration, edges: "whole" } }, placement, room, cell);
+  const cut = { columns: n.columns > whole.columns, rows: n.rows > whole.rows };
+  const w = cut.columns ? boxW : n.columns * cell;
+  const hgt = cut.rows ? boxH : n.rows * cell;
   return {
     box: { left: 0, top: 0, width: boxW, height: boxH },
     window: { left: h === "right" ? boxW - w : 0, top: v === "bottom" ? boxH - hgt : 0, width: w, height: hgt },
+    cut,
   };
 }
 
@@ -521,7 +555,8 @@ export interface PlacementCode {
  * repeated every default would stop following later edits to the style. So:
  *
  * - `max*` only on a fill axis the file gives none (the preview's fallback).
- * - No `anchor`: the strip edits the file's, so it is the file's by definition.
+ * - No `anchor` and no `edges`: the strip edits the file's, so they are the
+ *   file's by definition.
  * - No `cellSize`: a fixed Cell px is `--tile-size` here, so it is written as
  *   the CSS a host would put on its own container, and "File" writes nothing.
  */

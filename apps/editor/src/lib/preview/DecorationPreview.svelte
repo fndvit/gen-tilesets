@@ -46,7 +46,9 @@
   would in a narrow page (decoration sizing Block 2: tiles keep their size), rather
   than being given a scroll a page would never have. The frame, its lattice and
   the caption follow the shown count (`shownColumns`), so the grid lines stay on
-  cell edges.
+  cell edges. Under the file's `edges: "cut"` the last shown column is cut at
+  the spot's edge, as on a host's page; the lattice is then a cell apart in px
+  from the anchor corner, and the caption says the column is cut.
 -->
 <script lang="ts">
   import type { Operation, TilesetFile } from "@vit-foundation/gen-tilesets";
@@ -57,6 +59,7 @@
     decorationErrors,
     fitGallery,
     FIT,
+    fileEdges,
     GALLERY,
     galleryMax,
     packRows,
@@ -86,6 +89,9 @@
   const spots: readonly Span[] = GALLERY;
   /** The picture every spot is a window of (`galleryMax`). */
   const max = $derived(galleryMax(style));
+  const edges = $derived(fileEdges(style));
+  /** Where the lattice is counted from: the anchor corner, where the whole tiles are. */
+  const latticeFrom = $derived((style.decoration?.anchor ?? "top-left").split("-").reverse().join(" "));
 
   const fit = $derived(preview.decorationCell === FIT);
 
@@ -171,12 +177,13 @@
       <div class="row">
         {#each row as i (i)}
           {@const span = spots[i]!}
-          {@const shown = shownColumns(span, layout.cell, areaWidth)}
+          {@const shown = shownColumns(span, layout.cell, areaWidth, edges)}
+          {@const cut = shown > shownColumns(span, layout.cell, areaWidth, "whole")}
           <figure class="spot">
             <div
               class="frame"
               class:grid={preview.showGrid}
-              style="--columns: {shown}; --rows: {span.rows}; max-width: {shown * layout.cell}px;"
+              style="--cell: {layout.cell}px; --lattice-from: {latticeFrom}; max-width: {shown * layout.cell}px;"
             >
               <TileDecoration
                 {style}
@@ -189,7 +196,7 @@
               />
             </div>
             <figcaption class="t-label">
-              {spanLabel(span)}{shown < span.columns ? ` · ${shown} shown` : ""}
+              {spanLabel(span)}{shown < span.columns || cut ? ` · ${shown} shown${cut ? ", last cut" : ""}` : ""}
             </figcaption>
           </figure>
         {/each}
@@ -242,8 +249,10 @@
 
   /*
     Sized by the decoration inside it (its box is `rows * cellSize` tall and,
-    capped by `max-width`, `shown * cellSize` wide), so the grid lines below land
-    on cell edges: they are fractions of the frame, not px.
+    capped by `max-width`, `shown * cellSize` wide). The grid lines below are a
+    cell apart in px from the anchor corner (`--cell`, `--lattice-from`), so they
+    land on cell edges, including a column the spot's edge cuts. They were
+    fractions of the frame until `edges` (2026-12-14), which a cut column breaks.
   */
   .frame {
     position: relative;
@@ -265,7 +274,8 @@
     background-image:
       linear-gradient(to right, var(--color-grid) var(--rule-w), transparent var(--rule-w)),
       linear-gradient(to bottom, var(--color-grid) var(--rule-w), transparent var(--rule-w));
-    background-size: calc(100% / var(--columns)) calc(100% / var(--rows));
+    background-size: var(--cell) var(--cell);
+    background-position: var(--lattice-from);
     opacity: 0.6;
   }
 

@@ -42,6 +42,7 @@ import {
   shapeOf,
   validate,
   type Anchor,
+  type Edges,
   type Layout,
   type Operation,
   type ResponsiveRule,
@@ -894,4 +895,14 @@ export function setDecorationMax(key: "maxColumns" | "maxRows", text: string): T
 /** The Placement strip's anchor picker: the corner every decoration of this style grows from by default (§6). */
 export function setDecorationAnchor(anchor: Anchor): Transition {
   return (file) => withDecoration(file, { anchor });
+}
+
+/**
+ * The Placement strip's Edges toggle: whether this style's decorations leave
+ * the far leftover empty or fill it with a cut tile (§3, revised 2026-12-14).
+ * A file default for the anchor's reason: it is how the style looks at an
+ * edge, which the designer judges and every host inherits.
+ */
+export function setDecorationEdges(edges: Edges): Transition {
+  return (file) => withDecoration(file, { edges });
 }

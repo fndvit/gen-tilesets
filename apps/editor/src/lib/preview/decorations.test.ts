@@ -38,6 +38,7 @@ import {
   placementTileSize,
   type Placement,
   shownColumns,
+  fileEdges,
   spanLabel,
   spotSeed,
 } from "./decorations.js";
@@ -212,6 +213,14 @@ describe("shownColumns", () => {
     expect(shownColumns(span, 96, 50)).toBe(1);
     expect(shownColumns(span, 96, 0)).toBe(6);
   });
+
+  it('under edges "cut", counts the column the spot\'s edge cuts', () => {
+    const span = { rows: 3, columns: 6 };
+    expect(shownColumns(span, 96, 400, "cut")).toBe(5);
+    expect(shownColumns(span, 96, 384.03, "cut")).toBe(4);
+    expect(shownColumns(span, 96, 1000, "cut")).toBe(6);
+    expect(shownColumns(span, 96, 50, "cut")).toBe(1);
+  });
 });
 
 function withDefaults(decoration: TilesetFile["decoration"]): TilesetFile {
@@ -265,6 +274,17 @@ describe("placementCounts and placementTiles", () => {
     expect(placementCounts(file, band, { width: 5000, height: 88 }, 44)).toEqual({ columns: 12, rows: 2 });
     expect(placementTiles(file, band, { width: 312, height: 88 }, 44)).toBe("7 × 2 tiles (max 12 × 2)");
   });
+
+  it('counts the cut tile under the file\'s edges: "cut", and the readout names it', () => {
+    const file = withDefaults({ maxColumns: 12, edges: "cut" });
+    expect(fileEdges(file)).toBe("cut");
+    expect(fileEdges(newDocument())).toBe("whole");
+    expect(placementCounts(file, band, { width: 312, height: 88 }, 44)).toEqual({ columns: 8, rows: 2 });
+    expect(placementTiles(file, band, { width: 312, height: 88 }, 44)).toBe("8 × 2 tiles, last column cut (max 12 × 2)");
+    // An exact fit cuts nothing, and past the max the far side is empty again.
+    expect(placementTiles(file, band, { width: 308, height: 88 }, 44)).toBe("7 × 2 tiles (max 12 × 2)");
+    expect(placementTiles(file, band, { width: 5000, height: 88 }, 44)).toBe("12 × 2 tiles (max 12 × 2)");
+  });
 });
 
 describe("placementGeometry", () => {
@@ -278,6 +298,7 @@ describe("placementGeometry", () => {
     expect(at("top-left")).toEqual({
       box: { left: 0, top: 0, width: 500, height: 300 },
       window: { left: 0, top: 0, width: 200, height: 100 },
+      cut: { columns: false, rows: false },
     });
     expect(at("top-right").window).toEqual({ left: 300, top: 0, width: 200, height: 100 });
     expect(at("bottom-left").window).toEqual({ left: 0, top: 200, width: 200, height: 100 });
@@ -296,6 +317,25 @@ describe("placementGeometry", () => {
     expect(g.window).toEqual({ left: 0, top: 0, width: 500, height: 50 });
     const narrow = placementGeometry(withDefaults({ anchor: "top-right" }), { columns: count(12), rows: count(1) }, { width: 520, height: 50 }, 50);
     expect(narrow.window).toEqual({ left: 20, top: 0, width: 500, height: 50 });
+  });
+
+  it('under edges: "cut", is the frame clipped to the box, and says which axes are cut', () => {
+    const at = (anchor: "top-left" | "bottom-right") =>
+      placementGeometry(withDefaults({ maxColumns: 12, maxRows: 12, anchor, edges: "cut" }), { columns: fill, rows: fill }, { width: 130, height: 90 }, 50);
+    expect(at("top-left")).toEqual({
+      box: { left: 0, top: 0, width: 130, height: 90 },
+      window: { left: 0, top: 0, width: 130, height: 90 },
+      cut: { columns: true, rows: true },
+    });
+    expect(at("bottom-right").window).toEqual({ left: 0, top: 0, width: 130, height: 90 });
+  });
+
+  it("calls nothing cut for a box a subpixel short of its tiles, under either edges", () => {
+    for (const edges of ["whole", "cut"] as const) {
+      const g = placementGeometry(withDefaults({ maxColumns: 12, edges }), { columns: fill, rows: count(1) }, { width: 131.99, height: 50 }, 44);
+      expect(g.cut).toEqual({ columns: false, rows: false });
+      expect(g.window.width).toBe(132);
+    }
   });
 
   it("defaults to the top-left anchor when the file has none", () => {

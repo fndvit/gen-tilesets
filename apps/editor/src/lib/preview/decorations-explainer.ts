@@ -25,7 +25,7 @@ export const DECORATIONS_EXPLAINER: ExplainerContent = {
     },
     {
       name: "Placement",
-      text: "One decoration in a container you resize. Use it to see how Fill or Count, Max and Anchor change what shows, and how it grows and shrinks.",
+      text: "One decoration in a container you resize. Use it to see how Fill or Count, Max, Anchor and Edges change what shows, and how it grows and shrinks.",
     },
     {
       name: "Container, box and tiles",
@@ -38,6 +38,10 @@ export const DECORATIONS_EXPLAINER: ExplainerContent = {
     {
       name: "Anchor — in the file",
       text: "The corner of the box the tiles stay pinned to. It decides which way the decoration grows as the box gets bigger.",
+    },
+    {
+      name: "Edges — in the file",
+      text: "What happens to space at the far sides that is too small for a whole tile. Whole leaves it empty. Cut draws one more tile there and lets the box's edge cut it, so the box is filled to its edge. Max still sets the most tiles drawn.",
     },
     {
       name: "Fill or Count, Cell px, Sample text — preview only",

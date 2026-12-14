@@ -14,6 +14,7 @@ import {
   trimToGrid,
   type Transition,
   setDecorationAnchor,
+  setDecorationEdges,
   setDecorationMax,
 } from "./document.js";
 import { parseCellSize, parseReferenceWidth, parseRows, parseYOffset } from "./fields.js";
@@ -326,5 +327,13 @@ describe("decoration defaults — the Placement strip's max and anchor", () => {
 
   it("sets the anchor on a file with no decoration block", () => {
     expect(setDecorationAnchor("bottom-right")(newDocument()).decoration).toEqual({ anchor: "bottom-right" });
+  });
+
+  it("sets the edges beside the other defaults, and is the identity when unchanged", () => {
+    const base = { ...newDocument(), decoration: { maxColumns: 9 } };
+    const cut = setDecorationEdges("cut")(base);
+    expect(cut.decoration).toEqual({ maxColumns: 9, edges: "cut" });
+    expect(setDecorationEdges("cut")(cut)).toBe(cut);
+    expect(setDecorationEdges("whole")(cut).decoration).toEqual({ maxColumns: 9, edges: "whole" });
   });
 });

@@ -196,8 +196,14 @@
     moveText({ x: sampleAt.x + d[0]!, y: sampleAt.y + d[1]! });
   }
 
-  /** The lattice covers the drawn window (`placementGeometry`), pinned to the box's anchor corner. */
+  /**
+   * The lattice covers the window that shows (`placementGeometry`), pinned to
+   * the box's anchor corner. Its lines are a cell apart in px, counted from
+   * that corner, so under `edges: "cut"` the cut tile's line lands where the
+   * box cuts it, not a fraction of the way across.
+   */
   const lattice = $derived(geometry.window);
+  const latticeFrom = $derived(anchor.split("-").reverse().join(" "));
 
   /** The anchor mark's place: the box corner the anchor names. */
   const mark = $derived.by(() => {
@@ -268,7 +274,7 @@
         class="lattice"
         aria-hidden="true"
         style="left: {lattice.left}px; top: {lattice.top}px; width: {lattice.width}px; height: {lattice.height}px;
-               --columns: {counts.columns}; --rows: {counts.rows};"
+               --cell: {cell}px; background-position: {latticeFrom};"
       ></div>
     {/if}
 
@@ -458,7 +464,7 @@
     background-image:
       linear-gradient(to right, var(--color-grid) var(--rule-w), transparent var(--rule-w)),
       linear-gradient(to bottom, var(--color-grid) var(--rule-w), transparent var(--rule-w));
-    background-size: calc(100% / var(--columns)) calc(100% / var(--rows));
+    background-size: var(--cell) var(--cell);
     box-shadow: inset 0 0 0 var(--rule-w) var(--color-grid);
     opacity: 0.6;
   }

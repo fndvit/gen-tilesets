@@ -6,14 +6,16 @@
   THIS PREVIEW ONLY  Not saved…           │ IN THE FILE  Exported…
   Columns Fill|Count  [Count 9]  Cell px  │ Columns max [12]       Anchor ┌─┬─┐   Copy code
   Rows    Fill|Count             ☑ Sample │ Rows max    [5]               └─┴─┘
+  Cell px File|24|44…                     │ Edges   Whole|Cut
   ```
 
   **Two kinds of setting, kept apart on purpose, and now visibly** (Pol,
   Block 5b: "does this affect the thing I will export?"). Fill or Count, the
   count, Cell px and Sample text are where a host puts a decoration, which the
   file cannot know (§6): view state, never written (**E11**). The max on a fill
-  axis and the anchor are properties of the style — the picture's size, the
-  corner it grows from — so they are the file's `decoration` defaults, edited
+  axis, the anchor and the edges are properties of the style — the picture's
+  size, the corner it grows from, whether its far tile may be cut — so they
+  are the file's `decoration` defaults, edited
   through `session.apply` and undoable like any edit. Each side is a labelled
   group with its consequence written under its name, visible rather than in a
   hint, because the question comes before the author thinks to hover.
@@ -43,8 +45,8 @@
   (`placementCode` says what is left out and why).
 -->
 <script lang="ts">
-  import { ANCHORS, MAX_AXIS, type Anchor } from "@vit-foundation/gen-tilesets";
-  import { setDecorationAnchor, setDecorationMax } from "../../document.js";
+  import { ANCHORS, MAX_AXIS, type Anchor, type Edges } from "@vit-foundation/gen-tilesets";
+  import { setDecorationAnchor, setDecorationEdges, setDecorationMax } from "../../document.js";
   import { parseDecorationMax } from "../../fields.js";
   import { session } from "../../session.svelte.js";
   import NumericInput from "../NumericInput.svelte";
@@ -56,6 +58,7 @@
   import {
     CELL_SIZES,
     FILE_CELL,
+    fileEdges,
     maxField,
     parseCount,
     placementCode,
@@ -68,6 +71,17 @@
 
   const file = $derived(session.file);
   const anchor = $derived<Anchor>(file.decoration?.anchor ?? "top-left");
+  const edges = $derived<Edges>(fileEdges(file));
+
+  const edgeChoices = [
+    { value: "whole" as const, label: "Whole" },
+    { value: "cut" as const, label: "Cut" },
+  ];
+
+  /** As {@link chooseAnchor}: choosing what already shows writes nothing. */
+  function chooseEdges(e: Edges): void {
+    if (e !== edges) session.apply(setDecorationEdges(e));
+  }
 
   const modes = [
     { value: "fill" as const, label: "Fill" },
@@ -230,6 +244,22 @@
             {/if}
           </div>
         {/each}
+        <!--
+          A third row under the two axes, as Cell px is on the preview side: it
+          applies to both axes, and a column of its own beside the anchor pushed
+          Copy code onto a second line.
+        -->
+        <div class="max">
+          <span class="t-label name" aria-hidden="true">Edges</span>
+          <span class="edges">
+            <Toggle
+              label="Edges: whole tiles only, or fill the box and cut the far tile"
+              options={edgeChoices}
+              value={edges}
+              onChange={chooseEdges}
+            />
+          </span>
+        </div>
       </div>
 
       <div class="anchor">
@@ -378,6 +408,12 @@
     display: flex;
     align-items: center;
     gap: var(--space-4);
+  }
+
+  /* As wide as the preview side's Fill | Count, so the two labels never truncate. */
+  .edges {
+    grid-column: 2 / -1;
+    width: 9rem;
   }
 
   /* Four corners of a box, 2 × 2; each target 24 px, the WCAG 2.5.8 minimum. */

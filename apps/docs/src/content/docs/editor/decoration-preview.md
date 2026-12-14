@@ -1,6 +1,6 @@
 ---
 title: preview/DecorationPreview, decorations.ts
-description: The preview's Decorations mode. Draws the file being edited as a decoration style, through the package's own TileDecoration, as a gallery of fixed shapes or one placement in a container the author resizes. Only the placement's max and anchor write the file.
+description: The preview's Decorations mode. Draws the file being edited as a decoration style, through the package's own TileDecoration, as a gallery of fixed shapes or one placement in a container the author resizes. Only the placement's max, anchor and edges write the file.
 sidebar:
   order: 56
 ---
@@ -8,7 +8,8 @@ sidebar:
 **Written from:** `apps/editor/src/lib/preview/DecorationPreview.svelte`,
 `apps/editor/src/lib/preview/PlacementStage.svelte`,
 `apps/editor/src/lib/preview/PlacementStrip.svelte`,
-`apps/editor/src/lib/preview/decorations.ts`, `decorations.test.ts`, `decorations-explainer.ts`, the decoration transitions in
+`apps/editor/src/lib/preview/decorations.ts`, `decorations.test.ts`,
+`apps/editor/src/lib/preview/decorations-explainer.ts`, the decoration transitions in
 `document.ts`, and their call sites in `App.svelte` and `PreviewTopBar.svelte`.
 
 ## Overview
@@ -24,10 +25,13 @@ through [`<TileDecoration>`](/renderer/tile-decoration/), the component a host p
 - **Placement**: one decoration in a dashed container the author resizes, set up with the strip
   under the top bar. The strip has two labelled groups. **This preview only**: Columns and Rows
   each **Fill | Count** with a number, **Cell px** and **Sample text** (the `avoid` target, which
-  can be dragged). **In the file**: the **Max** of each fill axis and a four-corner **Anchor**
-  picker. Then **Copy code**. The stage outlines three things: the container (dashed, its px on a
+  can be dragged). **In the file**: the **Max** of each fill axis, a four-corner **Anchor**
+  picker, and **Edges: Whole | Cut**. Then **Copy code**. The stage outlines three things: the container (dashed, its px on a
   tab above it), the decoration's own box (solid), and the anchor (a square on the box corner).
-  Under the container: `Decoration box · 7 × 2 tiles (max 12 × 2)`.
+  Under the container: `Decoration box · 7 × 2 tiles (max 12 × 2)`. With Edges set to Cut, the
+  readout names the cut line of tiles: `8 × 2 tiles, last column cut (max 12 × 2)`. The grid
+  lattice is a cell apart in px from the anchor corner, so its last line falls where the box
+  cuts the tile.
 
 The top bar's **(i)** opens "How decorations work" (`decorations-explainer.ts`): what a
 decoration is, what each view is for, the three outlines, and which settings are saved.
@@ -42,7 +46,7 @@ both.
 px and Sample text are where a host puts the decoration, which the file cannot know: preview state
 ([view.svelte.ts](/editor/preview-width/)), gone on a reload. On a Count axis the file group says
 the max is not used, rather than hiding it.
-The max on a fill axis and the anchor are the style's `decoration` defaults: edited through
+The max on a fill axis, the anchor and the edges are the style's `decoration` defaults: edited through
 `session.apply`, so undoable. A fill axis the file gives no max shows `FALLBACK_MAX` (12) marked
 "not in file"; typing a value, or **Save to file** for the fallback itself, writes it.
 
@@ -71,11 +75,12 @@ The max on a fill axis and the anchor are the style's `decoration` defaults: edi
 | `FILE_CELL`, `PlacementCell`, `placementTileSize(file, cell)` | `"file"` or px; the tile size drawn. |
 | `maxField(file, axis)`, `axisMax(...)` | The strip's max field (`{ value, inFile }`), and an axis's generated size. |
 | `placementProps(file, placement)` | The axes for `<TileDecoration>`, plus `max*` only where a fill axis has none in the file. |
-| `placementCounts`, `placementTiles` | Whole tiles shown, by the package's `visibleCount`, and the stage's readout (`7 × 2 tiles (max 12 × 2)`). |
-| `placementGeometry(file, placement, room, cell)` | `{ box, window }` in container px: the `<TileDecoration>` box (the container on a fill axis, `n × cell` capped at the container's width on a count axis) and the whole-tile window pinned to its anchor corner. The stage's outlines and grid lattice. |
+| `fileEdges(file)` | The file's `decoration.edges`, else `"whole"`. |
+| `placementCounts`, `placementTiles` | Tiles shown, by the package's `visibleCount` under the file's edges, and the stage's readout (`7 × 2 tiles (max 12 × 2)`, plus `last column cut` when one is). |
+| `placementGeometry(file, placement, room, cell)` | `{ box, window, cut }` in container px: the `<TileDecoration>` box (the container on a fill axis, `n × cell` capped at the container's width on a count axis), the window that shows (pinned to its anchor corner, clipped to the box under `edges: "cut"`), and on which axes a tile is cut. The stage's outlines and grid lattice. |
 | `samplePlace(pos, text, room)`, `sampleFraction(px, room)` | The sample text's centre in px, held so the text stays inside (centred on an axis narrower than it); and px back to the stored fraction. |
 | `placementRoomErrors(file, placement, room)` | The package's `roomErrors` for the container: App shows them as a failure notice. |
-| `placementCode(file, placement, seed, cell)` | Copy code: `{ markup, css }`. Writes `style`, axes, seed, and `max*` only where the file lacks it; never `anchor` or `cellSize`. A fixed cell is written as `--tile-size` CSS. |
+| `placementCode(file, placement, seed, cell)` | Copy code: `{ markup, css }`. Writes `style`, axes, seed, and `max*` only where the file lacks it; never `anchor`, `edges` or `cellSize`. A fixed cell is written as `--tile-size` CSS. |
 | `defaultContainer(area, cell)`, `clampContainer(size, area)` | The container before the first drag (60% wide, three tiles tall), and the clamp to `0…area`. 0 is allowed so the zero-room notice can be reached. |
 
 ### `document.ts`
@@ -84,8 +89,9 @@ The max on a fill axis and the anchor are the style's `decoration` defaults: edi
 | --- | --- |
 | `setDecorationMax(key, text)` | Writes `decoration.maxColumns` or `maxRows`: an integer `1…MAX_AXIS` (`parseDecorationMax` in `fields.ts`), else the file unchanged. |
 | `setDecorationAnchor(anchor)` | Writes `decoration.anchor`. |
+| `setDecorationEdges(edges)` | Writes `decoration.edges`. |
 
-Both return the file itself when nothing changes, so `session.apply` pushes no empty undo entry.
+All three return the file itself when nothing changes, so `session.apply` pushes no empty undo entry.
 
 ### `DecorationPreview`
 
@@ -105,10 +111,11 @@ Both return the file itself when nothing changes, so `session.apply` pushes no e
   Under Fit the spots are placed absolutely over the area, so their height cannot grow the area
   they were fitted to. At a fixed cell they stay in the flow and the preview scrolls. The cell
   drawn goes to `preview.drawnDecorationCell` for the readout.
-- **Grid on** draws each spot's edge and cell lattice over it, in fractions of the frame, so the
-  lines stay on cell edges when the spot is scaled.
-- **A spot wider than the column shows the whole columns that fit** (`shownColumns`), as it
-  would in a narrow page: tiles keep their size.
+- **Grid on** draws each spot's edge and cell lattice over it, a cell apart in px from the
+  anchor corner, so the lines stay on cell edges, including a column the spot's edge cuts.
+- **A spot wider than the column shows the columns that fit** (`shownColumns`, the package's
+  `visibleCount`), as it would in a narrow page: tiles keep their size. Under the file's
+  `edges: "cut"` the last one is cut at the spot's edge, and the caption says `last cut`.
 - **No overlays.** Selection overlay, brush and rectangle are Page-only.
 
 ### `PlacementStage` and `PlacementStrip`
@@ -147,7 +154,8 @@ at every shape and names a `rect`; `boundOperations` numbers by the saved stack 
 and Handpick; `galleryMax` falls back and floors at the largest spot; `placementProps` adds a max
 only where the file lacks one; counts, readout and room errors follow the package's rules (room
 less than a tile is not an error); `placementGeometry` pins the window to each anchor corner of
-the box, not the container, and caps a count box at the container's width; `samplePlace` keeps
+the box, not the container, caps a count box at the container's width, and under `edges: "cut"`
+clips the window to the box and flags the cut axes (never for a subpixel-short box); `samplePlace` keeps
 the text inside and centres it on an axis narrower than it; `placementCode` leaves out what the file says and writes a
-fixed cell as CSS; the container clamps to `0…area`. `document.test.ts`: the max and anchor
+fixed cell as CSS; the container clamps to `0…area`. `document.test.ts`: the max, anchor and edges
 transitions write, refuse out-of-range text, and are the identity when nothing changes.
