@@ -107,10 +107,11 @@ Field meanings the comments pin down:
   constrain evaluation order.
 - **`Extent` may lie outside the grid**, because a `rect` may, and clamping it would resize the
   author's rectangle and shift a gradient's midpoint.
-- **`schemaVersion` is the literal `6`** since B-033, which made `Operation.selection` a list of
-  layers. Absent or unknown is a load failure. `migrate()` lifts 1, 2 and 3 forward with nothing
+- **`schemaVersion` is the literal `7`** since B-041/B-042, which added the optional `decoration`
+  block; 6 was B-033, which made `Operation.selection` a list of layers. Absent or unknown is a load failure. `migrate()` lifts 1, 2 and 3 forward with nothing
   to rewrite, 4 by renaming the old `everyNth` Selection `rowColumn` (B-009), and 5 by wrapping
-  every selection in a one-item list (B-033), as the field comment states.
+  every selection in a one-item list (B-033), and 6 with nothing to rewrite, as the field comment
+  states.
 - **`Operation.selection` is always a list**, even of one (Pol, B-033). The field comment gives
   the reason: one shape rather than "a Selection, or a union of them", so nothing downstream has
   to ask which it holds. The Operation affects every cell any layer selects. Order does not change

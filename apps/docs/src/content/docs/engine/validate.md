@@ -44,7 +44,7 @@ Exported from the engine entry point (`index.ts:121–126`).
 | [`validate`](/api/index/functions/validate/) | `(file: unknown) → ValidationError[]` | Empty array means valid. Never throws on bad input. |
 | [`ValidationError`](/api/index/interfaces/validationerror/) | interface | `{ path, code, message }`. `path` is an RFC 6901 JSON Pointer. |
 | [`ErrorCode`](/api/index/type-aliases/errorcode/) | string union | The sixteen codes below. |
-| [`SCHEMA_VERSION`](/api/index/variables/schema_version/) | `6` | The one version this build knows. 6 since B-033 (`Operation.selection` a list of layers), 5 was B-009 (`everyNth` renamed `rowColumn`), 4 was 0.8.0, 3 was 0.7.0, 2 was ADR-005 (per its doc comment). |
+| [`SCHEMA_VERSION`](/api/index/variables/schema_version/) | `7` | The one version this build knows. 7 since B-041/B-042 (the optional `decoration` block), 6 since B-033 (`Operation.selection` a list of layers), 5 was B-009 (`everyNth` renamed `rowColumn`), 4 was 0.8.0, 3 was 0.7.0, 2 was ADR-005 (per its doc comment). |
 
 **`message` is not part of the contract.** The source says to branch on `code`; matching on
 prose would make every reworded message a silent behaviour change in another package. A

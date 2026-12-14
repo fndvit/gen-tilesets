@@ -223,11 +223,19 @@
     style:height={fillRows ? `${size.height}px` : null}
     style:--tile-size={preview.placementCell === FILE_CELL ? null : `${preview.placementCell}px`}
   >
-    <TileDecoration
-      {style}
-      {...axes}
-      options={{ ...options, seed: spotSeed(0, preview.reroll), avoid }}
-    />
+    <!--
+      Mounted only once the area is measured: before that `clampContainer`
+      gives the container 0 px, and the package's own development check could
+      see a fill axis with zero room that the author never made. Not seen in
+      Chromium (from the branch review, 2026-12-14); cheap to rule out.
+    -->
+    {#if areaWidth > 0}
+      <TileDecoration
+        {style}
+        {...axes}
+        options={{ ...options, seed: spotSeed(0, preview.reroll), avoid }}
+      />
+    {/if}
 
     {#if preview.sampleText}
       <!--

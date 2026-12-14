@@ -17,6 +17,64 @@ that, cover the editor too, and are not edited.
 
 ---
 
+## 0.13.0 — Decorations that fill their container
+
+**Output changes for decorations, and it is breaking under 0.x.** Nothing is scaled to fit any
+more: a decoration with less room than its tiles shows fewer tiles at the size asked for, where it
+used to draw smaller ones. A style that uses `gradient` or `everyNth` draws differently on a
+decoration, because its picture is now generated at the max size. A decoration with two counts
+and room for its box draws as before. Page tilesets are untouched. The schema goes from 6 to 7,
+and a v6 file migrates with nothing to rewrite.
+
+### Added: `"fill"` axes, a window, an anchor, and `edges`
+<!-- change: docs/changes/decoration-sizing/package.md -->
+
+`<TileDecoration>` and `TileDecorationRenderer` take their size per axis. `rows` and `columns` are
+each a number of tiles, as before, or `"fill"`: as many tiles as the host's layout gives room for,
+up to `maxRows` / `maxColumns` (required on a fill axis, here or in the file; at most 64). The
+style is generated **once**, at the max size, and shown as a **window** pinned to an `anchor`
+corner (`"top-left"`, `"top-right"`, `"bottom-left"`, `"bottom-right"`). Resizing reveals or hides
+tiles on the sides away from the anchor, and the tiles already on screen never change. The
+principle is that CSS owns the area and the package owns whole tiles.
+- **`edges`**: `"whole"` (default) shows whole tiles only and leaves the rest empty; `"cut"` draws
+  one more tile and lets the box's edge cut it, so the box is filled to its edge.
+- **The tile size** is the `cellSize` prop, or the host's `--tile-size` custom property, so the
+  host's own `@media` and `@container` rules change it; else the file's `decoration.cellSize`,
+  else `layout.cellSize`.
+- **Decoration defaults in the file**: an optional top-level `decoration` block with `cellSize`,
+  `maxColumns`, `maxRows`, `anchor`, `edges`. This is schema 7; `migrate()`'s 6 → 7 row only bumps
+  the version, and `validate()` checks the block.
+- **New exports**: `Anchor`, `ANCHORS`, `MAX_AXIS`, `Edges`, `EDGES` and `DecorationDefaults` from
+  the root; `Axis`, `visibleCount` and `roomErrors` from `/render`.
+
+What it costs: one `generate()` per decoration at its max size (64 × 64 at most), and one shared
+`ResizeObserver` for every decoration's room (`render/room.ts`). The decoration box becomes
+`position: relative; overflow: hidden`, with an absolute frame and probe inside it.
+
+### Changed: development errors instead of silent fixes
+
+- A fill axis whose container gives it zero room, on any axis. That includes B-042(a), a
+  shrink-to-fit parent that is also a size container, where the box used to collapse.
+- A `--tile-size` that is a percentage, not a length, or resolves to 0.
+- `options.sizing: "fixed"` and `options.responsive` on a decoration: the window already draws
+  whole tiles at the tile size, and the host's own CSS queries do what `responsive` did. Both are
+  ignored in production.
+
+Rejected, with reasons in the design record: a global auto/manual mode, a `breakpoints` array,
+`min*`, a `shrink` flag, drawing past the box. Deferred: falloff from the anchor (B-046).
+
+### Editor
+
+The editor's changes are in `docs/changes/decorations-preview/` and
+`docs/changes/decoration-sizing/`. The headlines:
+- a Decorations mode in the preview, which draws the file through `<TileDecoration>` (B-037)
+- Decorations Gallery spots are windows onto one picture at the file's max size
+- Placement: one decoration in a container you resize, with Fill or Count per axis, Max, Anchor and
+  Edges, a readout, draggable Sample text, and Copy code for the host's markup
+- "How decorations work", an (i) explainer that says which settings are saved in the file
+
+---
+
 ## 0.12.0 — selection layers and a row-major Every Nth
 
 **The first version on npm.** 0.10.0 and 0.11.0 were never published, so this one carries their
