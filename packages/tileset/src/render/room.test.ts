@@ -120,4 +120,20 @@ describe("RoomObserver: a box laid out 0 x 0", () => {
     frames.forEach((f) => f());
     expect(seen).toHaveLength(before);
   });
+  it("is the only box read again: a box laid out with a size is left to its entry", () => {
+    const { env } = fakeEnv();
+    const frames: Array<() => void> = [];
+    env.requestAnimationFrame = (cb) => frames.push(cb);
+    const box = document.createElement("div");
+    document.body.append(box);
+    const read = vi.spyOn(box, "getBoundingClientRect").mockReturnValue({ width: 40, height: 20 } as DOMRect);
+    vi.spyOn(box, "offsetWidth", "get").mockReturnValue(40);
+    vi.spyOn(box, "offsetHeight", "get").mockReturnValue(20);
+    const rooms: Room[] = [];
+    new RoomObserver(env).watch(box, null, (r) => rooms.push(r));
+    expect(frames).toHaveLength(0);
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(rooms).toEqual([{ width: 40, height: 20, probe: null, observed: false }]);
+    box.remove();
+  });
 });

@@ -21,7 +21,7 @@ export const DECORATIONS_EXPLAINER: ExplainerContent = {
   params: [
     {
       name: "Gallery",
-      text: "The decoration at many sizes and shapes at once. Each shape is a window onto one picture drawn at the file's max size, anchored where the file says: what a host gets from a Fill decoration cut to that size. Nothing here changes the file.",
+      text: "The decoration at many sizes and shapes at once. Each shape is a window onto one picture drawn at the file's max size, anchored where the file says: what a host gets from a Fill decoration cut to that size. A host that gives a fixed count instead, such as 3 columns, gets a picture drawn at that count, which can look different. Nothing here changes the file.",
     },
     {
       name: "Placement",

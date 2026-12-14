@@ -107,6 +107,15 @@ export class RoomObserver {
     // fill × fill decoration in an unsized container, the zero-room error's
     // commonest case, so one frame after watching, a box that is connected and
     // still unreported is read once more and reported as real layout.
+    //
+    // **Only a box that read 0 × 0 here.** A frame's rAF callbacks run before
+    // that frame's ResizeObserver delivery, so `observed` is still `false` for
+    // every box at that point, and an unconditional re-read forced a layout read
+    // for each one: a page of sized decorations paid it for nothing. A box that
+    // reads non-zero now will get its first entry, since that size differs from
+    // the 0 × 0 an observation starts from. Rejected: checking the size inside
+    // the frame, which is the very read this avoids.
+    if (size.width !== 0 || size.height !== 0) return this.#teardown(w);
     this.#env.requestAnimationFrame?.(() => {
       if (w.room.observed || this.#byElement.get(w.box) !== w || !w.box.isConnected) return;
       w.room = {
@@ -120,6 +129,10 @@ export class RoomObserver {
         raiseLater(error);
       }
     });
+    return this.#teardown(w);
+  }
+
+  #teardown(w: Watch): () => void {
     return () => {
       for (const el of [w.box, w.probe]) {
         if (el === null || this.#byElement.get(el) !== w) continue;

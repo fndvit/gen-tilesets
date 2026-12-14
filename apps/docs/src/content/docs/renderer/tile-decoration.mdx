@@ -37,10 +37,11 @@ does all of the generating and drawing.
 
 ## Try it
 
-One style (the docs fixture) placed as a small block, both axes a number. The box is
-`columns × cellSize` CSS px wide, and each tile is exactly `cellSize` px; in a column narrower than
-the box, whole tiles are hidden instead. Change the seed to make two placements of the same size
-differ.
+One style (the docs fixture) in a container you resize. Columns start as `"fill"`: drag the width
+and whole tiles appear or disappear on the side away from the anchor, up to the max, while the ones
+on screen stay where they are. Switch `edges` to `"cut"` to fill the box to its edge. A count axis
+has its own size, `n × cellSize`; in a container narrower than that, tiles are hidden, never shrunk.
+Change the seed to make two placements of the same size differ.
 
 <DecorationStory client:only="svelte" />
 

@@ -13,7 +13,12 @@ Design record for how a decoration takes its size and how it behaves when the ro
   only" (§3) becomes the default rather than an invariant: with `"cut"`, a box is filled to its
   edge and the far tile is cut there. §3, §4, §6 and §9 are updated to match.
 
-**Nothing here is built.** A build plan comes after Pol reviews this document.
+- 2026-12-14: **built** on branch `decoration-sizing` (Blocks 0–6 and the two `edges` blocks),
+  for release 0.13.0. The open questions (§10) are all closed. This file is now a record of why
+  the design is what it is; the code and the docs site describe what it does.
+
+**Built.** Where the build changed a decision, the section says so. §11 is the investigation that
+came before the first line of code (build step 0), kept for its measurements.
 
 ## 1. The problem
 
@@ -306,18 +311,22 @@ Each is independent of the sizing fix and can be built on top of it later withou
   - To check while building: how validation treats a param that only applies in one mode.
   - Until then, the window alone already makes an angle gradient stable across sizes.
 
-## 10. Open questions for the build plan
+## 10. Questions for the build plan, and how they closed
 
 1. **B-042(a):** reproduced. A shrink-to-fit parent that is also a size container, with the
    box's `max-width: 100%`. See §11.1, which proposes widening §5's zero-room error to
-   intrinsic axes.
+   intrinsic axes. Closed: Pol widened the zero-room error to every axis (Block 0).
 2. **Reading `--tile-size`:** settled. A probe element whose width is `var(--tile-size)`, watched
-   by the existing `ResizeObserver` (§11.2).
+   by the existing `ResizeObserver` (§11.2). Built in Block 2.
 3. **The Gallery window** (§8): a small change in `preview/decorations.ts`, but it changes what the
-   Gallery shows for styles that use `gradient` or `everyNth`.
+   Gallery shows for styles that use `gradient` or `everyNth`. Closed: built in Block 5; every
+   Gallery spot is a window onto one picture at the file's max size, and Pol kept that on
+   2026-12-14, knowing a fixed-count host's picture is generated at its own count and can differ.
 4. **`options.responsive` on a decoration:** today a style's own rules are dropped and the host's
    are applied. With fill axes and `--tile-size`, is there anything left that a decoration needs
-   them for? If not, ignore them on decorations and say so in the guide.
+   them for? If not, ignore them on decorations and say so in the guide. Closed: nothing is left.
+   `options.responsive` (and `sizing: "fixed"`) on a decoration is a development error and is
+   ignored in production (Block 2); the guide and the `tile-decoration` page say so.
 
 ## 11. Build step 0 — findings (2026-11-24)
 

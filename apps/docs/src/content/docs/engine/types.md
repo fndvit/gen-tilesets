@@ -60,7 +60,7 @@ Everything below is re-exported from `index.ts:138–163`.
 | [`Layout`](/api/index/interfaces/layout/) | interface | Renderer-only: `cellSize`, `referenceWidth`, `yOffset`, `horizontalAlignment`. |
 | [`Shape`](/api/index/interfaces/shape/) | interface | `rows`, `columns`, `cellSize`, `bleed`, `yOffset`. |
 | [`ResponsiveRule`](/api/index/interfaces/responsiverule/) | interface | `Partial<Shape>` plus `minWidth?`, `maxWidth?`. |
-| [`TilesetFile`](/api/index/interfaces/tilesetfile/) | interface | `{ schemaVersion: 6, engineVersion, config, layout, responsive? }`. |
+| [`TilesetFile`](/api/index/interfaces/tilesetfile/) | interface | `{ schemaVersion: 7, engineVersion, config, layout, responsive?, decoration? }`. `decoration` is a `DecorationDefaults`: optional `cellSize`, `maxColumns`, `maxRows`, `anchor`, `edges`, the defaults a `<TileDecoration>` uses when its host gives none (B-041/B-042). |
 
 ### Inputs → outputs
 

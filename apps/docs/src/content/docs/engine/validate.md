@@ -52,7 +52,7 @@ published code is never reassigned to different semantics.
 
 ### Inputs → outputs
 
-The walk runs in this order (`validate.ts:916–951`):
+The walk runs in this order (`validate`, at the end of `validate.ts`):
 
 1. Not a plain object → one `TYPE_MISMATCH` at `""` (the root), and stop.
 2. `schemaVersion` absent → `SCHEMA_VERSION_MISSING`, and stop. Not exactly `SCHEMA_VERSION` →
@@ -60,11 +60,16 @@ The walk runs in this order (`validate.ts:916–951`):
    guesses a version from the fields present" (cites **C2**), and a hundred shape errors against a
    schema the file was not written for would be that guess made loudly.
 3. Unknown top-level keys (allowed: `schemaVersion`, `engineVersion`, `config`, `layout`,
-   `responsive`).
+   `responsive`, `decoration`).
 4. `engineVersion`: required, must be a string, content never checked (cites **C3**).
 5. `config`, then `layout`, both required.
 6. `responsive`, if present. Then, **only if the error list is still empty**, the per-band box
    check.
+7. `decoration`, if present (schema 7, B-041/B-042): a plain object with only `cellSize`,
+   `maxColumns`, `maxRows`, `anchor`, `edges`, all optional; an empty block is valid. `cellSize`
+   is checked by `shapeFieldProblem`, `max*` are integers in `1..MAX_AXIS` (64), `anchor` one of
+   `ANCHORS` and `edges` one of `EDGES`: the same statements `placementErrors` checks a host's
+   inputs against. Whether a `max*` fits the host's count is not checked; the file does not know it.
 
 #### Error codes
 
