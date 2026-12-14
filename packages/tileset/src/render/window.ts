@@ -1,6 +1,6 @@
 /**
  * The window — a decoration generated once at its largest size, shown as the
- * part of that picture its room and anchor allow (`docs/plans/decoration-sizing.md`
+ * part of that picture its room and anchor allow (`../gen-tileset-spec-archive/decoration-sizing/decoration-sizing.md`
  * §3, §4).
  *
  * **Why a window.** Tile choice is positional (`hash.ts`), but two pieces of the

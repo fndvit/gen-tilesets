@@ -5,7 +5,7 @@
  * tiles sitting in a page's margin — a 2x2 in a corner, a band beside a heading —
  * drawn from a style that a dozen other decorations on the same page share.
  * `../shape.ts` carries the whole argument for why one config can serve every
- * size; `docs/plans/decoration-sizing.md` carries this file's.
+ * size; `../gen-tileset-spec-archive/decoration-sizing/decoration-sizing.md` carries this file's.
  *
  * ```ts
  * const d = new TileDecorationRenderer(el, { style, rows: 2, columns: "fill", maxColumns: 12 });

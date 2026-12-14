@@ -143,7 +143,7 @@
    (`decorationBoxStyle` in `decoration.ts`): `100%` on a fill axis, `n × cell`
    on an intrinsic one, where `max-width: 100%` now hides whole tiles instead of
    scaling them. `position: relative` places the frame and the probe; `overflow:
-   hidden` makes "never draws outside its box" (`decoration-sizing.md` §3) a
+   hidden` makes "never draws outside its box" (`../gen-tileset-spec-archive/decoration-sizing/decoration-sizing.md` §3) a
    rule rather than a hope, scaled or rotated edge tiles included. No padding
    and no border, as S9 gives the render box: the room it reports is then its
    content box with nothing to qualify. */
@@ -174,7 +174,7 @@
   height: 100%;
 }
 
-/* The `--tile-size` probe (`decoration-sizing.md` §11.2): its width is
+/* The `--tile-size` probe (`../gen-tileset-spec-archive/decoration-sizing/decoration-sizing.md` §11.2): its width is
    `var(--tile-size, <style cellSize>)` inline, so the browser resolves every
    unit to px and the ResizeObserver reports every change, whatever caused it. */
 .decoration-probe[data-tileset-probe] {

@@ -7,7 +7,7 @@
   decoration is a number of tiles (its own size) or `"fill"` (the host's size);
   the picture is generated once at `max*` and shown as a window of whole tiles
   pinned to `anchor`. **CSS owns the area, the package owns whole tiles**
-  (`docs/plans/decoration-sizing.md` §2). Things to judge while resizing:
+  (`../gen-tileset-spec-archive/decoration-sizing/decoration-sizing.md` §2). Things to judge while resizing:
 
   - **Band**: drag the width. Whole columns appear and disappear on the *left*,
     away from the top-right anchor, and the tiles already showing never change.
@@ -24,7 +24,7 @@
   - **Zero room**: off by default, two causes of one development error, each
     reported in the console once. A fill axis in an absolute box with no insets
     has no width to fill (`"fill" has no room …`). And B-042(a), the case
-    Block 0 reproduced (`docs/plans/decoration-sizing.md` §11.1): an absolute
+    Block 0 reproduced (`../gen-tileset-spec-archive/decoration-sizing/decoration-sizing.md` §11.1): an absolute
     box that is also a size container gets no size from its content, so even a
     *numbered* axis measures 0 (`` `columns: 3` has no room … ``). This replaces
     Block 0's repro page.

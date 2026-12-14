@@ -152,7 +152,7 @@ export interface ModelInputs {
   rects: readonly RenderRect[] | null;
   dpr: number;
   /**
-   * **Internal: a decoration's window** (`docs/plans/decoration-sizing.md` §3).
+   * **Internal: a decoration's window** (`../gen-tileset-spec-archive/decoration-sizing/decoration-sizing.md` §3).
    * The part of the shaped file's grid to draw, in cells. `null` or absent for
    * the page tileset, which draws its whole grid. Set only by
    * `TileDecorationRenderer`, through `TilesetRenderer`'s `WINDOW` symbol — never

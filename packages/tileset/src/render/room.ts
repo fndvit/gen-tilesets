@@ -1,7 +1,7 @@
 /**
  * The room a decoration has — its box's size and the tile size the host's CSS
  * resolved — watched by one `ResizeObserver` for the page
- * (`docs/plans/decoration-sizing.md` §5, §11.2).
+ * (`../gen-tileset-spec-archive/decoration-sizing/decoration-sizing.md` §5, §11.2).
  *
  * **Why not `Scheduler` (`./measure.ts`).** The scheduler measures the *render
  * box* and the `avoid` rects, and batches its reads because the rects need
