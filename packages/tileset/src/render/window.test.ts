@@ -10,6 +10,7 @@ import {
   windowGrid,
   windowRect,
   type Anchor,
+  type Edges,
 } from "./window.js";
 
 const tiles: TilesetConfig["tiles"] = [
@@ -103,6 +104,51 @@ describe("visibleCount — whole tiles only (§3, §5)", () => {
 
   it("an intrinsic axis never shows more than the picture has", () => {
     expect(visibleCount(10, 8, 10_000, 44)).toBe(8);
+  });
+
+  it('defaults to "whole"', () => {
+    expect(visibleCount("fill", 10, 150, 44)).toBe(visibleCount("fill", 10, 150, 44, "whole"));
+  });
+});
+
+describe('visibleCount — edges: "cut" fills the room (§3, revised 2026-12-14)', () => {
+  it("takes the ceiling: one more tile for any leftover, none for an exact fit", () => {
+    expect(visibleCount("fill", 10, 131, 44, "cut")).toBe(3);
+    expect(visibleCount("fill", 10, 132, 44, "cut")).toBe(3);
+    expect(visibleCount("fill", 10, 133, 44, "cut")).toBe(4);
+    expect(visibleCount("fill", 10, 175, 44, "cut")).toBe(4);
+    expect(visibleCount("fill", 10, 1, 44, "cut")).toBe(1);
+  });
+
+  it("adds no sliver tile for a room a subpixel over a whole number of tiles", () => {
+    // 132px measured a hair long, the mirror of the "whole" case.
+    expect(visibleCount("fill", 10, 132.0035, 44, "cut")).toBe(3);
+    expect(visibleCount("fill", 10, 132.01, 44, "cut")).toBe(3);
+    expect(visibleCount("fill", 10, 131.9886, 44, "cut")).toBe(3);
+    // A real overshoot (one device pixel at 2x) gets its cut tile.
+    expect(visibleCount("fill", 10, 132.5, 44, "cut")).toBe(4);
+  });
+
+  it("gives 0 for no room, or a room within the slack of none", () => {
+    expect(visibleCount("fill", 10, 0, 44, "cut")).toBe(0);
+    expect(visibleCount("fill", 10, 0.04, 44, "cut")).toBe(0);
+    expect(visibleCount("fill", 10, -5, 44, "cut")).toBe(0);
+    expect(visibleCount("fill", 10, Number.NaN, 44, "cut")).toBe(0);
+    expect(visibleCount("fill", 10, 100, 0, "cut")).toBe(0);
+  });
+
+  it("still stops at max: past the picture the far side is empty", () => {
+    expect(visibleCount("fill", 5, 230, 44, "cut")).toBe(5);
+    expect(visibleCount("fill", 5, 10_000, 44, "cut")).toBe(5);
+    expect(visibleCount("fill", 5, Infinity, 44, "cut")).toBe(5);
+  });
+
+  it("a squeezed intrinsic axis cuts its last tile instead of hiding it", () => {
+    expect(visibleCount(3, 3, 132, 44, "cut")).toBe(3);
+    expect(visibleCount(3, 3, 100, 44, "cut")).toBe(3);
+    expect(visibleCount(3, 3, 80, 44, "cut")).toBe(2);
+    expect(visibleCount(3, 3, 43, 44, "cut")).toBe(1);
+    expect(visibleCount(3, 12, 10_000, 44, "cut")).toBe(3);
   });
 });
 
@@ -305,6 +351,13 @@ describe("placementErrors", () => {
     const e = placementErrors({ rows: 2, columns: 2, anchor: "right" as Anchor });
     expect(e).toHaveLength(1);
     expect(e[0]).toContain("`anchor`");
+  });
+
+  it("the edges, when given, are a known rule", () => {
+    expect(placementErrors({ rows: 2, columns: 2, edges: "cut" })).toEqual([]);
+    expect(placementErrors({ rows: 2, columns: 2, edges: "whole" })).toEqual([]);
+    const e = placementErrors({ rows: 2, columns: 2, edges: "fill" as Edges });
+    expect(e).toEqual(['`edges` must be one of whole, cut (got "fill").']);
   });
 
   it("an intrinsic count must not exceed a max given beside it", () => {

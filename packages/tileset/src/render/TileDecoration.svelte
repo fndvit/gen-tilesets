@@ -11,7 +11,7 @@
   import { assertDecoration, decorationBox, effectivePlacement, TileDecorationRenderer } from "./decoration.js";
   import { copyOptions, type TilesetOptions } from "./options.js";
   import { setAside } from "./placeholder.js";
-  import type { Anchor, Axis } from "./window.js";
+  import type { Anchor, Axis, Edges } from "./window.js";
 
   interface Props {
     /**
@@ -28,6 +28,8 @@
     maxColumns?: number | undefined;
     /** The corner the tiles grow from — `TileDecorationInputs.anchor`. */
     anchor?: Anchor | undefined;
+    /** Whole tiles only, or fill the box and let its edge cut the far tile — `TileDecorationInputs.edges`. */
+    edges?: Edges | undefined;
     /**
      * CSS px per tile. Left out: `--tile-size`, then the style's
      * `decoration.cellSize`, then its `layout.cellSize` — `TileDecorationInputs.cellSize`.
@@ -43,7 +45,7 @@
   // No `box` prop, unlike `<Tileset>`. That exists so an editor can convert a
   // pointer event into render space (`07` §8.2); a decoration is `aria-hidden`
   // ornament that nothing points at. A host that needs the element can wrap this.
-  let { style, rows, columns, maxRows, maxColumns, anchor, cellSize, options }: Props = $props();
+  let { style, rows, columns, maxRows, maxColumns, anchor, edges, cellSize, options }: Props = $props();
 
   const id = $props.id();
 
@@ -60,7 +62,7 @@
   // The renderer keeps the reshaped file until the style or a max size changes,
   // so an options-only update does not regenerate the grid.
   $effect(() => {
-    const next = { style, rows, columns, maxRows, maxColumns, anchor, cellSize, options: copyOptions(options) };
+    const next = { style, rows, columns, maxRows, maxColumns, anchor, edges, cellSize, options: copyOptions(options) };
     untrack(() => {
       if (renderer !== null) {
         renderer.update(next);
@@ -86,7 +88,7 @@
    */
   const reserved = $derived.by(() => {
     if (mounted) return null;
-    const inputs = { style, rows, columns, maxRows, maxColumns, anchor, cellSize, options };
+    const inputs = { style, rows, columns, maxRows, maxColumns, anchor, edges, cellSize, options };
     assertDecoration(inputs);
     // The same resolution of the style's `decoration` defaults as the renderer's.
     return decorationBox(effectivePlacement(inputs));

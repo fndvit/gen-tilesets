@@ -16,9 +16,10 @@
  * **CSS owns the area, the package owns whole tiles** (§2). Per axis, a number is
  * an intrinsic size (`n × cellSize`), and `"fill"` takes whatever the host's
  * layout gives. The style is generated **once**, at `maxRows × maxColumns`, and
- * shown as a window of whole tiles pinned to `anchor` (§3, `./window.ts`).
- * Resizing reveals or hides whole tiles on the side away from the anchor; tiles
- * already on screen never change, and nothing is ever scaled to fit.
+ * shown as a window pinned to `anchor` (§3, `./window.ts`): whole tiles, or
+ * under `edges: "cut"` filled to the box's edge with the far tile cut. Resizing
+ * reveals or hides tiles on the side away from the anchor; tiles already on
+ * screen never change, and nothing is ever scaled to fit.
  *
  * **The elements, and why each is there:**
  *
@@ -61,6 +62,7 @@ import {
   windowRect,
   type Anchor,
   type Axis,
+  type Edges,
   type WindowRect,
 } from "./window.js";
 
@@ -90,6 +92,13 @@ export interface TileDecorationInputs {
    * style's `decoration.anchor`, else `"top-left"`.
    */
   anchor?: Anchor | undefined;
+  /**
+   * Room on an axis that is not a whole number of tiles: `"whole"` leaves it
+   * empty on the side away from the anchor, `"cut"` draws one more tile there
+   * and lets the box's edge cut it ({@link Edges}). Default: the style's
+   * `decoration.edges`, else `"whole"`.
+   */
+  edges?: Edges | undefined;
   /**
    * CSS px per tile. Left out, the tile size is the host's `--tile-size`
    * custom property on the decoration's container, failing that the style's
@@ -132,6 +141,7 @@ export interface EffectivePlacement extends BoxPlacement {
   maxRows: number | undefined;
   maxColumns: number | undefined;
   anchor: Anchor;
+  edges: Edges;
 }
 
 /**
@@ -155,7 +165,7 @@ export interface EffectivePlacement extends BoxPlacement {
  *   is the fallback, as before Block 3.
  */
 export function effectivePlacement(i: Pick<TileDecorationInputs, "style" | "rows" | "columns"> &
-  Partial<Pick<TileDecorationInputs, "maxRows" | "maxColumns" | "anchor" | "cellSize">>): EffectivePlacement {
+  Partial<Pick<TileDecorationInputs, "maxRows" | "maxColumns" | "anchor" | "edges" | "cellSize">>): EffectivePlacement {
   const file = i.style.decoration;
   const max = (axis: Axis, input: number | undefined, key: "maxRows" | "maxColumns"): number | undefined =>
     input !== undefined || axis !== "fill" ? input : file?.[key];
@@ -167,6 +177,9 @@ export function effectivePlacement(i: Pick<TileDecorationInputs, "style" | "rows
     maxRows,
     maxColumns,
     anchor: i.anchor ?? file?.anchor ?? "top-left",
+    // "whole" by default: a cut tile is the author's choice, and every
+    // decoration placed before `edges` existed keeps drawing as it did.
+    edges: i.edges ?? file?.edges ?? "whole",
     cellSize: i.cellSize,
     fallbackCellSize: file?.cellSize ?? i.style.layout.cellSize,
   };
@@ -241,6 +254,12 @@ export function decorationBox(p: BoxPlacement): Record<string, string> {
  * **Absolute positioning, not flex alignment on the box.** A flex item adds its
  * size to the box's min-content, so in a shrink-to-fit parent the frame's width
  * would become the room it is counted from — the loop `./room.ts` rules out.
+ *
+ * **Under `edges: "cut"` the frame may be larger than the box**, by less than a
+ * tile on each axis. It is still pinned to the anchor's corner, so the excess
+ * lies on the far sides, and the box's `overflow: hidden` (`tileset.css`) cuts
+ * it there. Being absolute, the larger frame gives the box no size, so the cut
+ * tile cannot feed back into the room it was counted from (`./room.ts`).
  *
  * An empty window (0 on either axis) is `display: none`, and the renderer keeps
  * its last non-empty window: a hidden render box measures 0 and draws nothing,
@@ -471,6 +490,7 @@ export class TileDecorationRenderer {
       maxRows: init.maxRows,
       maxColumns: init.maxColumns,
       anchor: init.anchor,
+      edges: init.edges,
       cellSize: init.cellSize,
       options: init.options,
     };
@@ -535,6 +555,7 @@ export class TileDecorationRenderer {
       maxRows: "maxRows" in next ? next.maxRows : was.maxRows,
       maxColumns: "maxColumns" in next ? next.maxColumns : was.maxColumns,
       anchor: "anchor" in next ? next.anchor : was.anchor,
+      edges: "edges" in next ? next.edges : was.edges,
       cellSize: "cellSize" in next ? next.cellSize : was.cellSize,
       options: "options" in next ? next.options : was.options,
     };
@@ -653,14 +674,14 @@ export class TileDecorationRenderer {
   /** The window for the room as last measured: the frame's style, and the renderer's rect. */
   #layout(): void {
     const i = this.#inputs;
-    const anchor = this.#placement.anchor;
+    const { anchor, edges } = this.#placement;
     const cell = this.#cell();
     const room = this.#room;
     const rect = windowRect(
       this.#maxRows,
       this.#maxColumns,
-      visibleCount(i.rows, this.#maxRows, room.height, cell),
-      visibleCount(i.columns, this.#maxColumns, room.width, cell),
+      visibleCount(i.rows, this.#maxRows, room.height, cell, edges),
+      visibleCount(i.columns, this.#maxColumns, room.width, cell, edges),
       anchor,
     );
     const style = frameStyle(rect, cell, anchor);

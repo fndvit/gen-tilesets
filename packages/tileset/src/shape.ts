@@ -55,7 +55,7 @@
  */
 
 import { isCoordinateBound, selections } from "./registry/selections.js";
-import type { Anchor, Operation, Shape, TilesetFile } from "./types.js";
+import type { Anchor, Edges, Operation, Shape, TilesetFile } from "./types.js";
 
 /**
  * Every decoration {@link Anchor}, for checking a value that arrived without
@@ -65,6 +65,9 @@ import type { Anchor, Operation, Shape, TilesetFile } from "./types.js";
  * the renderer from disagreeing. `render/window.ts` re-exports it.
  */
 export const ANCHORS: readonly Anchor[] = ["top-left", "top-right", "bottom-left", "bottom-right"];
+
+/** Every decoration {@link Edges} value. In the engine for {@link ANCHORS}' reason. */
+export const EDGES: readonly Edges[] = ["whole", "cut"];
 
 /**
  * The largest `maxRows` / `maxColumns` a decoration may ask for, from the host or

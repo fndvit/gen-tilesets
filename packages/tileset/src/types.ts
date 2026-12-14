@@ -320,6 +320,20 @@ export interface ResponsiveRule extends Partial<Shape> {
 export type Anchor = "top-left" | "top-right" | "bottom-left" | "bottom-right";
 
 /**
+ * What a decoration does with room on an axis that is not a whole number of
+ * tiles (decoration sizing §3, revised 2026-12-14).
+ *
+ * - `"whole"` (the default): only whole tiles show; the leftover, less than one
+ *   tile, stays empty on the side away from the anchor.
+ * - `"cut"`: one more tile is drawn on that side and the box's edge cuts it, so
+ *   the box is filled to its edge, up to `max*` tiles.
+ *
+ * Either way nothing is drawn outside the decoration's box and nothing is
+ * scaled: the cut is the box's `overflow: hidden`, not a smaller tile.
+ */
+export type Edges = "whole" | "cut";
+
+/**
  * A decoration style's own defaults — the optional `decoration` block of a
  * `TilesetFile` (decoration sizing §6). A file is one style used by many
  * decorations; the designer knows the size it was drawn for, so the file can say
@@ -344,6 +358,8 @@ export interface DecorationDefaults {
   maxRows?: number | undefined;
   /** The corner, when the host gives none. */
   anchor?: Anchor | undefined;
+  /** Whole tiles only, or fill the box and cut the far tile, when the host gives none ({@link Edges}). */
+  edges?: Edges | undefined;
 }
 
 /** The only name in the package for the thing on disk (`06` §3). */

@@ -265,6 +265,64 @@ describe("TileDecorationRenderer: the window", () => {
   });
 });
 
+describe('TileDecorationRenderer: edges: "cut" (§3, revised 2026-12-14)', () => {
+  it("fills a fill axis to the box's edge: the frame overhangs by less than a tile", () => {
+    const { box, frame } = mount({ columns: "fill", maxColumns: 12, edges: "cut" });
+    observe(130, 80);
+    // 130 px at 40 px tiles: 3 whole and one cut by the box's overflow.
+    expect(frame.getAttribute("style")).toBe("width: 160px; height: 80px; top: 0; left: 0;");
+    expect(box.getAttribute("style")).toBe("width: 100%; height: 80px;");
+  });
+
+  it("pins the overhang away from the anchor, so the cut is on the far side", () => {
+    const { frame } = mount({ columns: "fill", rows: "fill", maxColumns: 12, maxRows: 6, anchor: "bottom-right", edges: "cut" });
+    observe(130, 90);
+    expect(frame.getAttribute("style")).toBe("width: 160px; height: 120px; bottom: 0; right: 0;");
+  });
+
+  it("cuts a squeezed intrinsic axis's last tile instead of hiding it", () => {
+    const { frame } = mount({ edges: "cut" });
+    observe(100, 80);
+    expect(frame.getAttribute("style")).toBe("width: 120px; height: 80px; top: 0; left: 0;");
+  });
+
+  it("still stops at max: past the picture the far side stays empty", () => {
+    const { frame } = mount({ columns: "fill", maxColumns: 4, edges: "cut" });
+    observe(500, 80);
+    expect(frame.getAttribute("style")).toBe("width: 160px; height: 80px; top: 0; left: 0;");
+  });
+
+  it("takes the file's edges, unless the host gives one", () => {
+    const s: TilesetFile = { ...style(), decoration: { edges: "cut" } };
+    expect(mod.effectivePlacement({ style: style(), rows: 2, columns: 3 }).edges).toBe("whole");
+    expect(mod.effectivePlacement({ style: s, rows: 2, columns: 3 }).edges).toBe("cut");
+    expect(mod.effectivePlacement({ style: s, rows: 2, columns: 3, edges: "whole" }).edges).toBe("whole");
+    const { frame } = mount({ columns: "fill", maxColumns: 12 }, s);
+    observe(130, 80);
+    expect(frame.getAttribute("style")).toBe("width: 160px; height: 80px; top: 0; left: 0;");
+  });
+
+  it("switches on update() by re-laying out, never regenerating", async () => {
+    const { d, frame } = mount({ columns: "fill", maxColumns: 12 });
+    observe(130, 80);
+    await tick();
+    expect(frame.getAttribute("style")).toBe("width: 120px; height: 80px; top: 0; left: 0;");
+    d.update({ edges: "cut" });
+    observe(130, 80);
+    await tick();
+    expect(frame.getAttribute("style")).toBe("width: 160px; height: 80px; top: 0; left: 0;");
+    d.update({ edges: undefined });
+    observe(130, 80);
+    await tick();
+    expect(frame.getAttribute("style")).toBe("width: 120px; height: 80px; top: 0; left: 0;");
+    expect(counts.generate).toBe(1);
+  });
+
+  it("refuses an unknown edges value in development", () => {
+    expect(() => mount({ edges: "fill" as never })).toThrow(/`edges` must be one of whole, cut/);
+  });
+});
+
 describe("the style's decoration defaults", () => {
   const withDefaults = (decoration: NonNullable<TilesetFile["decoration"]>): TilesetFile => ({ ...style(), decoration });
 

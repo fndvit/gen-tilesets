@@ -9,8 +9,16 @@
  * (what `GridCache` in `./breakpoints.ts` does for the page tileset) shows
  * a different pattern at each size, and resizing reshuffles tiles already on
  * screen. Generating at `maxRows × maxColumns` and slicing makes the pattern a
- * property of the max size alone: resizing reveals or hides whole tiles on the
- * side away from the anchor, and the visible ones never change.
+ * property of the max size alone: resizing reveals or hides tiles on the side
+ * away from the anchor, and the visible ones never change.
+ *
+ * **Whole tiles, or a cut far edge** ({@link Edges}). How many tiles an axis
+ * shows is decided in one place, {@link visibleCount}; everything after it — the
+ * rect, the frame, the slice — works for any count. So `"cut"` is that one
+ * function taking a ceiling instead of a floor: the frame is then up to a tile
+ * larger than the box, pinned to the anchor, and the box's `overflow: hidden`
+ * cuts the far tile. The picture and the tiles already on screen are the same
+ * in both modes.
  *
  * Pure plain functions with no DOM, so a test can import them (CLAUDE.md). Only
  * the `Axis` type is public (`render/index.ts`, decided in Block 4): a host
@@ -19,13 +27,13 @@
  */
 
 import { generate } from "../generate.js";
-import { ANCHORS, MAX_AXIS, shapeFieldProblem } from "../shape.js";
-import type { Anchor, Grid, TileState, TilesetConfig } from "../types.js";
+import { ANCHORS, EDGES, MAX_AXIS, shapeFieldProblem } from "../shape.js";
+import type { Anchor, Edges, Grid, TileState, TilesetConfig } from "../types.js";
 
 // `Anchor`, `ANCHORS` and `MAX_AXIS` are the engine's (`../shape.ts` says why);
 // re-exported so the renderer's code keeps one import for its placement words.
-export { ANCHORS, MAX_AXIS } from "../shape.js";
-export type { Anchor } from "../types.js";
+export { ANCHORS, EDGES, MAX_AXIS } from "../shape.js";
+export type { Anchor, Edges } from "../types.js";
 
 /** One axis of a placement: an intrinsic count of tiles, or "fill the container" (§4). */
 export type Axis = number | "fill";
@@ -39,7 +47,8 @@ export interface WindowRect {
 }
 
 /**
- * Slack added to the room before flooring it into a tile count, in CSS px.
+ * Slack between the room and a tile count, in CSS px: added before flooring it
+ * (`"whole"`), taken away before taking its ceiling (`"cut"`).
  *
  * Layout widths are subpixel (`SUBPIXEL-GEOMETRY.md`): a box laid out at
  * `3 × 44 = 132px` measures `131.9886` at 110% zoom, because Chromium snaps
@@ -52,28 +61,51 @@ export interface WindowRect {
  * (0.33 CSS px), so a room genuinely a pixel short still loses its tile.
  * Rejected: 1e-6 of a cell (the first version), which covered float noise only
  * and lost a tile at ordinary zoom levels.
+ *
+ * Under `"cut"` the same error points the other way: a box laid out at exactly
+ * 132px can measure `132.0035`, and a bare `ceil` would add a fourth tile of
+ * which a sliver too thin to see is drawn. The slack is taken away, so only a
+ * room more than 0.05 px past a whole tile gets the cut tile.
  */
 export const ROOM_SLACK_PX = 0.05;
 
 /**
- * How many whole tiles show on one axis (§3 "whole tiles only", §5).
+ * How many tiles show on one axis (§3, §5): the whole tiles that fit, or under
+ * `edges: "cut"` the tiles that cover the room, the last of them cut by the box.
  *
  * - An intrinsic axis is laid out at `n × cellSize`, but `max-width: 100%` can
- *   give it less room; then the tiles furthest from the anchor are hidden,
- *   whole, rather than scaled down (§5, replacing B-042(b)'s silent shrink).
- * - A fill axis shows as many whole tiles as fit, up to `max`.
+ *   give it less room; then the tiles furthest from the anchor are hidden
+ *   rather than scaled down (§5, replacing B-042(b)'s silent shrink) — whole
+ *   ones, or all but the one the box's edge cuts.
+ * - A fill axis shows as many tiles as fit (or cover), up to `max`. Past
+ *   `max × cellSize` the far side stays empty in both modes: `max` is the size
+ *   of the picture, and there is nothing beyond it to show.
+ *
+ * `"cut"` applies to every axis alike (Pol, 2026-12-14): it means "fill the box
+ * to its edge", and a squeezed intrinsic axis has an edge as much as a fill one.
  *
  * Never below 0. Zero room is not an error **here**: whether it is a
  * development error depends on what the host laid out, which is the renderer's
  * to judge (Block 2, §5).
  */
-export function visibleCount(axis: Axis, max: number, roomPx: number, cellSize: number): number {
+export function visibleCount(
+  axis: Axis,
+  max: number,
+  roomPx: number,
+  cellSize: number,
+  edges: Edges = "whole",
+): number {
   // An intrinsic count is capped by `max` too: the picture is `max` wide, and a
   // window wider than it would read cells that do not exist. `placementErrors`
   // reports `n > max` in development; this keeps production in bounds.
   const cap = Math.floor(axis === "fill" ? max : Math.min(axis, max));
   if (!(cap > 0) || !(roomPx > 0) || !(cellSize > 0)) return 0;
   if (roomPx === Infinity) return cap;
+  if (edges === "cut") {
+    // A room within the slack of zero is zero room, not a sliver of one tile.
+    if (roomPx <= ROOM_SLACK_PX) return 0;
+    return Math.min(cap, Math.ceil((roomPx - ROOM_SLACK_PX) / cellSize));
+  }
   return Math.min(cap, Math.floor((roomPx + ROOM_SLACK_PX) / cellSize));
 }
 
@@ -163,6 +195,7 @@ export interface Placement {
   maxRows?: number | undefined;
   maxColumns?: number | undefined;
   anchor?: Anchor | undefined;
+  edges?: Edges | undefined;
 }
 
 /**
@@ -172,8 +205,8 @@ export interface Placement {
  * Per axis: a fill axis needs its `max*`; each `max*` is an integer in
  * `1..MAX_AXIS`; an intrinsic count is a legal `rows`/`columns`
  * (`shapeFieldProblem`, the one statement of that domain), at most `MAX_AXIS`,
- * and not above a `max*` given beside it. And the anchor, if given, is one of
- * {@link ANCHORS}.
+ * and not above a `max*` given beside it. And the anchor and the edges, if
+ * given, are one of {@link ANCHORS} and {@link EDGES}.
  *
  * The intrinsic count is checked **here** because nothing else sees it: the
  * renderer reshapes the style to the max size, so `reshapeErrors` checks
@@ -211,6 +244,9 @@ export function placementErrors(p: Placement): string[] {
   axis("columns", "maxColumns");
   if (p.anchor !== undefined && !ANCHORS.includes(p.anchor)) {
     errors.push(`\`anchor\` must be one of ${ANCHORS.join(", ")} (got ${JSON.stringify(p.anchor)}).`);
+  }
+  if (p.edges !== undefined && !EDGES.includes(p.edges)) {
+    errors.push(`\`edges\` must be one of ${EDGES.join(", ")} (got ${JSON.stringify(p.edges)}).`);
   }
   return errors;
 }

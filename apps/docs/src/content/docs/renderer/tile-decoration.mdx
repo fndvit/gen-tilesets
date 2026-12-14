@@ -61,6 +61,7 @@ inputs (`TileDecorationInputs`), with `update()` and `destroy()`. The `Axis` typ
 | `maxRows` | `number` | the style's `decoration.maxRows` on a fill axis; else the count | The generated picture's height, and the most rows it can show. **Required on a fill axis**, here or in the style. 1 to 64. |
 | `maxColumns` | `number` | as `maxRows` | The same, for columns. |
 | `anchor` | `"top-left" \| "top-right" \| "bottom-left" \| "bottom-right"` | the style's `decoration.anchor`, else `"top-left"` | The corner the tiles are pinned to and grow away from. |
+| `edges` | `"whole" \| "cut"` | the style's `decoration.edges`, else `"whole"` | Room that is not a whole number of tiles: left empty on the far sides, or filled with one more tile that the box's edge cuts. |
 | `cellSize` | `number` | `--tile-size`, else the style's `decoration.cellSize`, else its `layout.cellSize` | CSS px per tile. |
 | `options` | [`TilesetOptions`](/api/render/interfaces/tilesetoptions/) `\| undefined` | `undefined` | Passed through to the renderer, except `sizing: "fixed"` and non-empty `responsive`, which are refused in development and ignored in production. |
 
@@ -89,11 +90,14 @@ div.decoration         the box: per-axis size, inline (decorationBox)
    `calc(n * var(--tile-size, <fallback>px))`, so the server placeholder and the live box are the
    same string.
 3. A `ResizeObserver` reports the box's room and the probe's resolved `--tile-size` (`room.ts`).
-   Each axis then shows `min(floor(room / cell), cap)` whole tiles (`visibleCount`), where the cap
-   is `max` on a fill axis and the count on a numbered one, as a window of the max picture pinned
-   to the anchor (`windowRect`).
+   Each axis then shows `min(floor(room / cell), cap)` whole tiles (`visibleCount`), or under
+   `edges: "cut"` `min(ceil(room / cell), cap)`. The cap is `max` on a fill axis and the count on a
+   numbered one. Both are a window of the max picture pinned to the anchor (`windowRect`). Each
+   rounding allows 0.05 px for subpixel layout, so a box a hair over or under a whole number of
+   tiles neither loses a tile nor gains a sliver.
 4. The frame is sized to the window in px and placed in the anchor's corner; the renderer draws that
-   window. Leftover space smaller than a tile lands on the far sides.
+   window. Leftover space smaller than a tile lands on the far sides: empty under `"whole"`; under
+   `"cut"` the frame overhangs the box there and the box's `overflow: hidden` cuts the last tile.
 
 The probe and the frame are both absolute, so neither gives the box a size: the count never feeds
 back into the room it is counted from.
@@ -104,7 +108,7 @@ back into the room it is counted from.
   and the only caller of `generate()`.
 - **Tiles never change on resize.** The picture is a function of the max size, not of the room.
 - **Never scaled, never outside its box.** The box is `overflow: hidden`; an axis with too little
-  room shows fewer whole tiles.
+  room shows fewer whole tiles, or with `edges: "cut"` one tile cut at the box's edge.
 - **Development-loud, production-trusting**, the same arrangement as `<Tileset>`'s file assertion.
   An invalid style or placement throws in development. An axis that measures 0 while it wants a
   tile, and a `--tile-size` that is a percentage, not a length, or 0, are reported once each (as an
@@ -140,6 +144,9 @@ and window rects) and `room.test.ts` (the observer). The preset itself is also e
 - **A fill axis needs a size from the host.** An absolute box with no insets, a float, an
   `inline-block` or a flex item sizes itself from its content, and a fill axis has none to give.
   Development reports it; a size container (`container-type`) reaches it on a numbered axis too.
+- **A cut tile at the box's edge, not off the page.** The first design ruled out any cut tile, so
+  a fill box always had a gap of up to one tile. `edges: "cut"` allows it at the box's edge only:
+  the box is still the limit, so nothing draws outside it. The default stays `"whole"`.
 - **Hiding tiles, not shrinking them.** Until decoration sizing, `max-width: 100%` scaled the tiles
   down silently. A host that wants smaller tiles on a phone now says so with `--tile-size`.
 - **`--tile-size`, not a package breakpoints array** or `options.responsive`: the host's own

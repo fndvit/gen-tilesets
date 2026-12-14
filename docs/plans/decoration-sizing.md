@@ -9,6 +9,9 @@ Design record for how a decoration takes its size and how it behaves when the ro
   auto/manual mode, 8 anchors, `min*`, a `shrink` flag, a `breakpoints` array, overflow past the
   box, falloff) is in git at `a96b566` (the 2026-11-18 version; the 2026-11-23 resolutions were
   never committed). §9 says what was dropped or deferred, and why, and keeps the falloff design.
+- 2026-12-14: **`edges: "whole" | "cut"` added** (Pol, from the Placement view). "Whole tiles
+  only" (§3) becomes the default rather than an invariant: with `"cut"`, a box is filled to its
+  edge and the far tile is cut there. §3, §4, §6 and §9 are updated to match.
 
 **Nothing here is built.** A build plan comes after Pol reviews this document.
 
@@ -52,9 +55,12 @@ the package does not offer a second way.
 
 These hold in every case.
 
-- **Whole tiles only.** No tile is ever cut, by the box or by the screen edge. When there is less
-  room than the full picture, whole tiles are hidden; a part of a tile is never shown. Space left
-  over that is smaller than one tile stays empty, on the side away from the anchor.
+- **Whole tiles by default; a cut only at the box's edge.** With `edges: "whole"` (the default),
+  no tile is ever cut. When there is less room than the full picture, whole tiles are hidden, and
+  space left over that is smaller than one tile stays empty, on the side away from the anchor.
+  With `edges: "cut"` (2026-12-14), that space gets one more tile, which the box's edge cuts, so the
+  box is filled to its edge, up to `max*` tiles. Either way a tile is never cut by anything but
+  the decoration's own box. The screen edge never cuts one: the next invariant still holds.
 - **One tile size.** All cells in a decoration are the same size. Nothing scales the tiles down to
   fit; the tile size changes only when `cellSize` changes (§4).
 - **Never draws outside its box.** The box is what the host laid out, and the tiles stay inside
@@ -78,6 +84,7 @@ Four settings, plus the existing `avoid`.
 | `columns`, `rows` | a number, or `"fill"` | **Per axis.** A number is an intrinsic size: the box is `n × cellSize` on that axis. `"fill"` means the container gives the size and the decoration shows as many whole tiles as fit. |
 | `maxColumns`, `maxRows` | a number | **Required on a fill axis.** The size of the generated picture on that axis, and the most tiles it can show. On an intrinsic axis it is the count itself. |
 | `anchor` | `"top-left"` (default), `"top-right"`, `"bottom-left"`, `"bottom-right"` | The corner the decoration is pinned to. It grows away from both sides of that corner; leftover space (less than one tile) goes to the far sides. |
+| `edges` | `"whole"` (default), `"cut"` | What the leftover space gets: nothing, or one more tile cut by the box. Both axes, fill or intrinsic (Pol, 2026-12-14). |
 | `cellSize` | px, or read from `--tile-size` | The tile size. See below. |
 | `options.avoid` | `{ targets, padding }` (`render/options.ts:154`), unchanged | Clears tiles under the target elements. Because of the window, cleared tiles leave holes and nothing reshuffles. |
 
@@ -119,7 +126,8 @@ one the host already has.
 
 1. **Tile size:** the `cellSize` prop, otherwise `--tile-size`, otherwise the file default (§6).
 2. **Count per axis:** an intrinsic axis takes its number. A fill axis takes
-   `min(floor(container / cellSize), max)`.
+   `min(floor(container / cellSize), max)`, or `ceil` under `edges: "cut"`. A squeezed intrinsic
+   axis is counted the same way.
 3. **Window:** show the tiles of the max-size picture that fit, counted from the anchor; hide the
    rest, whole.
 4. **Avoid:** clear tiles under the `avoid` targets (`occlusionMask`, `render/occlusion.ts:150`).
@@ -166,6 +174,9 @@ knows the size the style was drawn for, so the file holds a few **defaults** in 
 - `cellSize`
 - `maxColumns`, `maxRows`
 - `anchor`
+- `edges` (2026-12-14). Whether a cut tile is acceptable is a judgement about how the style looks,
+  which the designer makes, so it is a file default that a host can override with a prop. Schema 7
+  was not yet released, so it went into schema 7 with no new version.
 
 `columns`/`rows` (fill or a number) are not in the file: whether an axis fills depends on where
 the host puts the decoration, which the designer cannot know.
@@ -256,7 +267,12 @@ Files: `preview/PreviewTopBar.svelte`, `preview/DecorationPreview.svelte`,
   a screen-edge rule, a layout rule and a warning, and its default combination covered content on
   a phone.
 - **Hide on overflow.** Never needed: nothing overflows.
-- **Letting a tile be cut at an edge, so the decoration runs off the page.** Whole tiles only.
+- **Letting a tile be cut by the page edge, so the decoration runs off the page.** Revised
+  2026-12-14: what stays rejected is the screen or page cutting a tile, which would need drawing
+  outside the box. A tile cut by the **box's own edge** is now `edges: "cut"`. It draws nothing
+  outside the box (`overflow: hidden` cuts it), so neither invariant it seemed to threaten is
+  touched. The first rejection had folded the two cases together, and the Placement view showed
+  what that cost: a fill box always had a gap of up to one tile.
 - **Breakpoints keyed on the box's own width.** They loop (§4).
 - **Placement only as host props.** The file holds the style's defaults (§6).
 

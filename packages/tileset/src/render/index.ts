@@ -185,8 +185,9 @@ export {
 } from "./decoration.js";
 /**
  * One axis of a decoration: a whole number of tiles, or `"fill"` (decoration
- * sizing, Block 4). Exported so a host can type a value it builds. `Anchor`,
- * the other placement word, is the engine's and is exported from the root.
+ * sizing, Block 4). Exported so a host can type a value it builds. `Anchor` and
+ * `Edges`, the other placement words, are the engine's and are exported from
+ * the root.
  */
 export type { Axis } from "./window.js";
 /**

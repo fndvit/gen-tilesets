@@ -54,6 +54,22 @@ on the sides away from it, and **the tiles already showing never change**: the p
 max-size one, so resizing reveals more of it instead of drawing a new one. Space left over that is
 smaller than a tile goes to the far sides.
 
+**`edges`** says what happens to that leftover space:
+
+- **`"whole"`** (the default): it stays empty. Only whole tiles show.
+- **`"cut"`**: one more tile is drawn there, and the box's edge cuts it, so the box is filled to its
+  edge. The cut is on the sides away from the anchor, and the tiles already showing are the same as
+  with `"whole"`.
+
+```svelte
+<!-- A band that always reaches the right edge of its section. -->
+<TileDecoration {style} columns="fill" rows={2} maxColumns={16} edges="cut"
+  options={{ provider, seed: "hero" }} />
+```
+
+`max*` still sets the size of the picture. A box wider than `maxColumns` tiles leaves the far side
+empty even with `"cut"`, because the picture ends there. Raise the max to fill wider boxes.
+
 The common placements:
 
 | Where | Props | What the host does |
@@ -62,9 +78,10 @@ The common placements:
 | A box in a card's margin | `columns="fill" rows="fill" maxColumns={8} maxRows={8} anchor="bottom-right"` | Sizes an absolute box with insets: `position: absolute; top: 0; right: 0; bottom: 0; width: 30%`. |
 | A fixed block | `columns={3} rows={2} cellSize={44}` | Nothing; the old call, unchanged. |
 
-**Nothing is ever scaled to fit.** An axis with less room than its tiles shows fewer whole tiles. A
-numbered axis wider than its parent keeps `max-width: 100%`, so the page never scrolls sideways,
-and hides its far tiles the same way. (Up to 0.12 the tiles came out smaller instead.)
+**Nothing is ever scaled to fit.** An axis with less room than its tiles shows fewer whole tiles,
+or with `edges="cut"` cuts the last one. A numbered axis wider than its parent keeps
+`max-width: 100%`, so the page never scrolls sideways, and hides (or cuts) its far tiles the same
+way. (Up to 0.12 the tiles came out smaller instead.)
 
 **A fill axis needs a size from the host.** If the decoration's box measures 0 on an axis that wants
 tiles, a development build reports it in the console, naming the fix. The usual cause is a
@@ -105,7 +122,7 @@ rules would key on a box the decoration sizes itself. Use `"fill"` to follow the
 A style can carry defaults for the decorations placed from it, in an optional `decoration` block:
 
 ```json
-"decoration": { "cellSize": 32, "maxColumns": 16, "maxRows": 4, "anchor": "top-right" }
+"decoration": { "cellSize": 32, "maxColumns": 16, "maxRows": 4, "anchor": "top-right", "edges": "cut" }
 ```
 
 A prop always wins. `--tile-size` beats the file's `cellSize`. The file's `maxColumns` and `maxRows`

@@ -43,6 +43,7 @@ export { canonicalAssets, prepareTile, walkWeights, type PreparedTile } from "./
 export {
   ANCHORS,
   coordinateBoundOperations,
+  EDGES,
   MAX_AXIS,
   reshape,
   reshapeErrors,
@@ -143,6 +144,7 @@ export type {
   AttributeName,
   BlendName,
   DecorationDefaults,
+  Edges,
   Grid,
   Identifier,
   Extent,

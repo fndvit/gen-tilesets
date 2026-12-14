@@ -42,6 +42,7 @@ import {
   ANCHORS,
   coordinateBoundMessage,
   coordinateBoundOperations,
+  EDGES,
   MAX_AXIS,
   reshape,
   SHAPE_FIELDS,
@@ -905,7 +906,7 @@ function everyBandHasABox(e: Errors, file: TilesetFile): void {
 // Decoration defaults — B-041/B-042
 // ---------------------------------------------------------------------------
 
-const DECORATION_FIELDS = ["cellSize", "maxColumns", "maxRows", "anchor"] as const;
+const DECORATION_FIELDS = ["cellSize", "maxColumns", "maxRows", "anchor", "edges"] as const;
 
 /**
  * The file's `decoration` defaults (`types.ts` `DecorationDefaults`). Every
@@ -914,9 +915,9 @@ const DECORATION_FIELDS = ["cellSize", "maxColumns", "maxRows", "anchor"] as con
  *
  * Each check reads the one statement of its domain, so a file default and a
  * host's input cannot disagree about what is legal: `cellSize` is
- * `shapeFieldProblem`'s, the `max*` bound is `MAX_AXIS` and the corners are
- * `ANCHORS` — the same `placementErrors` (`render/window.ts`) checks the host's
- * inputs against.
+ * `shapeFieldProblem`'s, the `max*` bound is `MAX_AXIS`, the corners are
+ * `ANCHORS` and the edge rules `EDGES` — the same `placementErrors`
+ * (`render/window.ts`) checks the host's inputs against.
  *
  * Not checked here: whether a `max*` fits the host's count. The file does not
  * know the count, and a file `max*` only ever applies to a fill axis
@@ -944,6 +945,14 @@ function decoration(e: Errors, path: string, value: unknown): void {
     if (e.typed(anchorPath, object.anchor, "an anchor string", typeof object.anchor === "string")) {
       if (!(ANCHORS as readonly string[]).includes(object.anchor as string)) {
         e.add(anchorPath, "OUT_OF_RANGE", `anchor must be one of ${ANCHORS.join(", ")}, got ${JSON.stringify(object.anchor)}`);
+      }
+    }
+  }
+  if (object.edges !== undefined) {
+    const edgesPath = at(path, "edges");
+    if (e.typed(edgesPath, object.edges, "an edges string", typeof object.edges === "string")) {
+      if (!(EDGES as readonly string[]).includes(object.edges as string)) {
+        e.add(edgesPath, "OUT_OF_RANGE", `edges must be one of ${EDGES.join(", ")}, got ${JSON.stringify(object.edges)}`);
       }
     }
   }

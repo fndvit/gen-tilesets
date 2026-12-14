@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Operation, Tile, TilesetFile } from "./types.js";
-import { ANCHORS, MAX_AXIS } from "./shape.js";
+import { ANCHORS, EDGES, MAX_AXIS } from "./shape.js";
 import { SCHEMA_VERSION, validate, type ErrorCode } from "./validate.js";
 
 const leaf: Tile = { id: "leaf", name: "leaf", assets: [{ id: "a1", weight: 1 }] };
@@ -650,6 +650,12 @@ describe("decoration defaults — B-041/B-042", () => {
     expect(validate(file({ decoration: {} }))).toEqual([]);
     expect(validate(file())).toEqual([]);
     for (const anchor of ANCHORS) expect(validate(file({ decoration: { anchor } }))).toEqual([]);
+    for (const edges of EDGES) expect(validate(file({ decoration: { edges } }))).toEqual([]);
+  });
+
+  it("reports a bad edges value at its path", () => {
+    expect(pairs({ ...file(), decoration: { edges: "fill" } })).toEqual([["OUT_OF_RANGE", "/decoration/edges"]]);
+    expect(pairs({ ...file(), decoration: { edges: true } })).toEqual([["TYPE_MISMATCH", "/decoration/edges"]]);
   });
 
   it("rejects an unknown key — columns and rows belong to the host, not the file", () => {

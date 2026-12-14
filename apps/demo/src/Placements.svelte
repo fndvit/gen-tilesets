@@ -84,6 +84,25 @@
     </figure>
 
     <figure>
+      <figcaption><strong>Margin band, <code>edges="cut"</code></strong> (the width slider above sets it too)</figcaption>
+      <div class="frame" style="width: {bandWidth}px;">
+        <div class="band">
+          <!-- The same seed as the band above: every tile but the cut one is the same. -->
+          <TileDecoration
+            style={BAND_STYLE}
+            columns="fill"
+            rows={2}
+            cellSize={CELL}
+            edges="cut"
+            options={{ provider, loadSalt, seed: "band" }}
+          />
+        </div>
+        <p class="text">The band reaches the frame's left edge, and that edge cuts the last tile. Past 16 tiles it stops.</p>
+      </div>
+      <code class="call">columns="fill" rows=&#123;2&#125; cellSize=&#123;{CELL}&#125; edges="cut"</code>
+    </figure>
+
+    <figure>
       <figcaption><strong>Absolute box with insets</strong></figcaption>
       <div class="frame card">
         <div class="card-text">
