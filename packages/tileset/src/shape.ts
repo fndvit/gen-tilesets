@@ -55,7 +55,32 @@
  */
 
 import { isCoordinateBound, selections } from "./registry/selections.js";
-import type { Operation, Shape, TilesetFile } from "./types.js";
+import type { Anchor, Edges, Operation, Shape, TilesetFile } from "./types.js";
+
+/**
+ * Every decoration {@link Anchor}, for checking a value that arrived without
+ * types. Here, in the engine, rather than in `render/window.ts` where it began:
+ * `validate()` checks a file's `decoration.anchor` against it and must not import
+ * from `render/`, and one statement of the domain is what keeps the schema and
+ * the renderer from disagreeing. `render/window.ts` re-exports it.
+ */
+export const ANCHORS: readonly Anchor[] = ["top-left", "top-right", "bottom-left", "bottom-right"];
+
+/** Every decoration {@link Edges} value. In the engine for {@link ANCHORS}' reason. */
+export const EDGES: readonly Edges[] = ["whole", "cut"];
+
+/**
+ * The largest `maxRows` / `maxColumns` a decoration may ask for, from the host or
+ * from a file's `decoration` block. In the engine for {@link ANCHORS}' reason.
+ *
+ * Set from the Block 0 measurement (decoration sizing §11.3): `generate()` is
+ * linear in cells, about 2.8 µs per cell for an 8-operation style on an M2 Pro,
+ * so 64 × 64 is ~11 ms — once per (style, seed, max size), never on resize. The
+ * cap exists because `max*` on a fill axis is a promise about generation cost;
+ * without one, `maxColumns: 10000` would be a page-load stall that looks like a
+ * valid placement.
+ */
+export const MAX_AXIS = 64;
 
 /** The field names, in the order messages list them. */
 export const SHAPE_FIELDS: readonly (keyof Shape)[] = ["rows", "columns", "cellSize", "bleed", "yOffset"];

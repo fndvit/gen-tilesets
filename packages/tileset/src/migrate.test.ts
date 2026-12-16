@@ -43,10 +43,12 @@ const current = (): TilesetFile => ({
 
 /**
  * The same document as an older version wrote it: before v6 (B-033) each
- * Operation's `selection` was one Selection object, not a list of layers.
+ * Operation's `selection` was one Selection object, not a list of layers. v6
+ * differs from the current version by the number alone.
  */
 const older = (schemaVersion: number): Record<string, unknown> => {
   const file = current();
+  if (schemaVersion >= 6) return { ...file, schemaVersion };
   return {
     ...file,
     schemaVersion,
@@ -69,6 +71,7 @@ describe("migrate — the v1 → current path", () => {
       [3, 4],
       [4, 5],
       [5, 6],
+      [6, 7],
     ]);
   });
 
@@ -127,6 +130,7 @@ describe("migrate — the v2 → v3 path", () => {
       [3, 4],
       [4, 5],
       [5, 6],
+      [6, 7],
     ]);
     expect(outcome.file).toEqual(current());
     expect("responsive" in (outcome.file as object)).toBe(false);
@@ -147,6 +151,7 @@ describe("migrate — the v3 → v4 path", () => {
       [3, 4],
       [4, 5],
       [5, 6],
+      [6, 7],
     ]);
     expect(outcome.file).toEqual(current());
     expect(validate(outcome.file)).toEqual([]);
@@ -180,6 +185,7 @@ describe("migrate — the v4 → v5 path", () => {
     expect(outcome.steps.map((s) => [s.from, s.to])).toEqual([
       [4, 5],
       [5, 6],
+      [6, 7],
     ]);
     expect(outcome.file).toEqual(current());
     expect(validate(outcome.file)).toEqual([]);
@@ -279,7 +285,10 @@ describe("migrate — the v5 → v6 path", () => {
   it("wraps each selection in a list and changes nothing else", () => {
     const outcome = migrate(older(5));
     if (outcome.kind !== "migrated") throw new Error("expected a migration");
-    expect(outcome.steps.map((s) => [s.from, s.to])).toEqual([[5, 6]]);
+    expect(outcome.steps.map((s) => [s.from, s.to])).toEqual([
+      [5, 6],
+      [6, 7],
+    ]);
     expect(outcome.file).toEqual(current());
     expect(validate(outcome.file)).toEqual([]);
   });
@@ -316,7 +325,8 @@ describe("migrate — the v5 → v6 path", () => {
     expect((after.config as { operations: unknown[] }).operations).toEqual(ops);
     for (const config of [undefined, null, 3, []]) {
       const before = { ...file, schemaVersion: 5, config };
-      expect(migrated(before)).toEqual({ ...before, schemaVersion: 6 });
+      // Through 6 -> 7 as well, which touches nothing but the version.
+      expect(migrated(before)).toEqual({ ...before, schemaVersion: 7 });
     }
   });
 
@@ -324,6 +334,38 @@ describe("migrate — the v5 → v6 path", () => {
     const before = older(5);
     const snapshot = structuredClone(before);
     migrated(before);
+    expect(before).toEqual(snapshot);
+  });
+});
+
+describe("migrate — the v6 → v7 path", () => {
+  /**
+   * B-041/B-042 added the optional `decoration` block. A v6 file has none, and
+   * the row only bumps the version: 2 -> 3's case, for the same reason.
+   */
+  it("changes nothing but the version number", () => {
+    const before = older(6);
+    const outcome = migrate(before);
+    if (outcome.kind !== "migrated") throw new Error("expected a migration");
+    expect(outcome.steps.map((s) => [s.from, s.to])).toEqual([[6, 7]]);
+    expect(outcome.file).toEqual(current());
+    expect(validate(outcome.file)).toEqual([]);
+  });
+
+  it("keeps a decoration block it meets, and anything else, untouched", () => {
+    // A v6 file could not legally hold one; migrate() runs before validate()
+    // and assumes nothing, so it passes through for validate() to judge.
+    const decoration = { maxColumns: 12, anchor: "top-right" };
+    const outcome = migrate({ ...older(6), decoration });
+    if (outcome.kind !== "migrated") throw new Error("expected a migration");
+    expect(outcome.file).toEqual({ ...current(), decoration });
+    expect(validate(outcome.file)).toEqual([]);
+  });
+
+  it("does not mutate its input", () => {
+    const before = older(6);
+    const snapshot = structuredClone(before);
+    migrate(before);
     expect(before).toEqual(snapshot);
   });
 });

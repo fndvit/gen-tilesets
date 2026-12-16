@@ -187,6 +187,15 @@ describe("reshape — the derivations", () => {
   });
 });
 
+describe("reshape — the decoration defaults", () => {
+  it("keeps the file's decoration block, which says nothing about the shape it replaces", () => {
+    const block = { cellSize: 32, maxColumns: 12, anchor: "top-right" as const };
+    const f: TilesetFile = { ...hero(), decoration: block };
+    expect(reshape(f, { rows: 3, columns: 5, bleed: 0, yOffset: 0 }).decoration).toBe(block);
+    expect(reshape(f, {}).decoration).toBe(block);
+  });
+});
+
 describe("reshape — what is shared", () => {
   it("returns the file itself for an empty override", () => {
     const f = hero();

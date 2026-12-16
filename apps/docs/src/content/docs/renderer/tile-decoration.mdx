@@ -1,6 +1,6 @@
 ---
 title: TileDecoration.svelte
-description: One shared tileset style placed as a small block of whole tiles at a declared size. reshape with one preset, plus a correctly sized box.
+description: One shared tileset style placed as a block of whole tiles, per axis a number of tiles or the container's size, shown as a window onto a picture generated once.
 sidebar:
   order: 3
 ---
@@ -9,122 +9,150 @@ import DecorationStory from "../../../stories/DecorationStory.svelte";
 
 
 **Written from:** `packages/tileset/src/render/TileDecoration.svelte`,
-`packages/tileset/src/render/decoration.ts` (with `decoration.test.ts`), and the call sites in
-`apps/demo/src/Decorations.svelte` and `apps/demo/src/Responsive.svelte`. The component itself has
-no test file (`.svelte` components cannot be unit-tested in this repo); `decoration.ts` does.
+`packages/tileset/src/render/decoration.ts` (with `decoration.test.ts`),
+`packages/tileset/src/render/window.ts` and `packages/tileset/src/render/room.ts` (with their
+tests), and the call sites in `apps/demo/src/Decorations.svelte`,
+`Placements.svelte`, `Responsive.svelte` and `Readme.svelte`. The component itself has no test file
+(`.svelte` components cannot be unit-tested in this repo); the logic it wraps does.
 
 ## Overview
 
-A decoration is a small block of tiles in a page's margin: a 2 x 2 in a corner, a 3 x 4 beside a
+A decoration is a small block of tiles in a page's margin: a 2 x 2 in a corner, a band beside a
 heading. A page usually has many of them, all drawn in the same style. `<TileDecoration>` lets a
-host take one tileset file (the *style*) and place it at any number of rows and columns, with each
-tile a declared number of CSS pixels.
+host take one tileset file (the *style*) and place it any number of times.
 
-It is a thin wrapper. It turns the style into a file of the requested shape with no bleed and no
-vertical offset, so the block has clean edges. It then hands that file to an ordinary `<Tileset>`
-inside a box exactly `columns × cellSize` pixels wide. It is not a second renderer: `<Tileset>` still
-does all of the generating and drawing. In the pipeline it sits *before* the component:
-file → **reshape** → `<Tileset>` (load → generate → draw).
+**CSS owns the area; the package owns whole tiles.** Per axis, `rows` and `columns` are either a
+number of tiles (the decoration's own size, `n × cellSize`) or `"fill"` (the size the host's layout
+gives). The style is generated **once**, at `maxRows × maxColumns`, and shown as a window of whole
+tiles pinned to an `anchor` corner. Resizing reveals or hides whole tiles on the sides away from the
+anchor; tiles already on screen never change, and nothing is scaled to fit.
 
-**Since 0.9.0 the logic is `TileDecorationRenderer` in `decoration.ts`**, a plain class that
-reshapes the style (keeping the result until the style or the shape changes), builds the
-decoration box, and draws into it with a `TilesetRenderer`, so a page without Svelte has
-decorations too: it is exported from `@vit-foundation/gen-tilesets/render`. `<TileDecoration>` is a Svelte wrapper over it, with the same server placeholder
-as `<Tileset>`. Where this page says `<Tileset>` below, read `TilesetRenderer`.
+It is not a second renderer. It reshapes the style to its max size with no bleed and no vertical
+offset, sizes a box and a frame, and hands the file to an ordinary `TilesetRenderer`, which still
+does all of the generating and drawing.
+
+**The logic is `TileDecorationRenderer` in `decoration.ts`**, a plain class exported from
+`@vit-foundation/gen-tilesets/render`, so a page without Svelte has decorations too.
+`<TileDecoration>` is a Svelte wrapper over it, with a server placeholder that writes the same box.
 
 ## Try it
 
-One style (the docs fixture) placed as a small block. The box is `columns × cellSize` CSS px wide, so each tile is exactly `cellSize` px until the column is narrower than the box. Change the seed to make two placements of the same size differ.
+One style (the docs fixture) in a container you resize. Columns start as `"fill"`: drag the width
+and whole tiles appear or disappear on the side away from the anchor, up to the max, while the ones
+on screen stay where they are. Switch `edges` to `"cut"` to fill the box to its edge. A count axis
+has its own size, `n × cellSize`; in a container narrower than that, tiles are hidden, never shrunk.
+Change the seed to make two placements of the same size differ.
 
 <DecorationStory client:only="svelte" />
 
 ## In detail
 
-### Purpose
-
-"It is `reshape` with one preset, plus a box." The preset is `bleed: 0, yOffset: 0`: a decoration
-has an edge the page can see, so there is no design for a bleed to belong to, and a `yOffset` would
-shave its visible top. Zero bleed is also what makes `cellSize` mean CSS px.
-
-What it adds over calling `<Tileset>` directly is **the box**. A decoration's width is not a free
-choice; it is `columns · cellSize`, the same product the preset writes into `referenceWidth`. A host
-sizing the box by hand "has two places to get one number right", and getting it wrong reintroduces
-a bleed silently.
-
 ### Public surface
 
-Imported as `@vit-foundation/gen-tilesets/TileDecoration.svelte` (see `apps/demo/src/Decorations.svelte:31`).
-Without Svelte, `new TileDecorationRenderer(host, { style, rows, columns, cellSize, options })`
-from `@vit-foundation/gen-tilesets/render` takes the same inputs, with `update()` and `destroy()`.
+Imported as `@vit-foundation/gen-tilesets/TileDecoration.svelte`. Without Svelte,
+`new TileDecorationRenderer(host, inputs)` from `@vit-foundation/gen-tilesets/render` takes the same
+inputs (`TileDecorationInputs`), with `update()` and `destroy()`. The `Axis` type
+(`number | "fill"`) is exported from `/render`; `Anchor` from the package root.
 
 | Prop | Type | Default | Meaning |
 | --- | --- | --- | --- |
 | `style` | `TilesetFile` | required | The shared style: parsed, valid, held stable by the host, procedural Selections only. Its own `responsive` rules are dropped. |
-| `rows` | `number` | required | Rows in this placement. |
-| `columns` | `number` | required | Columns in this placement. |
-| `cellSize` | `number` | required | CSS px per tile, and therefore the box width divided by `columns`. |
-| `options` | [`TilesetOptions`](/api/render/interfaces/tilesetoptions/) `\| undefined` | `undefined` | Passed straight through to `<Tileset>`. |
+| `rows` | `number \| "fill"` | required | Rows: a number of tiles, or the container's height. |
+| `columns` | `number \| "fill"` | required | Columns: a number of tiles, or the container's width. |
+| `maxRows` | `number` | the style's `decoration.maxRows` on a fill axis; else the count | The generated picture's height, and the most rows it can show. **Required on a fill axis**, here or in the style. 1 to 64. |
+| `maxColumns` | `number` | as `maxRows` | The same, for columns. |
+| `anchor` | `"top-left" \| "top-right" \| "bottom-left" \| "bottom-right"` | the style's `decoration.anchor`, else `"top-left"` | The corner the tiles are pinned to and grow away from. |
+| `edges` | `"whole" \| "cut"` | the style's `decoration.edges`, else `"whole"` | Room that is not a whole number of tiles: left empty on the far sides, or filled with one more tile that the box's edge cuts. |
+| `cellSize` | `number` | `--tile-size`, else the style's `decoration.cellSize`, else its `layout.cellSize` | CSS px per tile. |
+| `options` | [`TilesetOptions`](/api/render/interfaces/tilesetoptions/) `\| undefined` | `undefined` | Passed through to the renderer, except `sizing: "fixed"` and non-empty `responsive`, which are refused in development and ignored in production. |
+
+**Order of resolution** (`effectivePlacement`, the one function that decides it): the prop, then
+`--tile-size` (tile size only), then the style's `decoration` block, then the built-in default. A
+file `maxRows`/`maxColumns` fills in a fill axis only. Removing a prop returns it to this default:
+the component passes every prop on every update, and `update()` reads a present `undefined` as
+"back to the default".
 
 No events, no snippets, and **no `box` binding**, unlike `<Tileset>`.
 
 ### Inputs → outputs
 
-1. `shape = { rows, columns, cellSize, bleed: 0, yOffset: 0 }`, as a `$derived`.
-2. `file = reshape(style, shape)`. In a development build it first runs
-   `reshapeErrors(style, shape)` and throws, listing every error, if the style cannot be placed at
-   that size.
-3. Renders `<div class="decoration" style="width: {columns * cellSize}px" data-tileset-decoration=""
-   data-tileset-wrapper="">` containing `<Tileset {file} {options} />`. The wrapper has
-   `max-width: 100%`, from `tileset.css` ([styles.ts](/renderer/styles/)).
+```
+div.decoration         the box: per-axis size, inline (decorationBox)
+  div.decoration-probe   width: var(--tile-size, …), only without a cellSize
+  div.decoration-window  the frame: absolute, rect × cell px, in the anchor's corner
+    div.tileset          the TilesetRenderer's render box, filling the frame
+```
 
-There is no height. `<Tileset>` declares `aspect-ratio: naturalRatio`, which at zero bleed and no
-`yOffset` is exactly `columns / rows`, and then takes its height from its own child.
+1. The style is reshaped to `maxRows × maxColumns` with `bleed: 0, yOffset: 0`, and kept until the
+   style or a max changes. A development build first throws, listing every problem, if the style or
+   placement is invalid (`decorationErrors`).
+2. The box's inline style, per axis: `100%` on a fill axis; `n × cellSize` px on a numbered one,
+   with `max-width: 100%` on the width. Without a `cellSize`, the length is
+   `calc(n * var(--tile-size, <fallback>px))`, so the server placeholder and the live box are the
+   same string.
+3. A `ResizeObserver` reports the box's room and the probe's resolved `--tile-size` (`room.ts`).
+   Each axis then shows `min(floor(room / cell), cap)` whole tiles (`visibleCount`), or under
+   `edges: "cut"` `min(ceil(room / cell), cap)`. The cap is `max` on a fill axis and the count on a
+   numbered one. Both are a window of the max picture pinned to the anchor (`windowRect`). Each
+   rounding allows 0.05 px for subpixel layout, so a box a hair over or under a whole number of
+   tiles neither loses a tile nor gains a sliver.
+4. The frame is sized to the window in px and placed in the anchor's corner; the renderer draws that
+   window. Leftover space smaller than a tile lands on the far sides: empty under `"whole"`; under
+   `"cut"` the frame overhangs the box there and the box's `overflow: hidden` cuts the last tile.
+
+The probe and the frame are both absolute, so neither gives the box a size: the count never feeds
+back into the room it is counted from.
 
 ### Invariants
 
-- **Not a second renderer** (cited as **S1**). `<Tileset>` is still the only thing that draws and
-  the only caller of `generate()`. "The import graph will not say that, which is why this paragraph
-  is here."
+- **Not a second renderer** (cited as **S1**). `TilesetRenderer` is still the only thing that draws
+  and the only caller of `generate()`.
+- **Tiles never change on resize.** The picture is a function of the max size, not of the room.
+- **Never scaled, never outside its box.** The box is `overflow: hidden`; an axis with too little
+  room shows fewer whole tiles, or with `edges: "cut"` one tile cut at the box's edge.
 - **Development-loud, production-trusting**, the same arrangement as `<Tileset>`'s file assertion.
-  A `rect` or `cellList` Selection in a style is the one thing that cannot work at another size, and
-  it fails *quietly*: the Operation lands on cells it was never authored for, or none. `DEV` folds to
-  `false` in production and takes the check with it.
+  An invalid style or placement throws in development. An axis that measures 0 while it wants a
+  tile, and a `--tile-size` that is a percentage, not a length, or 0, are reported once each (as an
+  error raised outside the observer callback). In production, 0 room or a `--tile-size` of 0 or
+  not a length draws nothing on that axis; a percentage draws, at a tile size that does not match
+  the box (the probe resolves it against the decoration box, the box's `calc` against its parent).
 - **`options.seed` is what makes two same-size decorations differ.** Omitted, every spot of a size
   draws the identical picture.
-- **The wrapper is marked as the package's** (`WRAPPER_ATTRIBUTE`), so an `options.avoid` selector
-  resolves in the section the decoration sits in, not inside this wrapper.
+- **The box and the frame are marked as the package's** (`WRAPPER_ATTRIBUTE`), so an
+  `options.avoid` selector resolves in the section the decoration sits in, not inside it.
 
 ### Callers / callees
 
 | Caller | Uses |
 | --- | --- |
-| `apps/demo/src/Decorations.svelte:31, 210` | Several decorations from one style, with distinct seeds. |
-| `apps/demo/src/Responsive.svelte:26, 147, 153` | Two 6 x 3 decorations: one that shrinks with its slot, and one passing `responsive: keepTiles(6)` to stay fixed-size and crop below its width. |
+| `apps/demo/src/Decorations.svelte` | Nine decorations from one style, both axes a number, distinct seeds: the old call. |
+| `apps/demo/src/Placements.svelte` | A fill band using the style's `decoration` defaults, an absolute box with insets, a plain block div, a phone width with `--tile-size`, and the zero-room error. |
+| `apps/demo/src/Responsive.svelte` | A 6 x 3 decoration in a resizable slot: it keeps its tile size and hides whole columns. |
+| `apps/demo/src/Readme.svelte` | The README's decorations shot. |
 
-No caller in `apps/editor/src` or inside the package. Callees: `reshape`, `reshapeErrors`
-(`../shape.ts`), `DEV` (`../dev.ts`), `WRAPPER_ATTRIBUTE` (`measure.ts`), `<Tileset>`.
+The editor's Decorations preview draws through it too. Callees: `reshape`, `reshapeErrors`,
+`validate` (engine), `placementErrors`, `visibleCount`, `windowRect` (`window.ts`), `watchRoom`
+(`room.ts`), `TilesetRenderer`.
 
 ### Tests
 
-No test file. `.svelte` components cannot be unit-tested here. The preset is exercised in
-`packages/tileset/src/shape.test.ts:112` (`` `<TileDecoration>`'s preset ``), which belongs to the
-engine section.
+`decoration.test.ts` (the box, the precedence, the errors, `update()`), `window.test.ts` (counts
+and window rects) and `room.test.ts` (the observer). The preset itself is also exercised in
+`packages/tileset/src/shape.test.ts`.
 
 ### Gotchas & rejected alternatives
 
-- **`max-width: 100%` is a default with a reason.** A 6-column decoration at 96 px is 576 px wide
-  and overflows a phone. A page that scrolls sideways is worse than tiles that come out smaller
-  than declared, and the tileset degrades gracefully: a narrower box is simply a smaller `s`. A host
-  that would rather keep the tile size can pass a rule that switches to fixed sizing below the
-  decoration's width.
-- **A `width`, not a container query,** because a decoration declares its tile size.
+- **A fill axis needs a size from the host.** An absolute box with no insets, a float, an
+  `inline-block` or a flex item sizes itself from its content, and a fill axis has none to give.
+  Development reports it; a size container (`container-type`) reaches it on a numbered axis too.
+- **A cut tile at the box's edge, not off the page.** The first design ruled out any cut tile, so
+  a fill box always had a gap of up to one tile. `edges: "cut"` allows it at the box's edge only:
+  the box is still the limit, so nothing draws outside it. The default stays `"whole"`.
+- **Hiding tiles, not shrinking them.** Until decoration sizing, `max-width: 100%` scaled the tiles
+  down silently. A host that wants smaller tiles on a phone now says so with `--tile-size`.
+- **`--tile-size`, not a package breakpoints array** or `options.responsive`: the host's own
+  `@media`/`@container` rules decide it, outside the decoration, so it cannot loop.
 - **No `box` prop.** That exists so an editor can convert pointer events into render space; a
   decoration is ornament nothing points at. A host that needs the element can wrap this one.
 - **History:** until 0.7.0 this preset (`decorationFile`) was the only way to reuse a style at
   another size; now it is one caller of the general `reshape`.
-
-### Review notes
-
-- The comment on `box` calls a decoration "`aria-hidden` ornament". This component sets no
-  `aria-hidden` itself; the attribute comes from `<Tileset>`'s render box. Accurate in effect, but
-  the claim depends on the inner component.

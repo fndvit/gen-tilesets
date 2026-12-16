@@ -109,7 +109,7 @@ Callees: `ENGINE_VERSION` from [document.ts](/editor/document/), `JSON.stringify
 
 - **`export.test.ts`.** The header notes that zipping and download are `download.ts`'s and are
   untested. These tests cover what goes in.
-  - *The file.* It carries `schemaVersion: SCHEMA_VERSION` (6) and a string `engineVersion`, writes `assetSalt`,
+  - *The file.* It carries `schemaVersion: SCHEMA_VERSION` (7) and a string `engineVersion`, writes `assetSalt`,
     `reseedAssetsOnLoad` and `yOffset` explicitly, omits `steps` and contains no `null`, and ends
     in `}\n`. An imported file stamped `0.6.0` is written with the current `ENGINE_VERSION`, the
     in-memory file keeps `0.6.0`, and the keys keep their order.
