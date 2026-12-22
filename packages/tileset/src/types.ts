@@ -316,12 +316,60 @@ export interface ResponsiveRule extends Partial<Shape> {
   maxWidth?: number;
 }
 
+/** The corner a decoration is pinned to; it grows away from both of its sides (decoration sizing §4). */
+export type Anchor = "top-left" | "top-right" | "bottom-left" | "bottom-right";
+
+/**
+ * What a decoration does with room on an axis that is not a whole number of
+ * tiles (decoration sizing §3, revised 2026-12-14).
+ *
+ * - `"whole"` (the default): only whole tiles show; the leftover, less than one
+ *   tile, stays empty on the side away from the anchor.
+ * - `"cut"`: one more tile is drawn on that side and the box's edge cuts it, so
+ *   the box is filled to its edge, up to `max*` tiles.
+ *
+ * Either way nothing is drawn outside the decoration's box and nothing is
+ * scaled: the cut is the box's `overflow: hidden`, not a smaller tile.
+ */
+export type Edges = "whole" | "cut";
+
+/**
+ * A decoration style's own defaults — the optional `decoration` block of a
+ * `TilesetFile` (decoration sizing §6). A file is one style used by many
+ * decorations; the designer knows the size it was drawn for, so the file can say
+ * it once instead of every call site repeating it.
+ *
+ * **Defaults only.** Each field loses to the host's own input
+ * (`TileDecorationInputs`), and `cellSize` loses to the host's `--tile-size`
+ * too. `columns`/`rows` (a count or `"fill"`) are not here: whether an axis
+ * fills depends on where the host puts the decoration, which the designer cannot
+ * know. `render/decoration.ts`'s `effectivePlacement` is the one place the order
+ * is resolved.
+ *
+ * Read by decorations only: `generate()` and `TilesetRenderer` ignore it, so a
+ * file with the block draws as a page tileset exactly as one without.
+ */
+export interface DecorationDefaults {
+  /** CSS px per tile when the host gives neither `cellSize` nor `--tile-size`. Beats `layout.cellSize`. */
+  cellSize?: number | undefined;
+  /** The picture's width, in tiles, on a **fill** axis the host gives no `maxColumns`. `1..MAX_AXIS`. */
+  maxColumns?: number | undefined;
+  /** The picture's height, in tiles, on a **fill** axis the host gives no `maxRows`. `1..MAX_AXIS`. */
+  maxRows?: number | undefined;
+  /** The corner, when the host gives none. */
+  anchor?: Anchor | undefined;
+  /** Whole tiles only, or fill the box and cut the far tile, when the host gives none ({@link Edges}). */
+  edges?: Edges | undefined;
+}
+
 /** The only name in the package for the thing on disk (`06` §3). */
 export interface TilesetFile {
   /**
    * Required. Absent or unknown is a load failure (`06` **C2**).
    *
-   * **6 since B-033**, which made `Operation.selection` a list of layers;
+   * **7 since B-041/B-042** (decoration sizing), which added the optional
+   * `decoration` block; `migrate()`'s 6 -> 7 row has nothing to rewrite.
+   * 6 was B-033's, which made `Operation.selection` a list of layers;
    * `migrate()`'s 5 -> 6 row wraps every older selection in a one-item list.
    * 5 was B-009's, which renamed the
    * `everyNth` Selection `rowColumn` and gave `everyNth` a row-major count;
@@ -331,7 +379,7 @@ export interface TilesetFile {
    * three steps have nothing to rewrite. An older engine rejects a newer file by
    * its version, which is what **C2** says an unknown version is.
    */
-  schemaVersion: 6;
+  schemaVersion: 7;
   /** Required, advisory, never validated against anything (`06` **C3**). */
   engineVersion: string;
   config: TilesetConfig;
@@ -345,4 +393,10 @@ export interface TilesetFile {
    * `options.responsive` replaces these wholesale, and `reshape()` drops them.
    */
   responsive?: ResponsiveRule[];
+  /**
+   * Defaults for this file used as a decoration style ({@link DecorationDefaults}).
+   * Absent means the built-in defaults. Unlike `responsive`, `reshape()` keeps it:
+   * it says nothing about the shape a reshape replaces.
+   */
+  decoration?: DecorationDefaults | undefined;
 }

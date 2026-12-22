@@ -124,6 +124,7 @@ import {
 import { injectStyles, InstanceStyle } from "./styles.js";
 import type { CanvasPresentation, UniformGeometry, UniformItem } from "./uniform.js";
 import { assetTooSmall, cellTooSmall, WarnOnce } from "./warn.js";
+import type { DrawnWindow } from "./window.js";
 
 /** What a host hands the renderer. */
 export interface TilesetRendererInputs {
@@ -143,6 +144,24 @@ export interface TilesetRendererInit extends TilesetRendererInputs {
    */
   id?: string;
 }
+
+/**
+ * **The decoration's window, kept off the public surface.** One symbol, used two
+ * ways: as an init key (`init[WINDOW]`) so the constructor's first render already
+ * draws the window, and as a method (`renderer[WINDOW](rect)`) for every later
+ * one. Exported from this module and not from `index.ts`, and the package's
+ * `exports` map allows no deep import, so only `decoration.ts` can reach it.
+ *
+ * Rejected: a `window` field on `TilesetRendererInputs`, which would publish it
+ * in the `.d.ts` as an option every host sees. Rejected too: setting the window
+ * after construction only — the constructor's render would then generate the
+ * whole picture through `GridCache`, and the window would generate it a second
+ * time through `WindowCache`.
+ */
+export const WINDOW: unique symbol = Symbol("gen-tilesets.window");
+
+/** `TilesetRendererInit` plus the internal initial window. */
+export type InternalInit = TilesetRendererInit & { [WINDOW]?: DrawnWindow | null };
 
 /**
  * The random part keeps two copies of this package on one page — two bundles,
@@ -372,6 +391,7 @@ export class TilesetRenderer {
       height: 0,
       rects: null,
       dpr: currentDpr(),
+      window: (init as InternalInit)[WINDOW] ?? null,
     });
     // Before any element exists, so an invalid file or options object throws
     // here without leaving half a tree in the host.
@@ -484,6 +504,18 @@ export class TilesetRenderer {
       options: copyOptions(this.#options),
     });
     this.#check();
+    this.#schedule();
+  }
+
+  /**
+   * Internal: moves a decoration's window, or changes its tile size
+   * (`WINDOW`). Either reslices or reshapes what is drawn from the picture
+   * `WindowCache` holds and never regenerates it. Rendered in a microtask like
+   * every other trigger.
+   */
+  [WINDOW](window: DrawnWindow | null): void {
+    if (this.#destroyed) return;
+    this.#model.set({ window });
     this.#schedule();
   }
 

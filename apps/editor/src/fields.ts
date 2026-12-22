@@ -131,6 +131,18 @@ export function parseBleed(text: string): ParseResult {
   return toFiniteNumber(text);
 }
 
+/**
+ * A decoration default's `maxColumns` / `maxRows`: an integer in
+ * `1..MAX_AXIS` (decoration sizing §7, the cap `validate()` holds the
+ * `decoration` block to). Takes the cap as an argument so this module stays
+ * free of package imports, as the rest of it is.
+ */
+export function parseDecorationMax(text: string, cap: number): ParseResult {
+  const n = toFiniteNumber(text);
+  if (n === null || !Number.isInteger(n) || n < 1 || n > cap) return null;
+  return n;
+}
+
 /** The fields a responsive rule can carry, in the order the editor shows them. */
 export const RULE_FIELDS = ["minWidth", "maxWidth", "rows", "columns", "cellSize", "bleed", "yOffset"] as const;
 export type RuleField = (typeof RULE_FIELDS)[number];

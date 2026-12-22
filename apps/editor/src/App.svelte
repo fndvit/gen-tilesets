@@ -22,6 +22,17 @@
   there is no half-painted state (Pol, N1). **E3** is untouched: nothing here
   writes to `session.file`, and the editing controls keep reading it.
 
+  **Amended for Decorations mode.** The preview bar's Page | Decorations switch
+  (`lib/preview/decorations.ts`) draws the same `shown` file through the
+  package's `<TileDecoration>` instead, at fixed shapes, for a file authored as
+  a decoration style. That is still no second implementation: `TileDecoration`
+  is a preset over the same `TilesetRenderer`, the very component a host page
+  mounts, so what S2 guarantees holds for a decoration as for a page. Rejected:
+  reshaping the file here and drawing it with `<Tileset>`, which is a second
+  path that could drift from the preset. The overlays and brushes are Page-only:
+  they need the render box and the page's shape, which a decoration has neither
+  of, and the Selections they edit cannot be placed in a decoration anyway.
+
   **`09` §3.1 — this document specifies affordances, not appearance.** Panel
   layout, colour, and shortcuts are specified nowhere in the package, on purpose.
   What is load-bearing below is which control writes which field, and that is
@@ -45,9 +56,11 @@
   import { atRisk, cameWithFile, needsConfirmation, orphans } from "./orphans.js";
   import PaintLayer from "./lib/PaintLayer.svelte";
   import RectLayer from "./lib/RectLayer.svelte";
+  import DecorationPreview from "./lib/preview/DecorationPreview.svelte";
   import PreviewFrame from "./lib/preview/PreviewFrame.svelte";
   import NoticeStack from "./lib/preview/NoticeStack.svelte";
   import PreviewGrid from "./lib/preview/PreviewGrid.svelte";
+  import PlacementStrip from "./lib/preview/PlacementStrip.svelte";
   import PreviewTopBar from "./lib/preview/PreviewTopBar.svelte";
   import { preview } from "./lib/preview/view.svelte.js";
   import { pruned, withoutHidden } from "./lib/preview/visibility.js";
@@ -368,6 +381,21 @@
     // than a pushed notice, so New and Import, which clear pushed notices, do
     // not hide a problem that is still there.
     ...(keeping.notice === null ? [] : [keeping.notice]),
+    // The Placement container measures 0 on an axis that wants a tile
+    // (decoration sizing §5). The package raises this to the console in a
+    // development build only; here the author is the host, so it is said in
+    // place. A condition, so widening the container takes it away.
+    ...(preview.placementErrors.length === 0
+      ? []
+      : [
+          {
+            key: "placement-no-room",
+            signature: preview.placementErrors.join("\n"),
+            kind: "failure" as const,
+            title: "The decoration has no room",
+            body: preview.placementErrors.join(" "),
+          },
+        ]),
   ]);
 
   /**
@@ -527,7 +555,18 @@
     <PreviewTopBar {rules} />
     <!-- The backdrop is the whole picture area's, between the bars (Pol, Stage 2). -->
     <!-- `.drafting` is the draft cue's frame (`DESIGN_SYSTEM.md` *Draft cue*); the tag is in NoticeStack. -->
-    <div class="canvas" class:drafting={drawn !== null} style="background: {preview.background};">
+    <div class="canvas">
+    <!--
+      Placement's settings, a second bar under the top bar (decoration sizing
+      §8). Here rather than in the top bar: that one shares the first row with
+      the sidebar's (subgrid), and a strip there would make the sidebar's bar
+      grow with it. Outside the picture area, so it neither scrolls nor takes
+      the backdrop colour.
+    -->
+    {#if preview.mode === "decorations" && preview.decorationView === "placement"}
+      <PlacementStrip />
+    {/if}
+    <div class="picture" class:drafting={drawn !== null} style="background: {preview.background};">
     <ScrollArea fill>
       <div class="preview-body">
         <!--
@@ -541,6 +580,13 @@
         -->
         <!-- Centred in the visible height, so a change of rows recentres it; taller, it scrolls. -->
         <div class="stage">
+        {#if preview.mode === "decorations"}
+          <DecorationPreview
+            style={shown}
+            options={{ loadSalt, provider: editorProvider, onAssetError }}
+            operations={config.operations}
+          />
+        {:else}
         <PreviewFrame
           ratio={(Wpx) => {
             const f = shapedAt(Wpx);
@@ -612,6 +658,7 @@
             {/if}
           {/snippet}
         </PreviewFrame>
+        {/if}
         </div>
       </div>
     </ScrollArea>
@@ -624,6 +671,7 @@
       onDismiss={(n) => notices.dismiss(n)}
       draft={drawn !== null}
     />
+    </div>
     </div>
   </section>
 
@@ -761,8 +809,16 @@
     sidebar, so a scrollbar never takes width from the frame and the sidebar
     never moves.
   */
-  /* The notice stack is placed against it, so it stays put while the picture scrolls. */
+  /* The strip, when Placement shows it, then the picture area. */
   .canvas {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    min-height: 0;
+  }
+
+  /* The notice stack is placed against it, so it stays put while the picture scrolls. */
+  .picture {
+    grid-row: 2;
     position: relative;
     min-height: 0;
   }
@@ -772,7 +828,7 @@
     1px in N1 read as missing where it met the window's edge),
     over the scrolling picture and under the notices, letting the pointer through.
   */
-  .canvas.drafting::after {
+  .picture.drafting::after {
     content: "";
     position: absolute;
     inset: 0;

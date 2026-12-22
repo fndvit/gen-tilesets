@@ -14,14 +14,38 @@
   with the rule taking over. Pressing one shows the preview at exactly that
   bound; bounds are inclusive, so the rule it names applies there.
 
+  **Decorations mode** (`decorations.ts`). The Page | Decorations switch leads
+  the bar, because it decides what every other control means. In Decorations
+  the width readout, breakpoints and size presets go: a decoration's width is
+  its container's or `columns * cellSize`, not a width the preview chooses. In
+  their place: Gallery | Placement, an (i) for "How decorations work", and
+  Reroll. Grid and the background stay, since both still mean something to a
+  decoration.
+
+  **Placement keeps this bar to one row** (Pol, Block 5b): its readout is on
+  the stage, labelling the container it measures, and its Cell px is in the
+  strip under this bar (`PlacementStrip`), with the other preview-only
+  settings. With both here the bar wrapped and left a gap at the right. The
+  Gallery keeps its short readout and its Cell px (with Fit, which fills the
+  area) here.
+
+  **The explanation is a button, not a hover** (Pol, Block 5b): the old hint
+  on the readout was found by nobody. The (i) opens `Explainer` with
+  `DECORATIONS_EXPLAINER`, as the sidebar's sections do.
+
   Everything here is preview state (`view.svelte.ts`) and writes no field
   (**E11**). What used to be the preview's notes, that a resize changes nothing
   in the file, is the readout's hint, with the zoom and the rules that hold.
 -->
 <script lang="ts">
   import type { ResponsiveRule } from "@vit-foundation/gen-tilesets";
+  import Button from "../ui/Button.svelte";
+  import Explainer from "../ui/Explainer.svelte";
   import Hint from "../ui/Hint.svelte";
+  import IconButton from "../ui/IconButton.svelte";
   import Toggle from "../ui/Toggle.svelte";
+  import { CELL_SIZES, FIT, GALLERY, type CellSetting } from "./decorations.js";
+  import { DECORATIONS_EXPLAINER } from "./decorations-explainer.js";
   import { preview } from "./view.svelte.js";
   import { activeBound, boundsOf, holdingLabel, PRESETS } from "./width.js";
   import WidthChoices from "./WidthChoices.svelte";
@@ -42,6 +66,22 @@
   const breakpoints = $derived(bounds.map((b) => ({ value: b, label: String(b) })));
   const activeBreakpoint = $derived(activeBound(bounds, preview.width) ?? undefined);
 
+  const modes = [
+    { value: "page" as const, label: "Page" },
+    { value: "decorations" as const, label: "Decorations" },
+  ];
+  const views = [
+    { value: "gallery" as const, label: "Gallery" },
+    { value: "placement" as const, label: "Placement" },
+  ];
+  const cells: { value: CellSetting; label: string }[] = [
+    { value: FIT, label: "Fit" },
+    ...CELL_SIZES.map((c) => ({ value: c as CellSetting, label: `${c}` })),
+  ];
+  /** The trigger while "How decorations work" is open, else `undefined` (`OperationsSection`'s pattern). */
+  let explaining = $state<HTMLButtonElement | undefined>(undefined);
+  let explainTrigger = $state<HTMLButtonElement | undefined>(undefined);
+
   const hint = $derived(
     [
       preview.zoom < 1 ? `Shown at ${Math.round(preview.zoom * 100)}% to fit the column.` : "",
@@ -55,6 +95,34 @@
 
 <div class="top-bar">
   <div class="where">
+    <WidthChoices choices={modes} chosen={preview.mode} onChoose={(m) => (preview.mode = m)} label="Preview as" />
+
+    {#if preview.mode === "decorations"}
+      <span class="views">
+        <WidthChoices
+          choices={views}
+          chosen={preview.decorationView}
+          onChoose={(v) => (preview.decorationView = v)}
+          label="Decoration view"
+        />
+        <IconButton
+          icon="info"
+          label="How decorations work"
+          expanded={explaining !== undefined}
+          bind:element={explainTrigger}
+          onclick={() => (explaining = explaining === undefined ? explainTrigger : undefined)}
+        />
+      </span>
+
+      <!-- Gallery only: how many shapes, at the cell actually drawn, so under Fit it says what Fit chose. -->
+      {#if preview.decorationView === "gallery"}
+        <p class="readout">
+          <span class="t-label">Decoration</span>
+          <span class="value t-value">{GALLERY.length} shapes · {preview.drawnDecorationCell} px cells</span>
+        </p>
+      {/if}
+
+    {:else}
     <Hint text={hint}>
       {#snippet children(id)}
         <p class="readout" aria-describedby={id}>
@@ -77,9 +145,25 @@
         />
       </div>
     {/if}
+    {/if}
   </div>
 
   <div class="tools">
+    {#if preview.mode === "decorations"}
+      {#if preview.decorationView === "gallery"}
+        <div class="cell">
+          <span class="t-label" aria-hidden="true">Cell px</span>
+          <WidthChoices
+            choices={cells}
+            chosen={preview.decorationCell}
+            onChoose={(c) => (preview.decorationCell = c)}
+            label="Cell size in px"
+          />
+        </div>
+      {/if}
+      <Button label="Reroll spots" icon="reseed" onclick={() => (preview.reroll += 1)} />
+    {/if}
+
     <!--
       The grid is an On/Off switch (B-003), the editor's segmented `Toggle`.
       `Toggle` fills its row, which in a panel makes every control share one
@@ -104,12 +188,14 @@
 
     <!-- The presets touch the swatch, as in Figma, and wrap with it. -->
     <div class="sizes">
-      <WidthChoices
-        {choices}
-        {chosen}
-        onChoose={(value) => (preview.requested = value)}
-        label="Preview size"
-      />
+      {#if preview.mode === "page"}
+        <WidthChoices
+          {choices}
+          {chosen}
+          onChoose={(value) => (preview.requested = value)}
+          label="Preview size"
+        />
+      {/if}
 
       <label class="swatch" style="--swatch: {preview.background};">
         <input type="color" bind:value={preview.background} aria-label="Preview background colour" />
@@ -117,6 +203,18 @@
     </div>
   </div>
 </div>
+
+{#if explaining !== undefined}
+  <Explainer
+    anchor={explaining}
+    content={DECORATIONS_EXPLAINER}
+    onClose={(refocus) => {
+      const trigger = explaining;
+      explaining = undefined;
+      if (refocus) trigger?.focus();
+    }}
+  />
+{/if}
 
 <style>
   .top-bar {
@@ -167,6 +265,13 @@
     gap: var(--space-4) var(--space-7);
   }
 
+  /* The (i) belongs to the view switch it explains, so it sits against it. */
+  .views {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
   .breakpoints {
     display: flex;
     align-items: center;
@@ -193,6 +298,12 @@
   }
 
   .sizes {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+  }
+
+  .cell {
     display: flex;
     align-items: center;
     gap: var(--space-4);

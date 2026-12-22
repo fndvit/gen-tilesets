@@ -70,6 +70,7 @@ import {
 import { assetKey, DrawableCache, type AssetRef, type Drawable } from "./provider.js";
 import type { RenderRect } from "./space.js";
 import { cssTransform, isIdentityTransform, maxSpill, translationDev } from "./transform.js";
+import { WindowCache, type DrawnWindow } from "./window.js";
 import {
   canvasPresentation,
   domGeometry,
@@ -150,6 +151,16 @@ export interface ModelInputs {
   height: number;
   rects: readonly RenderRect[] | null;
   dpr: number;
+  /**
+   * **Internal: a decoration's window** (`../gen-tileset-spec-archive/decoration-sizing/decoration-sizing.md` §3).
+   * The part of the shaped file's grid to draw, in cells. `null` or absent for
+   * the page tileset, which draws its whole grid. Set only by
+   * `TileDecorationRenderer`, through `TilesetRenderer`'s `WINDOW` symbol — never
+   * a public option. Never empty: a decoration with nothing to show hides its
+   * frame instead, so no stage here meets a 0-row grid. `cell` is the frame's
+   * tile size, which the drawn file is reshaped at (`#drawnFile`).
+   */
+  window?: DrawnWindow | null | undefined;
 }
 
 /** A shown DOM cell: the cell, its flat index, and its column and row. */
@@ -430,8 +441,58 @@ export class TilesetModel {
   // `s` and nothing else, so every cell keeps its TileState and moves to a new
   // rect. `GridCache` says why `(rows, columns)` is a sufficient key.
   readonly gridCache = new GridCache();
-  readonly #config = this.#memo(() => [this.#shaped.get().file.config], (v) => v);
-  readonly #layout = this.#memo(() => [this.#shaped.get().file.layout], (v) => v);
+  /**
+   * A decoration's picture: generated once at the shaped (max) size and sliced
+   * per window. Unused, and never generates, while `window` is `null`.
+   */
+  readonly windowCache = new WindowCache();
+
+  /**
+   * The window by value. The decoration hands in a fresh object per
+   * measurement; keyed on its five numbers, an unchanged window keeps its
+   * identity and nothing below re-derives.
+   */
+  readonly #window = this.#memo(
+    () => {
+      const w = this.#in.window ?? null;
+      return w === null ? [-1, -1, -1, -1, -1] : [w.x, w.y, w.rows, w.columns, w.cell];
+    },
+    (x, y, rows, columns, cell): DrawnWindow | null => (rows < 0 ? null : { x, y, rows, columns, cell }),
+  );
+
+  /**
+   * The file as drawn: the shaped file, or under a window that file reshaped to
+   * the window's `rows × columns` **at the window's `cell`**, zero bleed. The
+   * frame is `columns × cell` px wide (`frameStyle`), and the file's
+   * `referenceWidth` is now `columns × cell` by the same multiplication, so
+   * fluid sizing's `s = Wpx / referenceWidth` is **exactly** 1 (`../shape.ts`'s
+   * `s === 1`).
+   *
+   * Exactly, because the DOM substrate rounds its cell *up* (`domGeometry`'s
+   * `ceil`): any float noise above an integer is a whole device pixel. Rejected,
+   * and what 0.13.0's first cut did: keep the style's design `cellSize` and let
+   * `s` scale it. A tile was then still `Wpx / columns` in exact arithmetic, but
+   * `s × cellSize` came out 28.000000000000004 for a 28 px tile on a 50 px
+   * design, `ceil` made it 29, and the frame cut 6 px off each end column — for
+   * about 3.6% of integer (cellSize, tile) pairs. Rejected too: snapping noise
+   * away inside `ceil`, which hides the cause on every path to fix one.
+   *
+   * The picture does not move: `#grid` slices the *shaped* max config through
+   * `WindowCache`, which never sees `cell`, so a `--tile-size` change reshapes
+   * this file and regenerates nothing.
+   *
+   * Every stage below reads `#config` and `#layout` from here, so geometry,
+   * culling, placement and the mask are the window's with no change to any of
+   * them. Without a window this is the shaped file by identity: the page path
+   * is untouched.
+   */
+  readonly #drawnFile = this.#memo(
+    () => [this.#shaped.get().file, this.#window.get()],
+    (file, w) =>
+      w === null ? file : reshape(file, { rows: w.rows, columns: w.columns, cellSize: w.cell, bleed: 0 }),
+  );
+  readonly #config = this.#memo(() => [this.#drawnFile.get().config], (v) => v);
+  readonly #layout = this.#memo(() => [this.#drawnFile.get().layout], (v) => v);
   readonly #grid = this.#memo(
     () =>
       [
@@ -439,8 +500,16 @@ export class TilesetModel {
         this.#config.get(),
         this.#effectiveSeed.get(),
         this.#loadSalt.get(),
+        this.#window.get(),
+        this.#shaped.get().file.config,
       ],
-    (base, config, seed, loadSalt) => this.gridCache.get(base, config, seed, loadSalt),
+    (base, config, seed, loadSalt, w, max) =>
+      w === null
+        ? this.gridCache.get(base, config, seed, loadSalt)
+        : // A window is a slice of one max-size picture, so moving it never
+          // regenerates (`window.ts`). `max` is the shaped config: the decoration
+          // reshaped the style to its `maxRows × maxColumns`.
+          this.windowCache.get(max, seed, loadSalt, max.rows, max.columns, w),
   );
 
   readonly #ratio = this.#memo(

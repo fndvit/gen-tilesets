@@ -195,6 +195,26 @@ export function scopeOf(box: Element): Element | null {
   return el;
 }
 
+/**
+ * An element's **laid-out** size, read synchronously — the seed a tracker uses
+ * until the first ResizeObserver entry brings the un-rounded `borderBoxSize`.
+ *
+ * The rect is on screen, so under a scaled ancestor (the editor's
+ * `PreviewFrame`) it carries the zoom. `offsetWidth` is the laid-out size, but
+ * rounded to an integer. So the rect is used when it rounds to `offsetWidth`,
+ * which means the element is not scaled: it is then the exact, fractional width.
+ * Seeding from `offsetWidth` alone paired a rounded `layoutWidth` with the
+ * fractional `clientWidth` in `flush`, and the keep-out zoom (their ratio) was
+ * off by up to half a pixel's worth on the first frame for a box nothing scales.
+ * Under a real scale the rounded width stands until the first entry. See
+ * `space.ts` `BoxMetrics`. Shared with the decoration's room read (`room.ts`).
+ */
+export function layoutSize(el: HTMLElement): { width: number; height: number } {
+  const rect = el.getBoundingClientRect();
+  const unscaled = Math.round(rect.width) === el.offsetWidth && Math.round(rect.height) === el.offsetHeight;
+  return unscaled ? { width: rect.width, height: rect.height } : { width: el.offsetWidth, height: el.offsetHeight };
+}
+
 export class Scheduler {
   readonly #env: MeasureEnv;
   readonly #trackers = new Set<Tracker>();
@@ -222,29 +242,16 @@ export class Scheduler {
     targets: NormalizedTargets | null,
     onMeasure: (m: Measurement) => void,
   ): () => void {
-    // Seeded from the **laid-out** size. The rect is on screen, so under a scaled
-    // ancestor (the editor's `PreviewFrame`) it carried the zoom into `Wpx` until
-    // the first ResizeObserver entry replaced it. `offsetWidth` is the laid-out
-    // size, but rounded to an integer.
-    //
-    // So the rect is still used when it rounds to `offsetWidth`, which means the
-    // box is not scaled: it is then the exact, fractional width. Seeding from
-    // `offsetWidth` alone paired a rounded `layoutWidth` with the fractional
-    // `clientWidth` in `flush`, and the keep-out zoom (their ratio) was off by up
-    // to half a pixel's worth on the first frame for a box nothing scales. Under
-    // a real scale the rounded width stands until the first ResizeObserver entry
-    // brings the un-rounded `borderBoxSize`. See `space.ts` `BoxMetrics`.
-    const rect = box.getBoundingClientRect();
-    const unscaled =
-      Math.round(rect.width) === box.offsetWidth && Math.round(rect.height) === box.offsetHeight;
+    // Seeded from the laid-out size; `layoutSize` says why not the rect alone.
+    const { width, height } = layoutSize(box);
     const t: Tracker = {
       box,
       scope: scopeOf(box),
       targets,
       elements: [],
       watched: new Set(),
-      width: unscaled ? rect.width : box.offsetWidth,
-      height: unscaled ? rect.height : box.offsetHeight,
+      width,
+      height,
       onscreen: true,
       dirty: true,
       requery: targets !== null,
