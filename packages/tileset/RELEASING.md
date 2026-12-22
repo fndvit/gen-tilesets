@@ -34,11 +34,13 @@ The workspace consumes source; the tarball carries `dist`. A publishing mistake 
 invisible in `pnpm dev`. Verify by installing the tarball into throwaway apps:
 
 1. `pnpm build && pnpm pack` in this directory.
-2. **SvelteKit 2**: a fresh app, `pnpm add <path-to-tgz> svelte`, the README's Svelte snippet with
-   `prefixedProvider(base)`, a `tileset.json` and `static/tiles/` in the export's layout.
-   `svelte-check` must report 0 errors and 0 warnings, and `vite build` must succeed. Put the same
-   page on `/deep/…` and check that the images load (with the default provider they 404 there,
-   which is what `prefixedProvider` exists to fix).
+2. **SvelteKit 3 and SvelteKit 2**: a fresh app of each, `pnpm add <path-to-tgz> svelte`, the
+   getting-started page's snippet with `prefixedProvider(resolve("/"))` (SvelteKit 3; it removed
+   `base`) or `prefixedProvider(base)` (SvelteKit 2), a `tileset.json` and `static/tiles/` in the
+   export's layout. `svelte-check` must report 0 errors and 0 warnings, and `vite build` must
+   succeed. Put the same page on `/deep/…`, and build once more with `paths.base` set, and check
+   that the images load (with the default provider they 404 there, which is what
+   `prefixedProvider` exists to fix).
 3. **Plain Vite 8 + Svelte 5**, with **no `svelte.config.js`** and no aliases: `vite build` and
    `svelte-check` clean. Under `--base=/deep/`, image URLs must be `/deep/tiles/…`, not
    `/deep//tiles/…`.

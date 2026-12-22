@@ -67,14 +67,15 @@ root, anchor them with `prefixedProvider`, or the browser looks for them under t
 
 | Setup | `tiles/` goes in | Provider |
 | --- | --- | --- |
-| SvelteKit | `static/tiles/` | `prefixedProvider(base)`, with `base` from `$app/paths` |
+| SvelteKit 3 | `static/tiles/` | `prefixedProvider(resolve("/"))`, with `resolve` from `$app/paths` |
+| SvelteKit 2 | `static/tiles/` | `prefixedProvider(base)`, with `base` from `$app/paths` |
 | Vite | `public/tiles/` | `prefixedProvider(import.meta.env.BASE_URL)` |
 | Plain HTML | next to the page's root | `prefixedProvider("/")` |
 
 ```js
 import { prefixedProvider } from "@vit-foundation/gen-tilesets/render";
 
-const options = { provider: prefixedProvider(base) };
+const options = { provider: prefixedProvider(import.meta.env.BASE_URL) };
 ```
 
 A missing image is never replaced. Its cell stays empty, and `options.onAssetError` reports it.
