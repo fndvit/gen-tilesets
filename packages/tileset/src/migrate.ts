@@ -158,6 +158,17 @@ export const MIGRATIONS: readonly Migration[] = [
       return { ...file, schemaVersion: 6, config: { ...config, operations } };
     },
   },
+  {
+    from: 6,
+    to: 7,
+    // B-041/B-042 added the optional top-level `decoration` block of defaults. A
+    // v6 file has none, and none means the built-in defaults, so every legal v6
+    // file is a legal v7 file -- 2 -> 3's case. The bump exists so that an older
+    // engine meeting a file *with* the block refuses it by version (C2) instead
+    // of by an unknown key.
+    note: "nothing to do — added the optional `decoration` defaults and changed no key",
+    upgrade: (file) => ({ ...file, schemaVersion: 7 }),
+  },
 ];
 
 function isObject(value: unknown): value is Record<string, unknown> {

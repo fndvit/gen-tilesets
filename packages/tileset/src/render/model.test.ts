@@ -392,3 +392,84 @@ describe("the DOM box's styles", () => {
     expect(extentStyle(null, 1, "fluid", 300)).toBeNull();
   });
 });
+
+describe("TilesetModel: a decoration's window", () => {
+  // A 4 x 12 picture at zero bleed, as `reshapeDecoration` makes it.
+  const picture = (): TilesetFile => {
+    const f = hero();
+    return {
+      ...f,
+      config: { ...f.config, rows: 4, columns: 12 },
+      layout: { ...f.layout, referenceWidth: 12 * 60 },
+    };
+  };
+  const all = { x: 0, y: 0, rows: 4, columns: 12 };
+
+  it("draws the window's cells, each the max picture's own cell, and lays out the window's size", () => {
+    const file = picture();
+    const m = model({ file, width: 240, window: { x: 8, y: 0, rows: 2, columns: 4, cell: 60 } });
+    const grid = m.grid;
+    expect([grid.rows, grid.columns]).toEqual([2, 4]);
+    expect(m.placement.columns).toBe(4);
+    expect(m.ratio).toBe(2);
+    const full = m.windowCache.get(file.config, "s", 0, 4, 12, all);
+    for (let y = 0; y < 2; y++) {
+      for (let x = 0; x < 4; x++) expect(grid.cells[y * 4 + x]).toBe(full.cells[y * 12 + x + 8]);
+    }
+    expect(m.windowCache.generations).toBe(1);
+  });
+
+  it("never regenerates as the window moves, and an equal rect keeps the grid's identity", () => {
+    const m = model({ file: picture(), width: 240, window: { x: 0, y: 0, rows: 2, columns: 4, cell: 60 } });
+    const first = m.grid;
+    m.set({ window: { x: 0, y: 0, rows: 2, columns: 4, cell: 60 } });
+    expect(m.grid).toBe(first);
+    for (let c = 1; c <= 12; c++) {
+      m.set({ window: { x: 12 - c, y: 0, rows: 3, columns: c, cell: 60 }, width: c * 60 });
+      void m.items;
+    }
+    expect(m.windowCache.generations).toBe(1);
+    expect(m.runs.grid).toBeGreaterThan(1);
+  });
+
+  // The review of PR #35: with the style's design cellSize left in the drawn
+  // file, `s = 336 / (12 × 50)` came out 0.56000000000000005, and DOM's `ceil`
+  // turned 28.000000000000004 into a 29 px cell that the frame then cut.
+  it("draws a DOM cell at exactly the frame's tile size, whatever the style's design cellSize", () => {
+    const f = picture();
+    const file: TilesetFile = { ...f, layout: { ...f.layout, cellSize: 50, referenceWidth: 12 * 50 } };
+    const options: TilesetOptions = { provider, substrate: "dom" };
+    const m = model({ file, options, width: 336, window: { x: 0, y: 0, rows: 2, columns: 12, cell: 28 } });
+    expect(m.placement.domCell!.cellDev).toBe(28);
+    expect(m.placement.domCell!.gridHeightDev).toBe(56);
+  });
+
+  it("a tile-size change alone redraws at the new size and never regenerates", () => {
+    const options: TilesetOptions = { provider, substrate: "dom" };
+    const m = model({ file: picture(), options, width: 240, window: { x: 0, y: 0, rows: 2, columns: 4, cell: 60 } });
+    const grid = m.grid;
+    m.set({ window: { x: 0, y: 0, rows: 2, columns: 4, cell: 28 }, width: 112 });
+    expect(m.placement.domCell!.cellDev).toBe(28);
+    expect(m.grid).toBe(grid);
+    expect(m.windowCache.generations).toBe(1);
+  });
+
+  it("clears tiles under avoid as holes: the mask is the window's, and no cell changes", () => {
+    const options: TilesetOptions = { provider, avoid: { targets: "h1" } };
+    const m = model({ file: picture(), options, width: 240, rects: [], window: { x: 8, y: 2, rows: 2, columns: 4, cell: 60 } });
+    const grid = m.grid;
+    expect(m.mask!.every((v) => v === 0)).toBe(true);
+    m.set({ rects: [{ left: 70, top: 70, right: 100, bottom: 100 }] });
+    const mask = m.mask!;
+    expect(mask).toHaveLength(8);
+    expect(Array.from(mask)).toEqual([0, 0, 0, 0, 0, 1, 0, 0]);
+    expect(m.grid).toBe(grid);
+  });
+
+  it("leaves the page tileset on GridCache: no window, no WindowCache", () => {
+    const m = model({ width: 1200 });
+    void m.items;
+    expect(m.windowCache.generations).toBe(0);
+    expect(m.grid.columns).toBe(25);
+  });
+});

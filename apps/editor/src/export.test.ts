@@ -10,9 +10,10 @@
  * in*, because that is where E14 is either held or quietly broken.
  */
 
-import { SCHEMA_VERSION, type Operation, type Tile, type TilesetFile } from "@vit-foundation/gen-tilesets";
+import { readFileSync } from "node:fs";
+import { SCHEMA_VERSION, validate, type Operation, type Tile, type TilesetFile } from "@vit-foundation/gen-tilesets";
 import { describe, expect, it } from "vitest";
-import { ENGINE_VERSION, newDocument } from "./document.js";
+import { ENGINE_VERSION, newDocument, setCellSize, setRows } from "./document.js";
 import { drawsNothing, entries, FILE_NAME, serialize } from "./export.js";
 
 const asset = (id: string, src: string | undefined) => ({
@@ -197,5 +198,31 @@ describe("§12.2's fifth advisory — the document draws nothing", () => {
       },
     ]);
     expect(drawsNothing(file)).toBe(true);
+  });
+});
+
+describe("the decoration defaults — schema 7 (B-041/B-042)", () => {
+  /**
+   * The editor does not edit the block yet (decoration sizing, Block 5), but a
+   * file that has one must not lose it: every transition spreads the file, and
+   * so does `serialize`.
+   */
+  it("keeps a file's decoration block through edits and a save", () => {
+    const decoration = { cellSize: 32, maxColumns: 12, anchor: "top-right" as const };
+    const file: TilesetFile = { ...newDocument(), decoration };
+    const edited = setRows("7")(setCellSize("90")(file));
+    expect(edited.decoration).toEqual(decoration);
+    const saved = JSON.parse(serialize(edited)) as TilesetFile;
+    expect(saved.decoration).toEqual(decoration);
+    expect(validate(saved)).toEqual([]);
+  });
+
+  it("ships the templates at the current version, valid, with no upgrade on load", () => {
+    for (const name of ["mosaic", "collage"]) {
+      const text = readFileSync(new URL(`../public/templates/${name}/tileset.json`, import.meta.url), "utf8");
+      const template = JSON.parse(text) as TilesetFile;
+      expect(template.schemaVersion).toBe(SCHEMA_VERSION);
+      expect(validate(template)).toEqual([]);
+    }
   });
 });

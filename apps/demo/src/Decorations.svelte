@@ -1,11 +1,11 @@
 <!--
-  **The decorations fixture** — one style, a dozen placements, and the case this
+  **The decorations fixture** — one style, nine placements, and the case this
   feature exists for: a page with a couple of tailor-made tilesets *plus* a
   scattering of small tile blocks around it, all in one visual language and
   differing only in how many cells they occupy.
 
   The two fixtures above it are geometry instruments. This one is a **use case**:
-  what it has to demonstrate is that twelve decorations come off one `tiles`
+  what it has to demonstrate is that nine decorations come off one `tiles`
   array and one set of Operations, and that each gets its own silhouette from its
   own seed. So it is laid out like a page rather than like a test bench.
 
@@ -17,7 +17,7 @@
   a `rect {x: 0, y: 0, width: 76, height: 7}`, and `rect` is `coordinateBound`:
   it holds literal cell coordinates and so means nothing in a 3x2 spot.
   `reshapeErrors` is exactly that check, and `<TileDecoration>` throws on
-  it under `DEV` — so the style below is built for the purpose, from procedural
+  it under `DEV` — so the style (`./decoration-style.ts`) is built for the purpose, from procedural
   Selections only. Swap a `rect` in and the page fails loudly rather than drawing
   a plausible wrong picture.
 
@@ -27,9 +27,9 @@
   four sides of the grid. A gutter or a clipped edge has nowhere to hide here.
 -->
 <script lang="ts">
-  import { loadTilesetFile } from "@vit-foundation/gen-tilesets";
   import TileDecoration from "@vit-foundation/gen-tilesets/TileDecoration.svelte";
   import { prefixedProvider, type AssetRef } from "@vit-foundation/gen-tilesets/render";
+  import { STYLE } from "./decoration-style";
 
   /**
    * Drawn by the host (`App.svelte`), not here — `08` §5.1 puts the draw with
@@ -42,111 +42,13 @@
   const provider = prefixedProvider(ARCHIVE);
 
   /**
-   * **The decoration style.** Module scope and through `loadTilesetFile`, for
-   * `Square2x2.svelte`'s two reasons: **S3** says a host must never hold an
-   * invalid file, and a stable reference is what `<Tileset>` is keyed on under
-   * `DEV`.
-   *
-   * `rows` and `columns` here are **placeholders and nothing more** — every
-   * placement overrides them, and the style is never rendered at this size. They
-   * are 1x1 rather than something plausible so that a decoration accidentally
-   * drawing at the style's size would be unmistakable rather than subtle.
-   * `layout`'s numbers are equally inert: the decoration preset
-   * (`reshape` with `bleed: 0, yOffset: 0`) derives `referenceWidth` from the
-   * placement and zeroes `yOffset`.
-   *
-   * Two Operations, both procedural:
-   *
-   * 1. `all` / `random` -> `tileId`, over a palette carrying **`{tileId: null}`**.
-   *    That entry is where the silhouettes come from: `04` §6.3 makes a null
-   *    `tileId` "clear this cell", so roughly a third of the cells in any spot
-   *    are empty and *which* third is a function of the seed. This is what
-   *    replaces a hand-painted mask per decoration.
-   * 2. `random` density / `random` -> `rotation` in quarter turns, so the wedge
-   *    tiles do not all point the same way. Quarter turns because `sincos` makes
-   *    them exact (`../../packages/tileset/src/angle.ts`) — a 90-degree rotation
-   *    lands on the cell box rather than 6.12e-17 off it.
-   *
-   * No `gradient`: it takes its domain from `ctx.extent`, which under
-   * `selection: all` is the grid, so it renormalizes per decoration — a ramp
-   * across 40 columns becomes a 3-step ramp in a 3-column spot. Legal, and
-   * documented in `decoration.ts`, but it would make this page a demonstration
-   * of that instead of of the feature.
+   * **The decoration style**, shared with `Placements.svelte`: `./decoration-style.ts`
+   * says why it is built for the purpose and what its two Operations do.
    */
-  const STYLE = loadTilesetFile(
-    {
-      schemaVersion: 2,
-      engineVersion: "0.0.0",
-      config: {
-        rows: 1,
-        columns: 1,
-        defaultSeed: "decorations",
-        assetSalt: 3,
-        reseedAssetsOnLoad: true,
-        // **The asset ids are transcribed from the archive, not generated.**
-        // `t1`-`t4` run `a1, a3, a4, a5, a6` — there is no `a2` — and only `t5`
-        // runs `a1..a5`. Assuming the obvious sequence here produced four 404s
-        // and an `EncodingError` per spot, reported through `onAssetError`
-        // exactly as **S6** intends and visible nowhere else, since **R3**
-        // substitutes nothing and the cell simply drew empty.
-        tiles: (
-          [
-            ["t1", "circle2Beige", ["a1", "a3", "a4", "a5", "a6"]],
-            ["t2", "circle4Beige", ["a1", "a3", "a4", "a5", "a6"]],
-            ["t3", "circle05Beige", ["a1", "a3", "a4", "a5", "a6"]],
-            ["t4", "circleSolidBeige", ["a1", "a3", "a4", "a5", "a6"]],
-            ["t5", "solidPink", ["a1", "a2", "a3", "a4", "a5"]],
-          ] as const
-        ).map(([id, name, assets]) => ({
-          id,
-          name,
-          assets: assets.map((a) => ({
-            id: a,
-            weight: 1,
-            meta: { src: `tiles/${id}/${a}.svg`, width: 12, height: 12 },
-          })),
-        })),
-        operations: [
-          {
-            id: "fill",
-            salt: 0,
-            reseedOnLoad: true,
-            selection: { type: "all" },
-            source: { type: "random" },
-            target: "tileId",
-            mapping: {
-              palette: [
-                { tileId: "t5", weight: 3 },
-                { tileId: "t4", weight: 2 },
-                { tileId: "t2", weight: 2 },
-                { tileId: "t1", weight: 1 },
-                { tileId: "t3", weight: 1 },
-                // The silhouette. Weighted against the rest so a small spot is
-                // a cluster with holes rather than a scatter of single cells.
-                { tileId: null, weight: 4 },
-              ],
-            },
-            blend: "set",
-          },
-          {
-            id: "turn",
-            salt: 1,
-            reseedOnLoad: true,
-            selection: { type: "random", density: 0.6 },
-            source: { type: "random" },
-            target: "rotation",
-            mapping: { range: [0, 270], steps: 4 },
-            blend: "set",
-          },
-        ],
-      },
-      layout: { cellSize: 1, referenceWidth: 1, yOffset: 0, horizontalAlignment: "column" },
-    },
-    "the decorations style",
-  );
+  const style = STYLE;
 
   /**
-   * One tile size for the whole page, which is what makes twelve independent
+   * One tile size for the whole page, which is what makes nine independent
    * decorations read as one grid: every spot resolves to `s = 1`, so a cell is
    * exactly this many CSS px in all of them.
    */
@@ -208,7 +110,7 @@
     {#each SPOTS as spot (spot.seed)}
       <div class="spot" style="grid-area: {spot.area};">
         <TileDecoration
-          style={STYLE}
+          {style}
           rows={spot.rows}
           columns={spot.columns}
           cellSize={CELL}

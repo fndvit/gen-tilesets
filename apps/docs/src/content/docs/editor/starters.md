@@ -38,7 +38,7 @@ apps/editor/public/
     thumb.webp              192 × 120, the template's picture
     thumbs/tN-aN.webp       104 × 104, one per gallery picture of Collage's
   templates/mosaic/
-    tileset.json            the template, in export layout (from Pol, at schemaVersion 4; now 6)
+    tileset.json            the template, in export layout (from Pol, at schemaVersion 4; now 7)
     tiles/tN/aN.svg|png     16 assets
     thumb.webp              192 × 120
   gallery/shapes/

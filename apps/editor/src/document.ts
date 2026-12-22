@@ -37,9 +37,12 @@
  */
 
 import {
+  MAX_AXIS,
   SCHEMA_VERSION,
   shapeOf,
   validate,
+  type Anchor,
+  type Edges,
   type Layout,
   type Operation,
   type ResponsiveRule,
@@ -50,6 +53,7 @@ import {
 import { deriveColumns } from "./derive.js";
 import {
   parseCellSize,
+  parseDecorationMax,
   parseReferenceWidth,
   parseRows,
   parseWeight,
@@ -167,8 +171,9 @@ export function newDocument(): TilesetFile {
 }
 
 /**
- * Whether `file` holds nothing an author would miss: no Tiles, no Operations
- * and no responsive rules. Import replaces such a file without asking (Pol,
+ * Whether `file` holds nothing an author would miss: no Tiles, no Operations,
+ * no responsive rules and no decoration defaults (an empty `decoration: {}`
+ * says nothing, so it does not count). Import replaces such a file without asking (Pol,
  * 2026-11-09), because the question would guard nothing.
  *
  * The grid's numbers and the seed are left out on purpose. Every file has
@@ -177,7 +182,12 @@ export function newDocument(): TilesetFile {
  * to skip. Losing a row count is not what "Everything … is lost" warns about.
  */
 export function isBlank(file: TilesetFile): boolean {
-  return file.config.tiles.length === 0 && file.config.operations.length === 0 && (file.responsive ?? []).length === 0;
+  return (
+    file.config.tiles.length === 0 &&
+    file.config.operations.length === 0 &&
+    (file.responsive ?? []).length === 0 &&
+    Object.values(file.decoration ?? {}).every((v) => v === undefined)
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -850,4 +860,49 @@ export function trimToGrid(operationId: string): Transition {
     });
     return replaceOperation({ ...op, selection: next })(file);
   };
+}
+
+// ---------------------------------------------------------------------------
+// Decoration defaults — decoration sizing §6, §8
+// ---------------------------------------------------------------------------
+
+/**
+ * The file's `decoration` block with `patch` laid over it. Whole-value, and the
+ * input itself when nothing changes, so `session.apply` pushes no empty undo
+ * entry (as every transition here).
+ */
+function withDecoration(file: TilesetFile, patch: Partial<NonNullable<TilesetFile["decoration"]>>): TilesetFile {
+  const was = file.decoration ?? {};
+  if (Object.entries(patch).every(([k, v]) => was[k as keyof typeof was] === v)) return file;
+  return { ...file, decoration: { ...was, ...patch } };
+}
+
+/**
+ * The Placement strip's max field on a **fill** axis (§8): the picture's size
+ * on that axis, a file default every fill decoration of this style inherits.
+ * A file default rather than view state because it is a property of the style
+ * — the size its `gradient` and `everyNth` normalise over — which the designer
+ * knows and the host does not (§6). Refused, never clamped (E5).
+ */
+export function setDecorationMax(key: "maxColumns" | "maxRows", text: string): Transition {
+  return (file) => {
+    const n = parseDecorationMax(text, MAX_AXIS);
+    if (n === null) return file;
+    return withDecoration(file, { [key]: n });
+  };
+}
+
+/** The Placement strip's anchor picker: the corner every decoration of this style grows from by default (§6). */
+export function setDecorationAnchor(anchor: Anchor): Transition {
+  return (file) => withDecoration(file, { anchor });
+}
+
+/**
+ * The Placement strip's Edges toggle: whether this style's decorations leave
+ * the far leftover empty or fill it with a cut tile (§3, revised 2026-12-14).
+ * A file default for the anchor's reason: it is how the style looks at an
+ * edge, which the designer judges and every host inherits.
+ */
+export function setDecorationEdges(edges: Edges): Transition {
+  return (file) => withDecoration(file, { edges });
 }

@@ -22,6 +22,7 @@
   import { prefixedProvider, type AssetRef } from "@vit-foundation/gen-tilesets/render";
   import Square2x2 from "./Square2x2.svelte";
   import Decorations from "./Decorations.svelte";
+  import Placements from "./Placements.svelte";
   import Hosting from "./Hosting.svelte";
   import Responsive from "./Responsive.svelte";
   import Kelp from "./Kelp.svelte";
@@ -166,6 +167,12 @@
   the decorations feature is judged on — see its header.
 -->
 <Decorations loadSalt={decorationSalt} />
+
+<!--
+  The decoration sizing props (B-041/B-042): a fill band, an inset box, a plain
+  div, a phone width with `--tile-size`, and the zero-room error. See its header.
+-->
+<Placements loadSalt={decorationSalt} />
 
 <!--
   A fourth, and the 0.6.0 one: a tileset behind a hero's copy, keeping clear of it

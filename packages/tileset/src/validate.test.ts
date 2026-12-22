@@ -9,6 +9,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Operation, Tile, TilesetFile } from "./types.js";
+import { ANCHORS, EDGES, MAX_AXIS } from "./shape.js";
 import { SCHEMA_VERSION, validate, type ErrorCode } from "./validate.js";
 
 const leaf: Tile = { id: "leaf", name: "leaf", assets: [{ id: "a1", weight: 1 }] };
@@ -638,5 +639,53 @@ describe("responsive rules — 0.7.0", () => {
     const errors = validate(f);
     expect(errors.map((e) => [e.code, e.path])).toEqual([["OUT_OF_RANGE", "/responsive/1"]]);
     expect(validate(file({ responsive: [{ maxWidth: 900, bleed: 2 }] }))).toEqual([]);
+  });
+});
+
+describe("decoration defaults — B-041/B-042", () => {
+  const pairs = (value: unknown): [ErrorCode, string][] => validate(value).map((e) => [e.code, e.path]);
+
+  it("accepts a full block, an empty one, and none", () => {
+    expect(validate(file({ decoration: { cellSize: 32, maxColumns: 12, maxRows: MAX_AXIS, anchor: "bottom-right" } }))).toEqual([]);
+    expect(validate(file({ decoration: {} }))).toEqual([]);
+    expect(validate(file())).toEqual([]);
+    for (const anchor of ANCHORS) expect(validate(file({ decoration: { anchor } }))).toEqual([]);
+    for (const edges of EDGES) expect(validate(file({ decoration: { edges } }))).toEqual([]);
+  });
+
+  it("reports a bad edges value at its path", () => {
+    expect(pairs({ ...file(), decoration: { edges: "fill" } })).toEqual([["OUT_OF_RANGE", "/decoration/edges"]]);
+    expect(pairs({ ...file(), decoration: { edges: true } })).toEqual([["TYPE_MISMATCH", "/decoration/edges"]]);
+  });
+
+  it("rejects an unknown key — columns and rows belong to the host, not the file", () => {
+    expect(pairs({ ...file(), decoration: { columns: "fill", rows: 2 } })).toEqual([
+      ["UNKNOWN_KEY", "/decoration/columns"],
+      ["UNKNOWN_KEY", "/decoration/rows"],
+    ]);
+  });
+
+  it("reports each bad field at its own path, with the shared domains' codes", () => {
+    expect(pairs({ ...file(), decoration: { cellSize: 0, maxColumns: 1.5, maxRows: MAX_AXIS + 1, anchor: "middle" } })).toEqual([
+      ["OUT_OF_RANGE", "/decoration/cellSize"],
+      ["NOT_AN_INTEGER", "/decoration/maxColumns"],
+      ["OUT_OF_RANGE", "/decoration/maxRows"],
+      ["OUT_OF_RANGE", "/decoration/anchor"],
+    ]);
+    expect(pairs({ ...file(), decoration: { cellSize: "32", maxColumns: 0, maxRows: Infinity, anchor: 3 } })).toEqual([
+      ["TYPE_MISMATCH", "/decoration/cellSize"],
+      ["OUT_OF_RANGE", "/decoration/maxColumns"],
+      ["NOT_FINITE", "/decoration/maxRows"],
+      ["TYPE_MISMATCH", "/decoration/anchor"],
+    ]);
+  });
+
+  it("rejects a block that is not an object, and null, which is never 'absent'", () => {
+    expect(pairs({ ...file(), decoration: [] })).toEqual([["TYPE_MISMATCH", "/decoration"]]);
+    expect(pairs({ ...file(), decoration: null })).toEqual([["TYPE_MISMATCH", "/decoration"]]);
+  });
+
+  it("is refused by version in a v6 file, before the block is looked at", () => {
+    expect(pairs({ ...file({ decoration: {} }), schemaVersion: 6 })).toEqual([["SCHEMA_VERSION_UNKNOWN", "/schemaVersion"]]);
   });
 });

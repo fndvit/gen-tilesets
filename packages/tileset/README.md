@@ -67,14 +67,15 @@ root, anchor them with `prefixedProvider`, or the browser looks for them under t
 
 | Setup | `tiles/` goes in | Provider |
 | --- | --- | --- |
-| SvelteKit | `static/tiles/` | `prefixedProvider(base)`, with `base` from `$app/paths` |
+| SvelteKit 3 | `static/tiles/` | `prefixedProvider(resolve("/"))`, with `resolve` from `$app/paths` |
+| SvelteKit 2 | `static/tiles/` | `prefixedProvider(base)`, with `base` from `$app/paths` |
 | Vite | `public/tiles/` | `prefixedProvider(import.meta.env.BASE_URL)` |
 | Plain HTML | next to the page's root | `prefixedProvider("/")` |
 
 ```js
 import { prefixedProvider } from "@vit-foundation/gen-tilesets/render";
 
-const options = { provider: prefixedProvider(base) };
+const options = { provider: prefixedProvider(import.meta.env.BASE_URL) };
 ```
 
 A missing image is never replaced. Its cell stays empty, and `options.onAssetError` reports it.
@@ -125,10 +126,12 @@ the shape with the width of the tileset's box.
 ![Small tile blocks around a page](https://raw.githubusercontent.com/fndvit/gen-tilesets/main/packages/tileset/docs/images/decorations.png)
 
 Author one decoration style and place it as small blocks of any size around a page. Each placement
-gets its own seed.
+gets its own seed. An axis is a number of tiles, or `"fill"`: as many whole tiles as the host's
+layout gives room for, up to a max, from one picture that never reshuffles as it resizes.
 
 ```svelte
 <TileDecoration {style} rows={3} columns={2} cellSize={44} options={{ seed: "top-left" }} />
+<TileDecoration {style} rows={2} columns="fill" maxColumns={16} anchor="top-right" edges="cut" />
 ```
 
 → [Decorations](https://github.com/fndvit/gen-tilesets/blob/main/apps/docs/src/content/docs/guides/decorations.md)

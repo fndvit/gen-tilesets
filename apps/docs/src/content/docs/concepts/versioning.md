@@ -33,21 +33,21 @@ That rule is called invariant E2 throughout the source.
 
 | Field | Type | Who writes it | Who reads it |
 | --- | --- | --- | --- |
-| `schemaVersion` | the literal `6` (`types.ts:334`) | the editor's `newDocument()` and every migration step | [`migrate()`](/api/index/functions/migrate/), then [`validate()`](/api/index/functions/validate/), which require it to equal [`SCHEMA_VERSION`](/api/index/variables/schema_version/) |
+| `schemaVersion` | the literal `7` (`TilesetFile` in `types.ts`) | the editor's `newDocument()` and every migration step | [`migrate()`](/api/index/functions/migrate/), then [`validate()`](/api/index/functions/validate/), which require it to equal [`SCHEMA_VERSION`](/api/index/variables/schema_version/) |
 | `engineVersion` | `string` | the editor, from `ENGINE_VERSION` (`document.ts:131`, and again on export at `export.ts:75`) | nobody. `validate.ts:936–940` requires it to be present and a string, and checks nothing else |
 
-`SCHEMA_VERSION` is declared once, at `validate.ts:96`, with its history in the comment: 6 since
-0.12.0 (B-033, `Operation.selection` a list of layers), 5 since 0.12.0 (B-009, `everyNth` renamed
+`SCHEMA_VERSION` is declared once, in `validate.ts`, with its history in the comment: 7 since
+0.13.0 (B-041/B-042, the optional `decoration` block), 6 since 0.12.0 (B-033, `Operation.selection` a list of layers), 5 since 0.12.0 (B-009, `everyNth` renamed
 `rowColumn`), 4 since 0.8.0 (`translateX`/`translateY`), 3 since 0.7.0 (`responsive`), 2 from
 ADR-005 (`scale`).
 
 ### Migration
 
-`MIGRATIONS` (`migrate.ts:80`) is an ordered table of five adjacent steps, `1→2` to `5→6`. The first
-three only rewrite the number: each of those changes *widened* what a file may contain (a new
+`MIGRATIONS` (`migrate.ts:80`) is an ordered table of six adjacent steps, `1→2` to `6→7`. The first
+three and the last only rewrite the number: each of those changes *widened* what a file may contain (a new
 target, a new optional array) and renamed nothing. Their comments give the reason for bumping
 anyway: an older engine meeting a file that *uses* the new feature should refuse it **by version**,
-not with a confusing `OUT_OF_RANGE` error on a target it has never heard of. The last two rewrite
+not with a confusing `OUT_OF_RANGE` error on a target it has never heard of. `4→5` and `5→6` rewrite
 content. `4→5` renames every `everyNth` selection to `rowColumn`, because `everyNth` now names a
 row-major count. `5→6` wraps each selection in a one-item list. Both keep an old file drawing
 exactly as it did.
@@ -91,9 +91,9 @@ own quotation warns about. Also listed in [Review findings](/review-findings/). 
 `version` field is the only place the release number is written. `.github/workflows/publish.yml` runs on any `v*` tag: it installs, runs `pnpm test` and
 `pnpm typecheck`, builds, packs the tarball with `pnpm pack` and publishes it publicly to npmjs.com
 with `npm publish`, authenticated by npm trusted publishing (a GitHub OIDC token, no secret). The tag does not set the version. The workflow publishes whatever
-`package.json` says. The exception is 0.12.0, the first version on npm. It is published by hand,
+`package.json` says. The exception was 0.12.0, the first version on npm. It was published by hand,
 with no tag pushed, because trusted publishing can only be set up on a package that already exists
-(`packages/tileset/RELEASING.md`).
+(`packages/tileset/RELEASING.md`). CI publishes from 0.13.0 on.
 
 The workspace consumes the package's `src/` (its `exports`), and the tarball carries `dist/` (its
 `publishConfig.exports`, built by `svelte-package`, with `files: ["dist"]`). So `pnpm dev` exercises
