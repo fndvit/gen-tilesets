@@ -248,6 +248,19 @@ describe("TileDecorationRenderer: the window", () => {
     expect(counts.generate).toBe(1);
   });
 
+  // The renderer draws the window's file at the window's cell (`model.ts`,
+  // `#drawnFile`), so a tile-size change that keeps the rect must still reach it.
+  it("hands a tile-size change to the renderer even when the rect stays the same", async () => {
+    const r = await import("./renderer.js");
+    const sent = vi.spyOn(r.TilesetRenderer.prototype, r.WINDOW);
+    const { d } = mount({ rows: 2, columns: 3, cellSize: 40 });
+    await tick();
+    d.update({ cellSize: 30 });
+    await tick();
+    expect(sent).toHaveBeenLastCalledWith({ x: 0, y: 0, rows: 2, columns: 3, cell: 30 });
+    expect(counts.generate).toBe(1);
+  });
+
   it("falls back to the style's cellSize with neither a cellSize nor --tile-size", () => {
     room.initial = { width: 180, height: 120, probe: 0 };
     const { frame } = mount({ columns: "fill", maxColumns: 12, cellSize: undefined });

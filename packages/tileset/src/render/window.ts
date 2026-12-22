@@ -47,6 +47,19 @@ export interface WindowRect {
 }
 
 /**
+ * A window as the renderer draws it: the rect, and the frame's tile size in CSS
+ * px. The model reshapes the drawn file at `cell` so that `s` is exactly 1 —
+ * `TilesetModel`'s `#drawnFile` says why that has to be exact.
+ *
+ * A separate type rather than a field on `WindowRect`, because the tile size is
+ * no part of *which cells show*: `WindowCache` slices by the rect alone, and a
+ * `--tile-size` change must not reach it.
+ */
+export interface DrawnWindow extends WindowRect {
+  cell: number;
+}
+
+/**
  * Slack between the room and a tile count, in CSS px: added before flooring it
  * (`"whole"`), taken away before taking its ceiling (`"cut"`).
  *

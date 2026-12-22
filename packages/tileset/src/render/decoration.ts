@@ -429,13 +429,12 @@ export function assertDecoration(i: TileDecorationInputs): void {
  * The file a decoration draws: `style` reshaped to its **max** size by the
  * preset, keeping the style's own `cellSize`.
  *
- * **The tile size is not in the file.** Under fluid sizing a tile draws at
- * `Wpx / columns`, and the render box is the frame, `columns × cell` px wide, so
- * the tile is the frame's cell whatever design `cellSize` the file carries. A
- * `cellSize` or `--tile-size` change therefore resizes the frame and nothing
- * else. Rejected: reshaping at the actual tile size — `reshape` returns a new
- * config whenever it resizes, and `WindowCache` would regenerate on every
- * `--tile-size` change.
+ * **The tile size is not in this file.** It is the *picture*: `WindowCache`
+ * keys on its config, and reshaping it at the actual tile size would make a new
+ * config, and a regeneration, on every `--tile-size` change. The tile size goes
+ * in with the window instead (`DrawnWindow.cell`), and the model reshapes the
+ * *drawn* file at it, downstream of the cache — `TilesetModel`'s `#drawnFile`
+ * says why that size has to be exact rather than reached by scaling this one.
  */
 export function reshapeDecoration(style: TilesetFile, maxRows: number, maxColumns: number): TilesetFile {
   return reshape(style, { rows: maxRows, columns: maxColumns, bleed: 0, yOffset: 0 });
@@ -470,6 +469,12 @@ export class TileDecorationRenderer {
   #maxColumns: number;
   /** The last non-empty window handed to the renderer. */
   #rect: WindowRect;
+  /**
+   * The tile size handed with it. Tracked apart from `#rect` because it changes
+   * on its own: a `cellSize` or `--tile-size` change keeps the rect and must
+   * still reach the renderer, which draws the window's file at this size.
+   */
+  #rectCell: number;
   #room: Room = { width: 0, height: 0, probe: null, observed: false };
   #frameStyle: string | null = null;
   #unwatch: () => void = () => {};
@@ -502,6 +507,7 @@ export class TileDecorationRenderer {
     this.#maxColumns = resolvedMax(placement.columns, placement.maxColumns);
     this.#file = reshapeDecoration(inputs.style, this.#maxRows, this.#maxColumns);
     this.#rect = this.#nominal();
+    this.#rectCell = this.#cell();
 
     const doc = host.ownerDocument;
     const el = doc.createElement("div");
@@ -526,7 +532,7 @@ export class TileDecorationRenderer {
         file: this.#file,
         options: rendererOptions(inputs.options),
         ...(init.id !== undefined ? { id: init.id } : {}),
-        [WINDOW]: this.#rect,
+        [WINDOW]: { ...this.#rect, cell: this.#rectCell },
       };
       this.#renderer = new TilesetRenderer(frame, rendererInit);
     } catch (cause) {
@@ -585,7 +591,7 @@ export class TileDecorationRenderer {
       this.#file = file;
       this.#rect = this.#nominal();
       this.#renderer.update({ file, options: rendererOptions(now.options) });
-      this.#renderer[WINDOW](this.#rect);
+      this.#renderer[WINDOW]({ ...this.#rect, cell: this.#rectCell });
     } else {
       this.#renderer.update({ options: rendererOptions(now.options) });
     }
@@ -689,11 +695,12 @@ export class TileDecorationRenderer {
       this.#frameStyle = style;
       this.#frame.setAttribute("style", style);
     }
-    if (rect.rows > 0 && rect.columns > 0 && !sameRect(rect, this.#rect)) {
+    if (rect.rows > 0 && rect.columns > 0 && (!sameRect(rect, this.#rect) || cell !== this.#rectCell)) {
       this.#rect = rect;
+      this.#rectCell = cell;
       // Absent only during the constructor's first, synchronous read: the
       // renderer is then built with `#rect` as its initial window.
-      (this.#renderer as TilesetRenderer | undefined)?.[WINDOW](rect);
+      (this.#renderer as TilesetRenderer | undefined)?.[WINDOW]({ ...rect, cell });
     }
     if (DEV) this.#devChecks();
   }

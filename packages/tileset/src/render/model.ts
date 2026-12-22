@@ -70,7 +70,7 @@ import {
 import { assetKey, DrawableCache, type AssetRef, type Drawable } from "./provider.js";
 import type { RenderRect } from "./space.js";
 import { cssTransform, isIdentityTransform, maxSpill, translationDev } from "./transform.js";
-import { WindowCache, type WindowRect } from "./window.js";
+import { WindowCache, type DrawnWindow } from "./window.js";
 import {
   canvasPresentation,
   domGeometry,
@@ -157,9 +157,10 @@ export interface ModelInputs {
    * the page tileset, which draws its whole grid. Set only by
    * `TileDecorationRenderer`, through `TilesetRenderer`'s `WINDOW` symbol — never
    * a public option. Never empty: a decoration with nothing to show hides its
-   * frame instead, so no stage here meets a 0-row grid.
+   * frame instead, so no stage here meets a 0-row grid. `cell` is the frame's
+   * tile size, which the drawn file is reshaped at (`#drawnFile`).
    */
-  window?: WindowRect | null | undefined;
+  window?: DrawnWindow | null | undefined;
 }
 
 /** A shown DOM cell: the cell, its flat index, and its column and row. */
@@ -447,25 +448,38 @@ export class TilesetModel {
   readonly windowCache = new WindowCache();
 
   /**
-   * The window by value. The decoration hands in a fresh rect object per
-   * measurement; keyed on its four numbers, an unchanged window keeps its
+   * The window by value. The decoration hands in a fresh object per
+   * measurement; keyed on its five numbers, an unchanged window keeps its
    * identity and nothing below re-derives.
    */
   readonly #window = this.#memo(
     () => {
       const w = this.#in.window ?? null;
-      return w === null ? [-1, -1, -1, -1] : [w.x, w.y, w.rows, w.columns];
+      return w === null ? [-1, -1, -1, -1, -1] : [w.x, w.y, w.rows, w.columns, w.cell];
     },
-    (x, y, rows, columns): WindowRect | null => (rows < 0 ? null : { x, y, rows, columns }),
+    (x, y, rows, columns, cell): DrawnWindow | null => (rows < 0 ? null : { x, y, rows, columns, cell }),
   );
 
   /**
    * The file as drawn: the shaped file, or under a window that file reshaped to
-   * the window's `rows × columns`. Plain `reshape` keeps the bleed constant in
-   * cells, so at a decoration's zero bleed `referenceWidth` becomes `columns ×
-   * cellSize` and fluid sizing draws a tile at exactly `Wpx / columns` — the
-   * frame's cell, whatever design `cellSize` the file carries. That is why a
-   * `--tile-size` change needs no new file (`decoration.ts`).
+   * the window's `rows × columns` **at the window's `cell`**, zero bleed. The
+   * frame is `columns × cell` px wide (`frameStyle`), and the file's
+   * `referenceWidth` is now `columns × cell` by the same multiplication, so
+   * fluid sizing's `s = Wpx / referenceWidth` is **exactly** 1 (`../shape.ts`'s
+   * `s === 1`).
+   *
+   * Exactly, because the DOM substrate rounds its cell *up* (`domGeometry`'s
+   * `ceil`): any float noise above an integer is a whole device pixel. Rejected,
+   * and what 0.13.0's first cut did: keep the style's design `cellSize` and let
+   * `s` scale it. A tile was then still `Wpx / columns` in exact arithmetic, but
+   * `s × cellSize` came out 28.000000000000004 for a 28 px tile on a 50 px
+   * design, `ceil` made it 29, and the frame cut 6 px off each end column — for
+   * about 3.6% of integer (cellSize, tile) pairs. Rejected too: snapping noise
+   * away inside `ceil`, which hides the cause on every path to fix one.
+   *
+   * The picture does not move: `#grid` slices the *shaped* max config through
+   * `WindowCache`, which never sees `cell`, so a `--tile-size` change reshapes
+   * this file and regenerates nothing.
    *
    * Every stage below reads `#config` and `#layout` from here, so geometry,
    * culling, placement and the mask are the window's with no change to any of
@@ -474,7 +488,8 @@ export class TilesetModel {
    */
   readonly #drawnFile = this.#memo(
     () => [this.#shaped.get().file, this.#window.get()],
-    (file, w) => (w === null ? file : reshape(file, { rows: w.rows, columns: w.columns })),
+    (file, w) =>
+      w === null ? file : reshape(file, { rows: w.rows, columns: w.columns, cellSize: w.cell, bleed: 0 }),
   );
   readonly #config = this.#memo(() => [this.#drawnFile.get().config], (v) => v);
   readonly #layout = this.#memo(() => [this.#drawnFile.get().layout], (v) => v);
