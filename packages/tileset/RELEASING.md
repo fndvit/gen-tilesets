@@ -12,15 +12,17 @@ npmjs.com settings trust `fndvit/gen-tilesets`'s `publish.yml`, and the job prov
 with a GitHub OIDC token. No npm token, no secret to rotate, and npm attaches provenance.
 
 Trusted publishing can only be configured on a package that already exists, so the first version
-on npm, 0.12.0, is published by hand: `pnpm test && pnpm typecheck && pnpm build && pnpm pack` in
-this directory, then `npm publish ./vit-foundation-gen-tilesets-0.12.0.tgz --access public` from an
-account in the `vit-foundation` npm org. Publishing a tarball skips `prepublishOnly`, so the tests
-and the typecheck have to be run by hand. **Do not push a `v0.12.0` tag**: `publish.yml` runs on
-every `v*` tag. Before the manual publish the run fails, because trusted publishing cannot
-authenticate a package that does not exist yet. After it, the run fails because 0.12.0 already
-exists. CI publishes every later version, once the trusted publisher is configured
-on npmjs.com. 0.10.0 and 0.11.0 were never published. Versions up to 0.9.0 are on GitHub Packages
-as `@fndvit/gen-tilesets`.
+on npm, 0.12.0, was published by hand on 2026-11-13, with no tag pushed. **Never push a `v0.12.0`
+tag**: `publish.yml` runs on every `v*` tag, and that run fails because 0.12.0 already exists.
+0.13.0 is the first version CI publishes. 0.10.0 and 0.11.0 were never published. Versions up to
+0.9.0 are on GitHub Packages as `@fndvit/gen-tilesets`.
+
+**Checking the trusted publisher.** On npmjs.com, open the package's **Settings** page (only
+someone with write access sees it) and find **Trusted Publisher**. It must name GitHub Actions,
+organization `fndvit`, repository `gen-tilesets`, workflow file `publish.yml` and no environment,
+since `publish.yml` names none. A publish run that fails at `npm publish` with 404 or
+`ENEEDAUTH` points here, not at the code: fix the setting and re-run the job. The version is not
+on npm yet, so the same tag still works.
 
 Bump the version in `package.json` first: the tag does not set it, and a tag whose version is
 already published fails. **The package page's README is the one in the published tarball** — a
@@ -32,11 +34,13 @@ The workspace consumes source; the tarball carries `dist`. A publishing mistake 
 invisible in `pnpm dev`. Verify by installing the tarball into throwaway apps:
 
 1. `pnpm build && pnpm pack` in this directory.
-2. **SvelteKit 2**: a fresh app, `pnpm add <path-to-tgz> svelte`, the README's Svelte snippet with
-   `prefixedProvider(base)`, a `tileset.json` and `static/tiles/` in the export's layout.
-   `svelte-check` must report 0 errors and 0 warnings, and `vite build` must succeed. Put the same
-   page on `/deep/…` and check that the images load (with the default provider they 404 there,
-   which is what `prefixedProvider` exists to fix).
+2. **SvelteKit 3 and SvelteKit 2**: a fresh app of each, `pnpm add <path-to-tgz> svelte`, the
+   getting-started page's snippet with `prefixedProvider(resolve("/"))` (SvelteKit 3; it removed
+   `base`) or `prefixedProvider(base)` (SvelteKit 2), a `tileset.json` and `static/tiles/` in the
+   export's layout. `svelte-check` must report 0 errors and 0 warnings, and `vite build` must
+   succeed. Put the same page on `/deep/…`, and build once more with `paths.base` set, and check
+   that the images load (with the default provider they 404 there, which is what
+   `prefixedProvider` exists to fix).
 3. **Plain Vite 8 + Svelte 5**, with **no `svelte.config.js`** and no aliases: `vite build` and
    `svelte-check` clean. Under `--base=/deep/`, image URLs must be `/deep/tiles/…`, not
    `/deep//tiles/…`.
@@ -46,9 +50,12 @@ invisible in `pnpm dev`. Verify by installing the tarball into throwaway apps:
 5. Check the canvas has opaque pixels and the DOM substrate's cells have loaded `<img>`s.
 6. `dist/render/` must have no bare import, so the renderer loads without a bundler.
 
-The development-only file check must leave a production build: `apps/demo` compiled for
-production should contain no string from `validate.ts`. `src/dev.ts` records how to re-measure
-it, and why the expression is shaped the way it is.
+Development-only code must leave a production build: `apps/demo` compiled for production
+must contain none of the renderer's development-only messages (`flipping back and forth`,
+`options are not valid`, `props are not valid`, `changes only`, `cannot be applied to this
+file`). Strings from `validate.ts` are no gate any more, because the demo calls
+`loadTilesetFile()` and pulls `validate.ts` in legitimately. `src/dev.ts` records the list, how
+to re-measure, and why the expression is shaped the way it is.
 
 ## Decisions not obvious from the manifest
 

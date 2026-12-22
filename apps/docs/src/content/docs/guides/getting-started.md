@@ -96,11 +96,12 @@ wrappers for other frameworks.
   import { loadTilesetFile } from "@vit-foundation/gen-tilesets";
   import Tileset from "@vit-foundation/gen-tilesets/Tileset.svelte";
   import { prefixedProvider, type AssetRef } from "@vit-foundation/gen-tilesets/render";
-  import { base } from "$app/paths";
-  import raw from "$lib/tileset.json";
+  import { resolve } from "$app/paths";
+  import raw from "../lib/tileset.json";
 
   const file = loadTilesetFile(raw);
-  const provider = prefixedProvider(base);
+  // SvelteKit 3. In SvelteKit 2: `import { base } from "$app/paths"` and `prefixedProvider(base)`.
+  const provider = prefixedProvider(resolve("/"));
 
   // Optional: report missing images.
   let failures = $state<string[]>([]);
@@ -119,7 +120,8 @@ wrappers for other frameworks.
 </style>
 ```
 
-In a plain Vite app, import the JSON by relative path and pass Vite's base:
+The import is relative because SvelteKit 3 replaced the `$lib` alias with `#lib`, and a relative
+path works in both versions. In a plain Vite app, pass Vite's base:
 
 ```ts
 import raw from "./tileset.json";
@@ -134,9 +136,10 @@ against the current page URL: on `/deep/page` it requests `/deep/tiles/water/a1.
 Nothing reports this at build time.
 
 `prefixedProvider(prefix)` anchors the paths. It accepts a prefix with or without a trailing slash,
-so SvelteKit's `base` (`""` at the root, never a trailing slash) and Vite's `BASE_URL` (`"/"` by
-default, always a trailing slash) both work. An empty prefix still anchors to `/tiles/…`. In
-SvelteKit, `base` from `$app/paths` is correct at any route depth and under a sub-path deployment.
+so SvelteKit 3's `resolve("/")` (`"/"` at the root, the base path plus `/` under one), SvelteKit 2's
+`base` (`""` at the root, never a trailing slash) and Vite's `BASE_URL` (`"/"` by default, always a
+trailing slash) all work. An empty prefix still anchors to `/tiles/…`. In SvelteKit, both are
+correct at any route depth and under a sub-path deployment. SvelteKit 3 removed `base`.
 
 Both providers **throw** on a missing or non-string `meta.src` instead of substituting a placeholder.
 A provider may also return a promise. The zip-based Observable example in

@@ -91,9 +91,9 @@ own quotation warns about. Also listed in [Review findings](/review-findings/). 
 `version` field is the only place the release number is written. `.github/workflows/publish.yml` runs on any `v*` tag: it installs, runs `pnpm test` and
 `pnpm typecheck`, builds, packs the tarball with `pnpm pack` and publishes it publicly to npmjs.com
 with `npm publish`, authenticated by npm trusted publishing (a GitHub OIDC token, no secret). The tag does not set the version. The workflow publishes whatever
-`package.json` says. The exception is 0.12.0, the first version on npm. It is published by hand,
+`package.json` says. The exception was 0.12.0, the first version on npm. It was published by hand,
 with no tag pushed, because trusted publishing can only be set up on a package that already exists
-(`packages/tileset/RELEASING.md`).
+(`packages/tileset/RELEASING.md`). CI publishes from 0.13.0 on.
 
 The workspace consumes the package's `src/` (its `exports`), and the tarball carries `dist/` (its
 `publishConfig.exports`, built by `svelte-package`, with `files: ["dist"]`). So `pnpm dev` exercises
