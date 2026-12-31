@@ -426,3 +426,24 @@ Not done:
 Next session starts with: **block 2, review**, in a fresh session, against `brief.md` "Block 2"
 and this entry. Then block 3, implement; it reuses `no-build.mjs` and takes the HTML snippet
 from the getting-started guide's block. No open decision.
+
+## 2026-12-31 · Phase 0 · block 2 · approved
+
+Same session as the implement entry above; Pol answered what it left for them.
+
+Did: recorded the approval in `STATE.md`. No code changed.
+
+Found:
+- Pol's words: "I approve everything".
+- What that covers, as I read it: the three things the session asked Pol to look at, which are
+  the docs' front page and its wording (with its tab title "gen-tilesets | gen-tilesets" until
+  block 5), the Internals page, and the "No build step" section of the getting-started guide.
+  It also covers the choices the implement entry reports under Found: version pins typed in
+  Markdown and held by a test, the three dead links named in the link check and not fixed, and
+  the line that switches the development checks on.
+- It is not the review. No second session has checked the block against the brief yet.
+
+Not done: nothing.
+
+Next session starts with: **block 2, review**, in a fresh session, as the entry above says. No
+open decision.
