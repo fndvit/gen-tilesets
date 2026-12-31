@@ -1,7 +1,20 @@
 {
   "name": "@vit-foundation/gen-tilesets",
   "version": "0.13.0",
-  "description": "Procedural tileset generator: a pure, deterministic engine and a Svelte renderer.",
+  "description": "Living tile patterns for websites: a deterministic generator and a framework-free renderer, with Svelte components.",
+  "keywords": [
+    "generative",
+    "pattern",
+    "tiles",
+    "tileset",
+    "background",
+    "decoration",
+    "procedural",
+    "deterministic",
+    "canvas",
+    "svelte"
+  ],
+  "homepage": "https://gen-tilesets-editor.vercel.app/docs/",
   "license": "MIT",
   "repository": {
     "type": "git",

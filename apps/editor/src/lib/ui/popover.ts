@@ -44,6 +44,19 @@ export function placeAt(anchor: Box, viewport: { width: number; height: number }
 }
 
 /**
+ * The room a `Menu` asks for below its trigger before it opens upward: every
+ * item at about 40px (a 30px row, with slack for a label that wraps), the
+ * list's padding, and the caption line when the menu has a `note`.
+ *
+ * An estimate, because the list is not in the page until it has been placed.
+ * It errs high: opening upward with room to spare costs nothing, and opening
+ * downward into too little puts the last item under the window's edge.
+ */
+export function menuRoom(items: number, note: boolean): number {
+  return 40 * items + 16 + (note ? 36 : 0);
+}
+
+/**
  * An edge offset (a CSS `left`, or `right` measured from the window's right
  * edge) moved just enough that a panel `size` px wide stays `margin` px inside
  * a window `room` px wide. A panel wider than the room keeps the near margin.

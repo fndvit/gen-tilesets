@@ -82,11 +82,12 @@ controls, so it gets a step up (Pol, O3c). See *Onboarding: the tour*, "The step
   subgrid on `main`). They are always the same height, even when the preview bar wraps, and one
   ink hairline (`--color-bar-rule`) runs under both.
   - The sidebar bar (`SidebarTopBar`) holds the document: New (which opens **New tileset**), Import and Export (the primary,
-    a **Split button**) on the left; Undo and **"?"** (Show the tour, *Onboarding*) on the right.
+    a **Split button**) on the left; Undo and **"?"** (the Help menu, *"?" (Help)*) on the right.
     Below 40rem Undo is an Icon button, so "?" fits. The document's actions come first, and
     Export's menu then opens left-aligned under it (Pol, X1). It also takes dropped zips.
-  - The preview bar holds the width readout, the breakpoints, the grid toggle, the sizes and the
-    background swatch.
+  - The preview bar starts with the **product's name**, "Tilefall", in `.t-section`, as the
+    page's one `h1` (*The product's name*). Then the width readout, the breakpoints, the grid
+    toggle, the sizes and the background swatch.
 - **Sidebar body:** the scrolling sections (8px padding, cards 6px apart), then the fixed
   **Randomness** footer card, which never scrolls.
 - **Section:** the card header (title, summary while closed, "+" for a list, chevron), then
@@ -127,7 +128,7 @@ controls, so it gets a step up (Pol, O3c). See *Onboarding: the tour*, "The step
 | **Button** | `primary` (ink, one per area), `secondary` (grey fill), `tertiary` (text, a wash on hover). 30px tall, radius 6, `.t-xs`. An optional leading `icon` | Export, Save/Add, Undo, New, Import, Reroll assets, Discard |
 | **Split button** | One primary (ink) control in two parts. The main part is a Button that runs the default action. At its right, a 28px chevron segment (the `fold` icon, the disclosure chevron; `down` is an arrow and would read as a download) is split off by a white hairline at 32% (`box-shadow: inset 1px 0 0 rgb(255 255 255 / .32)`); only the control's outer corners are rounded. The parts are two `<button>`s with their own accessible names: the main part says what it does ("Export"), the chevron has `aria-haspopup="menu"` and says what it opens ("More export options"). Enter or Space on the main part runs the default action; on the chevron it opens the **Menu** on its first item. The menu then works as every Menu does, and Esc returns focus to the chevron. The chevron is 28×30 (2.5.8). The default action must also be in the menu, so the menu is a complete list on its own | Export: the main part downloads the zip in one click (**E14**); the menu adds the image |
 | **Icon button** | A 28px square, with a 16px icon muted at rest. It turns ink on a wash under the pointer. `strong` keeps it ink at rest (re-seed) | Re-seed, trash, close, reorder |
-| **Menu** | An icon button (`more`) that opens a floating list (`--shadow-float`) of icon plus label items. It follows the WAI-ARIA menu button pattern. Focus returns to the button after an action. A label ending in "…" opens a dialog rather than acting at once.<br>**Alignment:** the list is anchored under its trigger and aligns with the trigger's edge nearest the bar's edge: the ⋯ menus sit at a row's right and right-align; a **Split button**'s menu opens under the whole control and left-aligns with it, because Export sits at the bar's left. Either way the list is kept 8px inside the window (a narrow screen). In code: `Menu`'s `align`, `anchor` (the element it is placed against) and `trigger` (a snippet for the caller's own button; Esc and refocus go to it) | An operation's Move earlier, Move later and Delete; a palette entry's Change tile, Move earlier, Move later (only under Noise and Gradient) and Remove; Export's Tileset (.zip) (`archive`) and Image (.png)… (`image`) |
+| **Menu** | An icon button (`more`; `help` for the Help menu) that opens a floating list (`--shadow-float`) of icon plus label items. It follows the WAI-ARIA menu button pattern. Focus returns to the button after an action. A label ending in "…" opens a dialog rather than acting at once.<br>**Link items:** an item may be a link out of the editor. It has the `external` icon, opens a new tab, and says so to assistive tech ("(opens in a new tab)"). It is drawn as an item, ink with no underline: the icon says it leaves. Enter and Space both follow it, and the list closes with focus back on the button.<br>**Caption:** one line under the items after a `--color-secondary` hairline, in muted `.t-console` (the Help menu's "Package version 0.13.0"). It is the menu's description, not an item: the arrow keys skip it.<br>**Alignment:** the list is anchored under its trigger and aligns with the trigger's edge nearest the bar's edge: the ⋯ menus sit at a row's right and right-align; a **Split button**'s menu opens under the whole control and left-aligns with it, because Export sits at the bar's left. Either way the list is kept 8px inside the window (a narrow screen). In code: `Menu`'s `align`, `anchor` (the element it is placed against) and `trigger` (a snippet for the caller's own button; Esc and refocus go to it) | An operation's Move earlier, Move later and Delete; a palette entry's Change tile, Move earlier, Move later (only under Noise and Gradient) and Remove; Export's Tileset (.zip) (`archive`) and Image (.png)… (`image`); Help's Show the tour (`play`), Docs, GitHub and npm (`external`) |
 | **Add row** | `+` and a label, tertiary. The square variant is a 32px grey "+" | Add breakpoint, tile group, operation; add a tile. In Tiles, "Add tile group" and "Add variants to …" open the **Tile gallery** instead of acting at once, and say so (`aria-haspopup="dialog"`) |
 | **Tile group / tile asset** | A well with up to four 16px thumbnails in the header. Each row is a 32px thumbnail, a slider (4px track, 16px round ink thumb) and the % in mono. "+" and Reset weights at the foot | Tiles |
 | **Palette** (`PaletteList`) | Its shape follows the operation's **Pattern** (Tile and pattern, T0–T1).<br>**Shared:** a `.t-label` "Palette" with a muted mono label at the right ("chance" or "≈ painted"). Under it is a 12px **proportion strip**, read-only and hidden from assistive tech: one segment per entry, filled with the tile's picture (clear is the slashed square, a missing picture is field grey; a zero weight is a 2px ink tick). Then the **entry rows**, each 32px: the thumbnail (a button that opens the tile picker), the name, the tile group's slider (0 to the larger of 2 and the largest weight), the % in mono, and a Menu. Hovering or focusing a row rings its segment in the accent. Under the rows is a muted `.t-body` caption, then "+ Entry" (Add row), which opens the picker and adds the chosen tile at the end with weight 1.<br>**Random:** order means nothing, so there is no number, no grip and no threshold, and the Menu has no Move items. The strip segments are as wide as the weights, and the % is each entry's **chance**. Caption: "Each cell picks a tile at random. The % is each tile's chance."<br>**Noise, Gradient:** an ordered list. Each row adds a grip (pointer only) and a mono number before the thumbnail. The % is the **measured coverage**, written "≈68%": the share of the selected cells the entry actually paints with the current seed (`coverage`, `controls/palette.ts`). The strip draws the same measured shares, so the two always agree; there are no threshold labels. The caption says that neighbours in the list meet on the canvas. Under Noise it adds why the middle entries cover more and what to do: "Middle entries cover more because noise rarely reaches its ends. Give the first and last entries more weight to even it out." There is no "Even out" action (Pol, N0): the right weights depend on the seed. Under Gradient it adds that the bands follow the list. Dragging the grip reorders live, and the Menu's Move earlier / Move later is the keyboard path (WCAG 2.5.7).<br>**Constant:** one tile, not a palette. The label is "Tile", then a 48px thumbnail button (opens the picker), the name, and "every selected cell" in muted mono. A muted `info` line, "… are kept until you save, in case you switch back to a pattern that uses a palette.", shows only while the draft holds other entries. Save writes only the shown entry.<br>At the narrowest widths (a container under 250px), the rows' gaps tighten to `--space-2` and the right-hand label is hidden | An open operation that writes Tile |
@@ -154,7 +155,7 @@ controls, so it gets a step up (Pol, O3c). See *Onboarding: the tour*, "The step
 There is one outline family, made of Lucide paths (ISC licence). They are drawn on a 24-unit
 grid, rendered at 16px with a 1.5px stroke and round caps and joins, in `currentColor`.
 - The set: `fold`, `up`, `down`, `plus`, `close`, `trash`, `reseed`, `undo`, `import`, `export`,
-  `new`, `more`, `check`, `info` (an advisory), `alert` (a failure; also a **Field error**), `upload` (the Tile gallery's Upload…, Lucide upload; added with S3c), `grip` (drag to reorder, Lucide grip-vertical), `swap` (change a palette entry's tile, Lucide arrow-right-left), `archive` (the zip, Lucide archive), `image` (a PNG, Lucide image), `help` (Show the tour, Lucide circle-help). A Split button's chevron reuses `fold`.
+  `new`, `more`, `check`, `info` (an advisory), `alert` (a failure; also a **Field error**), `upload` (the Tile gallery's Upload…, Lucide upload; added with S3c), `grip` (drag to reorder, Lucide grip-vertical), `swap` (change a palette entry's tile, Lucide arrow-right-left), `archive` (the zip, Lucide archive), `image` (a PNG, Lucide image), `help` (the Help menu's "?", Lucide circle-help), `play` (Show the tour, Lucide play), `external` (a link that opens a new tab, Lucide external-link). A Split button's chevron reuses `fold`.
 - An icon names an action, sits beside a word or inside a named control, and is never
   decorative.
 - Add an icon only in the same family and grid.
@@ -423,8 +424,8 @@ Picked by Pol at O0 and O1, and the text revised by Pol after O2 (`a96b566:docs/
 - **Seen flag:** in `localStorage`, read and written through a try/catch wrapper. Finishing
   (Done) or skipping (Skip tour, Esc) sets it. Blocked storage means the tour can show again on
   the next visit; it never breaks the editor.
-- **Replay:** the top bar's **"?"** starts it again over whatever is open. It never replaces the
-  user's tileset.
+- **Replay:** **Show the tour**, in the top bar's **"?"** menu, starts it again over whatever is
+  open. It never replaces the user's tileset.
 
 ### Steps
 
@@ -573,14 +574,43 @@ The bubble is placed from its measured size, as the **Explainer placement** plac
 - **Motion:** the cut-out and the bubble move to the next step over `--dur-fast` with `--ease`;
   under `prefers-reduced-motion` they jump.
 
-### "?" (Show the tour)
+### "?" (Help)
 
-An **Icon button** at the right of the top bar, after Undo, with the `help` icon (Lucide
-circle-help) and the label "Show the tour" (`aria-haspopup="dialog"`). It is not a document action,
-so it sits with Undo, not with New, Import and Export.
-- Below 40rem the top bar has no room for it beside a labelled Undo (it overflows by 24px at
+A **Menu** at the right of the top bar, after Undo. Its trigger is an Icon button with the `help`
+icon (Lucide circle-help) and the label "Help" (`aria-haspopup="menu"`). It is not a document
+action, so it sits with Undo, not with New, Import and Export. Until the improvement plan's
+Phase 0 it was one button, Show the tour; it became a menu so the editor has a way out (Pol,
+D-02 A).
+
+| Item | Icon | |
+|---|---|---|
+| Show the tour | `play` | Starts the replay. When the tour ends, focus returns to "?" |
+| Docs | `external` | The getting-started guide, in a new tab |
+| GitHub | `external` | The repository, in a new tab |
+| npm | `external` | The package's page, in a new tab |
+
+- Under the items, the caption **"Package version 0.13.0"**: the version of the package the
+  editor draws with, which is the one to install and the one Export writes into the file.
+- The tour comes first: it is the one item that stays in the editor. The links follow in the
+  order a newcomer needs them: how to use it, the source, the package.
+- The list right-aligns with "?" and opens into the sidebar.
+- Below 40rem the top bar has no room for "?" beside a labelled Undo (it overflows by 24px at
   375px), so **Undo becomes an Icon button** there, labelled "Undo". Above 40rem Undo keeps its
   word.
+
+### The product's name
+
+**"Tilefall"** leads the preview's top bar, before Page | Decorations: the word alone, in
+`.t-section` (Helvetica 17 / 600, ink on the ground grey, 16.1:1). It is the page's one `h1`
+(Pol, D-02 A).
+- It is in the preview's bar because the sidebar's bar is full, and because a name nobody has to
+  open a menu to see is the point.
+- It never wraps or shrinks. When the bar is short of room, its controls wrap under it.
+- It is interim: the real mark replaces the word in Phase 2. So are the tab icon (a quarter tile
+  from the gallery) and the link-preview picture (Mosaic with the name on a white card), which
+  are `apps/editor/public/`'s `favicon.svg` and `og.png` (Pol, D-03 A).
+- **On a phone it is on the second screen**: below 40rem the sidebar fills the first screen and
+  the preview, with this bar, follows it.
 
 ## Sidebar motion and controls (batch 03, session B)
 

@@ -292,6 +292,8 @@ State is the file itself. There is no second document model (**E3**).
 | `first-visit.ts` | The first visit: Mosaic opens before the editor mounts (`FIRST_VISIT_TEMPLATE`), then the tour runs over it. |
 | `export.ts` / `download.ts` / `import.ts` | `tileset.json` plus an asset folder, as a zip (**E14**), and its inverse. Import matches assets by reading `meta.src` back, never by parsing a path. |
 | `export-next.ts` | The window after a zip export (B-030): what it says, and its "Don't show again" flag, kept the way the tour's seen flag is. |
+| `links.ts` | The product's name as the editor shows it, and the Help menu's links (Docs, GitHub, npm) and version line. One place for each address. |
+| `site.ts` | The origin the built editor is served from, from the host's build variables, so the link-preview tags in `index.html` are absolute. `vite.config.ts` calls it; it has no imports. |
 | `layers.ts` | Selection layers as the editor reads them (B-033): a layer's painted `cells`, and the layer types joined for a notice. Every question about "the painted cells" asks it of every layer. |
 | `orphans.ts` | The destructive re-derive: at-risk before, orphaned after (**E12**). |
 | `reseed.ts` / `seed.ts` | Seed, both salts, the load flags, and the memorable seed generator. |

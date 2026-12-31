@@ -14,8 +14,16 @@
   with the rule taking over. Pressing one shows the preview at exactly that
   bound; bounds are inclusive, so the rule it names applies there.
 
+  **The product's name leads the bar** (improvement plan, Phase 0, block 1;
+  Pol, D-02 A): the word, in the section-header type, as the page's `h1`. A
+  visitor could not tell what product they were in, and a name nobody has to
+  open a menu to see is the point. It is here and not in the sidebar's bar
+  because that one is full (at 375px it has no room for "?" beside a labelled
+  Undo). The page had no `h1`; this is the one thing that names all of it.
+  Interim: the real mark replaces the word in Phase 2.
+
   **Decorations mode** (`decorations.ts`). The Page | Decorations switch leads
-  the bar, because it decides what every other control means. In Decorations
+  the controls, because it decides what every other control means. In Decorations
   the width readout, breakpoints and size presets go: a decoration's width is
   its container's or `columns * cellSize`, not a width the preview chooses. In
   their place: Gallery | Placement, an (i) for "How decorations work", and
@@ -39,6 +47,7 @@
 -->
 <script lang="ts">
   import type { ResponsiveRule } from "@vit-foundation/gen-tilesets";
+  import { PRODUCT_NAME } from "../../links.js";
   import Button from "../ui/Button.svelte";
   import Explainer from "../ui/Explainer.svelte";
   import Hint from "../ui/Hint.svelte";
@@ -95,6 +104,7 @@
 
 <div class="top-bar">
   <div class="where">
+    <h1 class="name t-section">{PRODUCT_NAME}</h1>
     <WidthChoices choices={modes} chosen={preview.mode} onChoose={(m) => (preview.mode = m)} label="Preview as" />
 
     {#if preview.mode === "decorations"}
@@ -263,6 +273,12 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-4) var(--space-7);
+  }
+
+  /* One line, never broken or shrunk: when the bar is short of room its controls wrap, not its name. */
+  .name {
+    flex: none;
+    white-space: nowrap;
   }
 
   /* The (i) belongs to the view switch it explains, so it sits against it. */

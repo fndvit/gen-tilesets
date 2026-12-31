@@ -1,11 +1,11 @@
 ---
 title: sections/SidebarTopBar.svelte
-description: The sidebar's top bar, with New, Import, Export, Undo and "?", aligned with the preview's top bar.
+description: The sidebar's top bar, with New, Import, Export, Undo and the "?" Help menu, aligned with the preview's top bar.
 sidebar:
   order: 44
 ---
 
-**Written from:** `apps/editor/src/lib/sections/SidebarTopBar.svelte`, `export-next.ts`, and its call site in
+**Written from:** `apps/editor/src/lib/sections/SidebarTopBar.svelte`, `export-next.ts`, `links.ts`, and its call site in
 `App.svelte`.
 
 ## Overview
@@ -16,12 +16,35 @@ and one hairline runs under both.
 
 - Left: **New** (opens App's [New tileset](/editor/new-tileset/) popup), **Import** ([import panel](/editor/import-panel/)),
   and **Export**, the area's one primary, a [Split button](/editor/ui-split-button/).
-- Right, grouped in `.history`: **Undo** (E6), then **"?"**, an [Icon button](/editor/ui-icon-button/)
-  with the `help` icon, labelled "Show the tour" (`aria-haspopup="dialog"`). It starts a replay of
-  the [tour](/editor/tour-dialog/) through `onTour`, passing itself so focus returns to it. "?"
-  sits with Undo, not with the document's actions, because it changes nothing in the file. One
-  group, so the two stay together; its `margin-left: auto` keeps it at the right when it wraps onto a
-  row of its own (320px).
+- Right, grouped in `.history`: **Undo** (E6), then **"?"**, the **Help** menu: a
+  [Menu](/editor/ui-menu/) whose trigger is an Icon button with the `help` icon, labelled "Help"
+  (`aria-haspopup="menu"`). "?" sits with Undo, not with the document's actions, because it
+  changes nothing in the file. One group, so the two stay together; its `margin-left: auto` keeps
+  it at the right when it wraps onto a row of its own (320px).
+
+### The Help menu
+
+Improvement plan, Phase 0, block 1 (Pol, D-02 A). Until then "?" was a single button, Show the
+tour (B-017 O3c), and the editor had no link out of it except after a zip export. The menu holds:
+
+| Item | Icon | What it does |
+| --- | --- | --- |
+| Show the tour | `play` | Starts a replay of the [tour](/editor/tour-dialog/) through `onTour`. |
+| Docs | `external` | Opens the getting-started guide in a new tab. |
+| GitHub | `external` | Opens the repository in a new tab. |
+| npm | `external` | Opens the package's page in a new tab. |
+
+Under them, one caption line: "Package version 0.13.0", from `versionNote(ENGINE_VERSION)`. The
+three links and the caption's wording are [links.ts](/editor/links/)'s.
+
+- **Focus still returns to "?" after a replay.** `onTour` needs the button, and `Menu` owns it,
+  so the menu is wrapped in a `display: contents` span (`helpPart`) and Show the tour finds the
+  button in it, the way `refocusExport` finds Export's. `onTour`'s contract and `App.svelte` are
+  unchanged. Rejected: a bindable `element` on `Menu`, a second way to reach a trigger that
+  `MenuTrigger.attach` already covers for a custom one.
+- **No guard against a second tour** is needed: while one runs, the editor is inert behind its
+  modal dialog.
+- The list right-aligns with "?" and opens into the sidebar. At 375px it stays inside the window.
 
 **Undo has two forms.** Above 40rem it is a tertiary Button with its word. At 40rem and below it
 is an Icon button labelled "Undo", because at 375px the bar has no room for "?" beside the word
@@ -75,7 +98,7 @@ flag are [export-next.ts](/editor/export-next/)'s.
 | --- | --- | --- |
 | `onNew` | `() => void` | Opens the [New tileset](/editor/new-tileset/) popup (App's `askingNew`). |
 | `draft` | `boolean` | Whether the preview draws a draft (App's `drawn !== null`), passed to Export image for its advisory. |
-| `onTour` | `(trigger: HTMLElement) => void` | "?" was pressed. App keeps `trigger` as `tourTrigger` and sets `touring = "replay"`. No guard against a second tour is needed: while one runs, the editor is inert behind its modal dialog. |
+| `onTour` | `(trigger: HTMLElement) => void` | Show the tour was chosen in the Help menu. `trigger` is the "?" button. App keeps it as `tourTrigger` and sets `touring = "replay"`. |
 
 These actions used to sit in the [sidebar footer](/editor/sidebar-footer/), which now holds only
 the seed controls.

@@ -25,7 +25,7 @@ stop it.
 
 | Export | What |
 | --- | --- |
-| `GETTING_STARTED_URL` | The getting-started guide's source on GitHub. No docs site is deployed, so it links the way the package README does; one constant, so a docs site changes it in one place. |
+| `GETTING_STARTED_URL` | The getting-started guide's source on GitHub. No docs site is deployed, so it links the way the package README does; one constant, so a docs site changes it in one place. The Help menu's Docs link reads it too ([links.ts](/editor/links/)). |
 | `INSTALL_COMMAND` | `npm install @vit-foundation/gen-tilesets`. The name, no version: npm writes the current one into the user's `package.json`, and consumers pin it from there. |
 | `HIDE_KEY` | `gen-tilesets.editor.exportNextHidden`, namespaced like the tour's `SEEN_KEY`. |
 | `hideStore(storage?)` | `{ get(), set() }`: `get()` is true once Don't show again was pressed; `set()` records it. |

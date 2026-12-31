@@ -13,9 +13,9 @@ sidebar:
 paper" (2026-11-06) they are one outline family, Lucide's paths (ISC licence), on a 24-unit grid,
 drawn at 16px with a 1.5px stroke and round caps and joins.
 
-There are twenty-four: `fold`, `up`, `down`, `plus`, `close`, `trash`, `reseed`, `undo`, `import`,
+There are twenty-six: `fold`, `up`, `down`, `plus`, `close`, `trash`, `reseed`, `undo`, `import`,
 `upload`, `export`, `new`, `more`, `grip`, `swap`, `archive`, `image`, `check`, `info`, `help`,
-`alert`, `eye`, `eye-off` and `copy`.
+`alert`, `eye`, `eye-off`, `copy`, `play` and `external`.
 
 ## In detail
 
@@ -44,10 +44,12 @@ There are twenty-four: `fold`, `up`, `down`, `plus`, `close`, `trash`, `reseed`,
 | `image` | The tileset as a PNG: Export's Image (.png)… |
 | `check` | Done |
 | `info` | An advisory: a `Notice` of kind `advisory`, and an inline advisory |
-| `help` | Show the tour: the top bar's "?" (B-017; Lucide circle-help) |
+| `help` | Help: the top bar's "?", which opens the Help menu (B-017, then Phase 0 block 1; Lucide circle-help) |
 | `alert` | A failure: a `Notice` of kind `failure`, drawn in `--color-danger` |
 | `eye` / `eye-off` | An operation drawn in the preview / hidden from it: the operation card's hide toggle (batch 02 T-02) |
 | `copy` | Copy to the clipboard: the install command in "Your tileset is downloading", after Export (batch 03 T-08; Lucide copy) |
+| `play` | Start something that then runs by itself: the Help menu's Show the tour (Phase 0 block 1; Lucide play) |
+| `external` | A link that leaves the editor and opens in a new tab: the Help menu's Docs, GitHub and npm (Phase 0 block 1; Lucide external-link) |
 
 ### Invariants
 

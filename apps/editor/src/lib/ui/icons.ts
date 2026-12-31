@@ -91,7 +91,7 @@ export const ICONS = {
   check: icon("M20 6 9 17l-5-5"),
   /** An advisory: something worth knowing that blocks nothing (a notice, an inline advisory). */
   info: icon("M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 16v-4M12 8h.01"),
-  /** Show the tour (B-017). Lucide circle-help. */
+  /** Help: the menu with Show the tour and the links out (B-017, then Phase 0 block 1). Lucide circle-help. */
   help: icon("M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01"),
   /** A failure: something that did not work (a picture that did not load). */
   alert: icon("m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3M12 9v4M12 17h.01"),
@@ -111,6 +111,10 @@ export const ICONS = {
     "M10 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2Z" +
       "M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2",
   ),
+  /** Start something that then runs by itself: the Help menu's Show the tour. Lucide play. */
+  play: icon("m6 3 14 9-14 9V3Z"),
+  /** A link that leaves the editor and opens in a new tab (the Help menu). Lucide external-link. */
+  external: icon("M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"),
 } as const satisfies Record<string, IconDef>;
 
 export type IconName = keyof typeof ICONS;

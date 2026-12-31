@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
+import { siteOrigin, withOrigin } from "./src/site.ts";
 
 /**
  * **Invariant E2** — *the editor's preview component and its `engineVersion`
@@ -21,8 +22,20 @@ const enginePkg = JSON.parse(
   readFileSync(new URL("../../packages/tileset/package.json", import.meta.url), "utf8"),
 ) as { version: string };
 
+/**
+ * Fills `%SITE_ORIGIN%` in `index.html`, so the link-preview tags are absolute
+ * and point at the deployment being built (`src/site.ts` has the reasoning and
+ * both functions; this is only the hook). `transformIndexHtml` runs for the dev
+ * server too, where no Vercel variable is set and the production address
+ * stands in.
+ */
+const siteOriginPlugin: Plugin = {
+  name: "site-origin",
+  transformIndexHtml: (html) => withOrigin(html, siteOrigin(process.env)),
+};
+
 export default defineConfig({
-  plugins: [svelte()],
+  plugins: [svelte(), siteOriginPlugin],
   define: {
     __ENGINE_VERSION__: JSON.stringify(enginePkg.version),
   },

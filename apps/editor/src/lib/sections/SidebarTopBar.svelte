@@ -4,8 +4,11 @@
   (iteration 2). One hairline runs under both.
 
   Left, the document: New, Import and Export, Export being the area's one
-  primary. Right, the edit history, Undo, then "?" (Show the tour, B-017 O3c),
-  which is not a document action either. The document's actions come first
+  primary. Right, the edit history, Undo, then "?" (Help), which is not a
+  document action either. "?" was Show the tour alone (B-017 O3c); it is now a
+  `Menu` holding that, the links out of the editor and the package version
+  (improvement plan, Phase 0, block 1; Pol, D-02 A), because the editor had no
+  way out and no name. `links.ts` holds what it lists. The document's actions come first
   (Pol, X1), and Export's menu then opens left-aligned under it, inside the
   sidebar. They moved here from the footer, which now holds only the seed, so
   "what happens to the file" and "how it is drawn" are two places instead of
@@ -47,12 +50,15 @@
   import { exportZip } from "../../download.js";
   import { COPY_LABELS, GETTING_STARTED_URL, INSTALL_COMMAND, copyText, hideStore, type CopyState } from "../../export-next.js";
   import { exportedEmpty } from "../../advisories.js";
+  import { ENGINE_VERSION } from "../../document.js";
   import { drawsNothing } from "../../export.js";
+  import { HELP_LINKS, versionNote } from "../../links.js";
   import { notices } from "../../notices.svelte.js";
   import { session } from "../../session.svelte.js";
   import ImportPanel from "../ImportPanel.svelte";
   import Button from "../ui/Button.svelte";
   import IconButton from "../ui/IconButton.svelte";
+  import Menu, { type MenuItem } from "../ui/Menu.svelte";
   import Popup from "../ui/Popup.svelte";
   import SplitButton from "../ui/SplitButton.svelte";
   import ExportImage from "./ExportImage.svelte";
@@ -68,7 +74,30 @@
 
   let { onNew, draft, onTour }: Props = $props();
 
-  let help = $state<HTMLButtonElement | undefined>(undefined);
+  /**
+   * A handle on the Help menu, for its button: the tour returns focus to "?"
+   * when a replay ends, so `onTour` needs the element, and `Menu` owns it. The
+   * same `display: contents` handle Export has (`exportPart`). Rejected: a
+   * bindable `element` on `Menu`, a second way to reach a trigger that
+   * `MenuTrigger.attach` already covers for a custom one.
+   */
+  let helpPart = $state<HTMLElement | null>(null);
+
+  /**
+   * Help: the tour, then the ways out, in `links.ts`'s order. No guard against
+   * a second tour: while one runs, the editor behind its modal dialog is inert.
+   */
+  const helpItems: MenuItem[] = [
+    {
+      label: "Show the tour",
+      icon: "play",
+      onSelect: () => {
+        const trigger = helpPart?.querySelector("button");
+        if (trigger) onTour(trigger);
+      },
+    },
+    ...HELP_LINKS.map((link) => ({ ...link, icon: "external" as const })),
+  ];
 
   let imaging = $state(false);
 
@@ -152,7 +181,7 @@
   -->
   <!--
     "?" sits with Undo, not with New, Import and Export: it changes nothing in
-    the file (DESIGN_SYSTEM.md, '"?" (Show the tour)'). One group, so
+    the file (DESIGN_SYSTEM.md, '"?" (Help)'). One group, so
     `space-between` keeps the two together at the right when the bar wraps.
   -->
   <div class="history">
@@ -173,8 +202,9 @@
     <span class="undo-narrow">
       <IconButton icon="undo" label="Undo" disabled={!session.canUndo} onclick={() => session.undo()} />
     </span>
-    <!-- No guard against a second tour: while one runs, the editor behind its modal dialog is inert. -->
-    <IconButton icon="help" label="Show the tour" haspopup="dialog" bind:element={help} onclick={() => help && onTour(help)} />
+    <span class="help" bind:this={helpPart}>
+      <Menu label="Help" icon="help" items={helpItems} note={versionNote(ENGINE_VERSION)} />
+    </span>
   </div>
 </div>
 
@@ -260,7 +290,8 @@
     margin-left: auto;
   }
 
-  .export {
+  .export,
+  .help {
     display: contents;
   }
 

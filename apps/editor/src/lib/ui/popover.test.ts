@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { keepInside, placeAt, placeBeside, placeOnLargerSide, pressedOutside } from "./popover.js";
+import { keepInside, menuRoom, placeAt, placeBeside, placeOnLargerSide, pressedOutside } from "./popover.js";
 
 const viewport = { width: 1000, height: 800 };
 const anchor = { top: 100, bottom: 130, left: 40, right: 140 };
@@ -13,6 +13,20 @@ describe("placeAt", () => {
     const low = { ...anchor, top: 650, bottom: 680 };
     expect(placeAt(low, viewport, 200)).toEqual({ top: 650, left: 40, right: 860, up: true });
     expect(placeAt(low, viewport, 100).up).toBe(false);
+  });
+});
+
+describe("menuRoom", () => {
+  it("grows with the items, and by one line for a caption", () => {
+    expect(menuRoom(2, false)).toBe(96);
+    expect(menuRoom(3, false) - menuRoom(2, false)).toBe(40);
+    expect(menuRoom(4, true)).toBeGreaterThan(menuRoom(4, false));
+  });
+
+  it("opens a four-item menu with a caption upward only near the window's foot", () => {
+    const room = menuRoom(4, true);
+    expect(placeAt(anchor, viewport, room).up).toBe(false);
+    expect(placeAt({ ...anchor, top: 650, bottom: 680 }, viewport, room).up).toBe(true);
   });
 });
 

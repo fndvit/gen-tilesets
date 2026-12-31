@@ -1,6 +1,6 @@
 ---
 title: preview/PreviewTopBar, WidthChoices
-description: The preview's one bar. It shows the width and one button per breakpoint bound at the left; the Grid switch, the size presets with Fill and the background swatch at the right.
+description: The preview's one bar. It shows the product's name, the width and one button per breakpoint bound at the left; the Grid switch, the size presets with Fill and the background swatch at the right.
 sidebar:
   order: 55
 ---
@@ -14,6 +14,11 @@ The preview column is one top bar over the picture area (Figma *UI top*, in fram
 502:956). Figma also has a bottom bar, *UI Bottom*, for the breakpoints; Pol moved them into the
 top bar (Stage 2): "So there is only the top UI". The bar stays put; only the picture scrolls.
 
+- **First, the product's name.** "Tilefall", in the section-header type (`.t-section`), as the
+  page's one `h1` (improvement plan, Phase 0, block 1; Pol, D-02 A). The text is `PRODUCT_NAME` in
+  [links.ts](/editor/links/). It is here and not in the sidebar's bar because that one is full.
+  It never wraps or shrinks: when the bar is short of room its controls wrap. Interim: the real
+  mark replaces the word in Phase 2.
 - **Left, where the width is.** "Current preview size: 860 px". Hovering it explains that a
   resize changes nothing in the file, how far the picture is zoomed to fit, and which rules hold.
   Then "Breakpoints" and one button per bound the file's rules name. The black one is the range
@@ -72,6 +77,10 @@ The Placement strip's max and anchor are the exception, and are documented with 
   chips wide (`2 × --width-chip-w`) from the outside, so `Toggle` itself is unchanged.
 - **Reflow:** the bar, its two halves and the button rows wrap on a narrow column, so nothing scrolls
   sideways at 320px. At 1024 and 600 the bar takes two rows (114px); Pol accepted it in P4.
+- **What the name costs in width** (measured with Mosaic open, which has no breakpoints): in Page
+  mode the bar is one row from a 1220px window up; before the name it was one row at 1152px.
+  Placement is one row at 1152px and up, as before. The Gallery wraps below 1920px, as before.
+  A file with breakpoints adds their buttons and wraps sooner, as it always did.
 
 ### Callers
 

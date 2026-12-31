@@ -1,6 +1,6 @@
 ---
 title: ui/Menu.svelte
-description: A "more actions" button that opens a short, keyboard-navigable list of actions.
+description: A "more actions" button that opens a short, keyboard-navigable list of actions and links.
 sidebar:
   order: 68
 ---
@@ -17,6 +17,10 @@ Move later and Delete (and since Stage 2, a palette entry's Change tile, Move ea
 and Remove): the card then reads as what the operation does, not as the things that
 can be done to it.
 
+Since the improvement plan's Phase 0 (block 1) it is also the sidebar top bar's **Help** menu:
+the trigger is "?" (`icon="help"`), three of its items are links that leave the editor, and a
+caption line under the items gives the package version.
+
 ## Try it
 
 The real component from `apps/editor`, rendered alone. Its second item is disabled, as Move later is on the last operation.
@@ -30,10 +34,12 @@ The real component from `apps/editor`, rendered alone. Its second item is disabl
 | Prop | Type | Notes |
 |---|---|---|
 | `label` | `string` | The button's accessible name, also the list's. |
-| `items` | `MenuItem[]` | `{ label, icon, onSelect, disabled? }`, in order. |
+| `items` | `MenuItem[]` | In order. Each is a `MenuAction`, `{ label, icon, onSelect, disabled? }`, or a `MenuLink`, `{ label, icon, href }`. Labels must differ: they are the list's keys. |
 | `align` | `"left" \| "right"` | Default `"right"`. Which edge of the anchor the list lines up with. |
 | `anchor` | `HTMLElement` | What the list is placed against. Defaults to the trigger. |
 | `trigger` | `Snippet<[MenuTrigger]>` | A button of the caller's own in place of the ⋯ icon button. It gets `{ open, toggle, attach }`: `{@attach attach}` on the button, `toggle` on its click, `open` for `aria-expanded`. |
+| `icon` | `IconName` | Default `"more"`. The default trigger's icon: `"help"` for the Help menu. |
+| `note` | `string` | One caption line under the items, read as the menu's description. |
 
 ### Behaviour
 
@@ -59,3 +65,24 @@ The real component from `apps/editor`, rendered alone. Its second item is disabl
   opens under the control and lines up with its left edge, while Escape and the refocus after an
   action still go to the chevron. The trigger is a snippet rather than an exported `show`/`close`
   so that opening, closing and refocusing stay in `Menu`.
+- **A link item** is an `<a role="menuitem">` with `target="_blank"` and
+  `rel="noopener noreferrer"`, as in the WAI-ARIA "navigation menu button" example. Its name ends
+  in a visually hidden "(opens in a new tab)" (WCAG 3.2.5), and the caller gives it the `external`
+  icon. The arrow keys, Home, End, Escape and Tab treat it as any item. Enter follows it by
+  itself; the list presses it on Space, because in a menu both keys run an item. Activating it
+  closes the list and returns focus to the button, so focus is there when the user comes back
+  from the new tab. It is drawn as an item: ink, no underline.
+  Rejected: a button calling `window.open`. An anchor can be middle-clicked, its address can be
+  copied, and no popup blocker has a say.
+- **`note`** is drawn under the items, after a hairline, in muted `.t-console`. It is outside the
+  `role="menu"` element, which may hold only menu items, and tied to it by `aria-describedby`: it
+  is read once when the menu opens and is never an arrow-key stop. The panel that is placed and
+  painted is therefore a wrapper, and the `role="menu"` list sits inside it.
+
+### Checked by hand
+
+No component test exists (`.svelte` files cannot be unit-tested here). The Help menu was driven
+with a Playwright probe at 1440px and 375px: opening by click, Enter and Space; the arrow keys,
+Home, End, Escape, Tab and a press outside; each link by Enter, Space and click, which opened a
+new tab at its address and left focus on "?"; and Show the tour, after which focus returns to
+"?".
