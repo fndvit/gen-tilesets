@@ -288,3 +288,141 @@ Found:
 Not done: nothing.
 
 Next session starts with: **block 2, implement**, as the entry above says. No open decision.
+
+## 2026-12-31 · Phase 0 · block 2 · implement
+
+Did:
+- cb5e2c2: block 2, docs that tell the truth, and deployed.
+  - **Deployed (D-04 A).** New `scripts/build-site.mjs` and root script `build:site`: builds the
+    editor, builds the docs, copies the docs' output to `apps/editor/dist/docs`. `vercel.json`
+    runs it. `apps/docs/astro.config.mjs`: `base: "/docs"`, `site`, a tab icon, title
+    "gen-tilesets".
+  - **Sidebar for a user (D-05 A).** Start here, Guides, API reference, Internals. New
+    `internals.mdx` holds the old front page's contributor text and lists the 159 contributor
+    pages, built from the content collection by `src/components/InternalsIndex.astro`.
+    `index.mdx` is rewritten for someone using the package.
+  - **False statements fixed.** Neither substrate puts tiles in server-rendered HTML (both
+    READMEs, twice each; `options.md`, four lines). The schema version without its number
+    (`getting-started.md`). The missing `import raw` (`decorations.md`).
+  - **No build step.** A complete `index.html` in the getting-started guide and one for a
+    decoration in the decorations guide, both from `esm.sh` at 0.13.0; the same page in both
+    READMEs. A plain-page example for `avoid` in the hosting guide.
+  - **B-045's three gaps.** The Observable Framework row, a band as wide as the window, and why
+    `provider` must stay the same object.
+  - **The editor's links.** `links.ts` owns `DOCS_URL` (`/docs/`, Help's Docs) and
+    `GETTING_STARTED_URL` (the post-export window), both site-relative. `export-next.ts` lost its
+    constant. `SidebarTopBar.svelte`: two import lines.
+  - **Three new checks.** `apps/docs/scripts/links.ts` (in the docs build, so in CI),
+    `scripts/docs.test.mjs` (in `pnpm test`), `apps/demo/scripts/newcomer/no-build.mjs` (run by
+    hand; it needs the network).
+  - Two change entries, `block-2-docs.md` and `block-2-package.md`. Updated `ARCHITECTURE.md`,
+    `DESIGN_SYSTEM.md`, `RELEASING.md` and three module pages.
+- Pushed `improve-phase-0` (approved with this session's plan). No pull request.
+
+Pol's answers in this session, asked before the plan:
+- Contributor pages: **the same sidebar on every page**. The Internals page is their index. The
+  cost was stated and accepted: a contributor page has no tree of its neighbours and no
+  previous/next links. The other option was a sidebar that switches inside Internals.
+- Docs site title: **"gen-tilesets" until block 5**, as the plan puts the docs title in the
+  rename block. The front page says the editor's name for the product is Tilefall.
+
+Checked:
+- The state matched the repository at the start: branch, clean tree, 8d81b27, no pull request.
+- **The audit's `avoid` miss, reproduced** on 0.13.0 from `esm.sh`, in Chrome, with Mosaic. The
+  share of coloured pixels under the heading: 0.603 with no `avoid`; 0.603 with the heading in a
+  sibling of the host; 0.000 with the heading inside the host, with `data-tileset-wrapper` on
+  the host, and with the heading passed as an element. It is by design, not a defect.
+- **The audit's decoration overflow, reproduced:** `rows: 3` at the file's 60 px in a host with
+  `height: 60px` draws a 180 px canvas over the text below. With no fixed height the host grows
+  and nothing overlaps. `cellSize: 40` and `--tile-size: 40px` on the host both give 40 px tiles.
+- Each example before it went into a guide: the hosting example (0.000 under the heading), the
+  band (1100 px wide in a 1100 px window, from a 600 px column), jsDelivr at both addresses, and
+  a page opened from `file://` (Chrome refuses the fetch; no canvas).
+- `pnpm test` (795 + 776 + 15 passed), `pnpm typecheck` (0 errors in all three), `pnpm changelog
+  check` (36 entries), the package build, the docs build ("all 172 source files have a page";
+  "91502 internal links in 372 pages, all under /docs and all there (3 known dead)").
+- The link check fails when it should: with `middleware.ts` taken away, the build stopped on
+  links outside `/docs`.
+- `pnpm --filter @vit-foundation/tileset-demo no-build` against the dev server: "tiles drew" for
+  both guides, beside a real export. With the guide's selector misspelled on purpose it failed
+  ("no canvas was mounted"); put back.
+- `pnpm build:site`, then the editor's `vite preview`, and a Playwright probe, 17 of 17: Help's
+  Docs has the address `/docs/` and opens a rendered page titled gen-tilesets; the sidebar is
+  exactly Start here, Guides (seven), API reference, Internals; the front page's editor link
+  opens this site's editor; the export window's link opens the rendered guide, which has the No
+  build step section; a link written without the base lands on its heading; Internals lists 6,
+  20, 21 and 112 pages and one opens; the Tileset story draws with its images from
+  `/docs/tiles/`; the search index answers; `/docs` without the slash answers; no 404 and no
+  console error.
+- Step counts on the dev server: 14, 19, 5, not paste-ready. Unchanged.
+- **On the preview deployment**, after the push
+  (`https://gen-tilesets-editor-git-improve-phase-0-fndvit.vercel.app`): Vercel's build
+  succeeded and CI's `check` succeeded on cb5e2c2. `/`, `/docs/`, `/docs`,
+  `/docs/guides/getting-started/`, `/docs/internals/` and `/docs/favicon.svg` answer 200. The
+  same 17-check probe passes against it, so the editor's link opens a rendered page there.
+- Not checked: the docs in a browser other than Chrome; the docs on a phone; the READMEs as
+  GitHub and npm draw them.
+
+Found:
+- **A `/docs` base breaks every link in the content, and nothing checked links.** The pages write
+  about 1,470 links as `/guides/…` in 284 files, and Astro leaves them as written. The brief
+  calls "the build's link check" the safety net; there was none. Both are built now
+  (`src/base-links.ts` from `src/middleware.ts`; `scripts/links.ts`). No contributor page was
+  edited.
+- **Astro 7's default Markdown processor does not run `markdown.rehypePlugins`.** They need
+  `@astrojs/markdown-remark` installed and switch every page to the older processor. That is why
+  the base is added to the rendered HTML, in middleware, and not in a Markdown plugin. It also
+  covers `.mdx` tags, TypeDoc's pages and the dev server.
+- **Three dead links are older than this block**, and are named in `scripts/links.ts` with the
+  reason: `/editor/operation-header/` (six contributor pages link to a module page that was never
+  written; contributor pages are outside this block) and two that TypeDoc's generated index
+  writes. The list fails the build if an entry comes back to life or stops being linked.
+- **Version pins in Markdown are typed, and a test holds them.** The brief says snippets take
+  the version from `__ENGINE_VERSION__`. A README has no build step, so `scripts/docs.test.mjs`
+  fails when a pinned version differs from `package.json`. This is my reading of "never typed by
+  hand" for Markdown. Its cost: a version bump fails `pnpm test` until the two READMEs and two
+  guides name the new version, and the no-build page cannot be run against the CDN until that
+  version is published. `RELEASING.md` says both.
+- **A plain page can switch the development checks on.** A CDN serves the production build,
+  which reports nothing, and `esm.sh`'s `?dev` does not change that. But `dev.ts` reads
+  `globalThis.process.env.NODE_ENV`, so one line before the module script turns the checks on
+  (seen on `esm.sh` and jsDelivr: a misspelled option throws). The guide says so. This documents
+  what `dev.ts` calls a provisional answer; if that expression changes, the guide's line changes
+  with it.
+- **Mosaic's own tiles trigger the development warning.** With the checks on, a page that draws
+  an export of Mosaic logs 'Tile "t3" asset "a1" is 12px, drawn at 64px. Export it at 64px or
+  larger' for its SVGs, which declare `width="12"`. Anyone using Mosaic in a Vite dev build sees
+  the same. Not this block's; a backlog candidate (the warning for a vector picture, or the
+  templates' declared sizes).
+- **Nothing warns when an `avoid` selector matches nothing**, in any build. The guide says so
+  plainly. A backlog candidate for the close session.
+- **The provider note is narrower than B-045 words it.** From `provider.ts` (`DrawableCache`):
+  a new provider function makes the renderer ask again for every picture, restarts a lazy
+  provider's work, and reports a throwing or rejecting provider again. A picture whose file is
+  missing is reported once either way. The guide says the first three.
+- **The front page's tab title is "gen-tilesets | gen-tilesets"**: Starlight joins the page's
+  title and the site's. Left as it is; block 5 renames both.
+- **Docs search still returns contributor pages.** Hiding them needs a flag per page. Left for
+  Phase 2, when the site is restructured.
+- **In the editor's dev server the Docs link has no target** (the dev server answers `/docs/`
+  with the editor itself). `pnpm build:site` and the editor's `preview` are the local way to see
+  it; `links.ts` says so.
+- The docs build is 43 MB of the site's 46 MB. Vercel built it without a change to its settings,
+  so the Node version the plan worried about (22.18 or later, for `coverage.ts`) is met.
+- Still stale, and not this block's: `ARCHITECTURE.md` says of the DOM substrate "it is what SSR
+  emits" (false since 0.9.0, the same claim fixed in the user docs here), and
+  `docs/Batch-workflow.md` says `schemaVersion: 4`. Block 5 lists `ARCHITECTURE.md`.
+- Outside the brief's areas for this block: `apps/editor/src/links.ts` and its test (the brief
+  names `export-next.ts`), root `package.json`, `scripts/`, `vercel.json`, `RELEASING.md`.
+- A probe note for later sessions: Chrome asks for `/favicon.ico` by itself and logs a console
+  error with no address when it is missing. Report failed requests from the response, with
+  their address, and skip the console's "Failed to load resource" line.
+
+Not done:
+- No review by a second session.
+- Pol has not looked at the docs' front page, the Internals page or the "No build step"
+  section.
+
+Next session starts with: **block 2, review**, in a fresh session, against `brief.md` "Block 2"
+and this entry. Then block 3, implement; it reuses `no-build.mjs` and takes the HTML snippet
+from the getting-started guide's block. No open decision.
