@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { PRODUCT_NAME } from "./links.js";
 import { ORIGIN_PLACEHOLDER, PRODUCTION_ORIGIN, siteOrigin, withOrigin } from "./site.js";
 
 describe("siteOrigin", () => {
@@ -81,12 +82,18 @@ describe("index.html", () => {
 
   const inPublic = (path: string) => new URL(`../public${path}`, import.meta.url);
 
-  it("names the product in its title", () => {
+  it("titles the tab with the product's name alone", () => {
     const title = /<title>([^<]*)<\/title>/.exec(live)?.[1] ?? "";
-    expect(title.startsWith("Tilefall")).toBe(true);
+    expect(title).toBe(PRODUCT_NAME);
+    expect(meta("og:site_name")).toBe(PRODUCT_NAME);
+  });
+
+  it("titles the link preview with the name and a sentence, short enough not to be cut", () => {
+    // Not the tab's title: a preview prints `og:site_name` above this, so the bare name would repeat.
+    const title = meta("og:title");
+    expect(title.startsWith(`${PRODUCT_NAME}: `)).toBe(true);
+    expect(title.length).toBeGreaterThan(`${PRODUCT_NAME}: `.length);
     expect(title.length).toBeLessThanOrEqual(60);
-    expect(meta("og:title")).toBe(title);
-    expect(meta("og:site_name")).toBe("Tilefall");
   });
 
   it("says one thing in the description and in the link preview, short enough not to be cut", () => {

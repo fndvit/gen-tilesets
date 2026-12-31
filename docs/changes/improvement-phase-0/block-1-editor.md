@@ -5,7 +5,7 @@ Package: no
 
 ## What changed
 A visitor, and a link preview, can now tell what this is.
-- **Page head** (`apps/editor/index.html`): the title "Tilefall: living tile patterns for websites", a description, a theme colour, a tab icon, and Open Graph and Twitter tags, so a pasted link shows a name, a sentence and a picture. The sentence says only what exists today.
+- **Page head** (`apps/editor/index.html`): the tab's title "Tilefall" (the name alone; Pol, at the block's review), a description, a theme colour, a tab icon, and Open Graph and Twitter tags, so a pasted link shows a name, a sentence and a picture. The link preview's title keeps its longer form, "Tilefall: living tile patterns for websites". The description says only what exists today.
 - **The name**: "Tilefall" leads the preview's top bar, as the page's `h1`.
 - **Help menu**: "?" in the sidebar's top bar was Show the tour alone. It is now a menu: Show the tour, Docs, GitHub, npm (each opens a new tab), and the package version.
 - **Interim artwork** (`apps/editor/public/`): `favicon.svg` is a quarter tile from the gallery; `og.png` is Mosaic with the name on a card. Both are replaced by the real mark in Phase 2.

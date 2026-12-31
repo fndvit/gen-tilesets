@@ -61,7 +61,10 @@ is added; `VERCEL_PROJECT_PRODUCTION_URL` follows that by itself.
 ### The page head it serves
 
 `index.html` carries the title, the description, `theme-color`, three icon links, and the Open
-Graph and Twitter tags. Every sentence in it is true of what exists today. The pictures are in
+Graph and Twitter tags. Every sentence in it is true of what exists today. The tab's title is
+"Tilefall" alone (Pol, 2026-12-31). `og:title` keeps the sentence, "Tilefall: living tile
+patterns for websites": a link preview prints `og:site_name` above it, so the bare name there
+would say "Tilefall" twice. The pictures are in
 `apps/editor/public/`: `favicon.svg` (a copy of the gallery's `filled-quarter-pink.svg`),
 `favicon-32.png`, `apple-touch-icon.png` and `og.png` (1200 × 630, Mosaic with the name and one
 sentence on a card). They are interim (Pol, D-03 A) until the real mark arrives in Phase 2, and
@@ -75,7 +78,8 @@ the three PNGs are made by `apps/demo/scripts/identity.mjs`
 - `siteOrigin`: no Vercel variables; production; preview with and without a branch alias; empty
   variables; no trailing slash.
 - `withOrigin`: every placeholder is filled; a page with none throws.
-- `index.html`, through `withOrigin`: the title names the product and equals `og:title`; one
+- `index.html`, through `withOrigin`: the title is the product's name alone, as is
+  `og:site_name`; `og:title` is the name and a sentence, 60 characters at most; one
   description, 160 characters at most, equal to `og:description`; nothing about "one tag" or
   pasting, which the product cannot do yet; `og:url` and `og:image` absolute on the given origin;
   `og.png` exists and is the 1200 × 630 the tags state; the three icon files exist; a theme colour.

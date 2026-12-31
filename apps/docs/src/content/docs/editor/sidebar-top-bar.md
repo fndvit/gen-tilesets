@@ -34,7 +34,7 @@ tour (B-017 O3c), and the editor had no link out of it except after a zip export
 | GitHub | `external` | Opens the repository in a new tab. |
 | npm | `external` | Opens the package's page in a new tab. |
 
-Under them, one caption line: "Package version 0.13.0", from `versionNote(ENGINE_VERSION)`. The
+Under them, one caption line: "Package version" and the number, from `versionNote(ENGINE_VERSION)`. The
 three links and the caption's wording are [links.ts](/editor/links/)'s.
 
 - **Focus still returns to "?" after a replay.** `onTour` needs the button, and `Menu` owns it,

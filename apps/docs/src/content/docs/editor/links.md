@@ -27,7 +27,7 @@ This module holds the name and the addresses, so each is written once and a test
 | `PRODUCT_NAME` | `"Tilefall"`. The product's name only: the package is still `@vit-foundation/gen-tilesets` until the rename block, and code terms (`Tileset`, `TileState`, `TileAsset`) never change. |
 | `HelpLink` | `{ label, href }`. `label` is the menu item's words; `href` is absolute. |
 | `HELP_LINKS` | Docs, GitHub, npm, in the order a newcomer needs them. |
-| `versionNote(version)` | `"Package version 0.13.0"`. The line under the menu's items. |
+| `versionNote(version)` | `"Package version "` and `version`. The line under the menu's items. |
 
 ### The three links
 

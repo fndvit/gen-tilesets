@@ -39,7 +39,7 @@ import { fileURLToPath } from "node:url";
 const base = process.argv[2] ?? "http://localhost:5174/";
 const out = fileURLToPath(new URL("../../editor/public/", import.meta.url));
 
-/** The words on the card. The name is the product's; the sentence is `index.html`'s title, said in full. */
+/** The words on the card. The name is the product's; the sentence is the link preview's title (`og:title` in `index.html`), said in full. */
 const NAME = "Tilefall";
 const SENTENCE = "Living tile patterns for your website.";
 
