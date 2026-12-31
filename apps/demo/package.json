@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "shots:capture": "node scripts/capture.mjs",
     "shots:diff": "node scripts/diff.mjs",
-    "shots:readme": "node scripts/readme-shots.mjs"
+    "shots:readme": "node scripts/readme-shots.mjs",
+    "newcomer": "node scripts/newcomer/count-steps.mjs"
   },
   "dependencies": {
     "@vit-foundation/gen-tilesets": "workspace:*"

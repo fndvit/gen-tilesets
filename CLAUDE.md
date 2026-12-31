@@ -17,9 +17,13 @@ ordinary consumer of that package — its preview is a plain `<Tileset>`.
 | `packages/tileset`    | `@vit-foundation/gen-tilesets` — engine and renderer. **The only published package.** |
 | `apps/editor`         | The editor. Private, unpublished. Dev server on 5174.             |
 | `apps/demo`           | A fixture page for the renderer. Private, unpublished. Port 5173.  |
-| `docs/`               | Process docs: `Batch-workflow.md`, `batches/`, `changes/`. Not the docs site (`apps/docs`). |
+| `docs/`               | Process docs: `Batch-workflow.md`, `batches/`, `changes/`, `improvement/`. Not the docs site (`apps/docs`). |
+| `IMPROVEMENT_PLAN.md` | The plan to make this a product people choose (approved 2026-12-31): goal, findings, phases, decisions. Its state is `docs/improvement/STATE.md`. |
 
 For batch work (anything referencing a batch file in docs/batches/), read docs/Batch-workflow.md first.
+
+For improvement-plan work, read `docs/improvement/STATE.md` first, or start the session with
+`/improve`, which is the routine in `.claude/skills/improve/SKILL.md`.
 
 ## The specification is archived
 
