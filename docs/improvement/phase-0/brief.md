@@ -73,7 +73,7 @@ list a person can read. If you choose A or B, the next session adds the lines to
 its first commit; no other branch is open, so the "never edited by a task" reason (parallel
 conflicts) does not apply.
 
-Answer:
+Answer: **A** (Pol, 2026-12-31)
 
 ### D-02 (block 1) Where the name "Tilefall" shows in the editor
 Context: a visitor cannot tell what product they are in. The sidebar's top bar is already full: at
@@ -86,7 +86,7 @@ Context: a visitor cannot tell what product they are in. The sidebar's top bar i
 Recommendation: **A**, because a name nobody has to open a menu to see is the point, and the
 preview bar has the room. It is replaced by the real mark in Phase 2.
 
-Answer:
+Answer: **A** (Pol, 2026-12-31)
 
 ### D-03 (block 1) The picture and icon before the Phase 2 mark exists
 Context: a link pasted into Slack or a social post shows a title, a sentence and a picture. The
@@ -100,7 +100,7 @@ browser tab shows an icon. Tilefall's mark is yours to design in Phase 2.
 Recommendation: **A**, because a link with a picture is most of what "a front door" means today,
 and nothing made here is permanent.
 
-Answer:
+Answer: **A** (Pol, 2026-12-31)
 
 ### D-04 (block 2) Where the guides live on the web
 Context: the editor's "getting-started guide" link opens Markdown source on GitHub, because the
@@ -114,7 +114,7 @@ docs site is deployed nowhere.
 Recommendation: **A**, because Phase 2 wants `/docs` on the main site anyway, and it needs no new
 account or project. Its cost is a longer build.
 
-Answer:
+Answer: **A** (Pol, 2026-12-31)
 
 ### D-05 (block 2) What the public docs sidebar shows
 Context: today it lists 110 pages about the editor's source files and a "Review findings" page
@@ -128,7 +128,7 @@ before a visitor finds how to use the package.
 
 Recommendation: **A**.
 
-Answer:
+Answer: **A** (Pol, 2026-12-31)
 
 ### D-06 (block 4) The editor on a phone
 Context: below 40rem the sidebar fills the first screen and the picture is under it
@@ -142,7 +142,7 @@ Context: below 40rem the sidebar fills the first screen and the picture is under
 Recommendation: **A**. The block must keep keyboard order the same as reading order on every
 width (WCAG 2.4.3), which is the part to review.
 
-Answer:
+Answer: **A** (Pol, 2026-12-31)
 
 ### D-07 (block 5) A domain for Tilefall
 Context: on 2026-12-31 `tilefall.dev`, `.app`, `.org` and `.design` looked unregistered. Nothing is
@@ -154,7 +154,7 @@ reserved. Registering is yours to do.
 Recommendation: **B**, because the address a pasted tag loads from is the CDN's, not ours, so
 Phase 1 does not need the domain, while the name is worth holding today.
 
-Answer:
+Answer: **C**, and for longer than C says: no domain is registered until the end of the plan. (Pol, 2026-12-31)
 
 ### D-08 (block 5) Publishing the package under its new name
 Context: `@vit-foundation/tilefall` does not exist on npm. CI publishes by npm trusted publishing,
@@ -171,7 +171,9 @@ Recommendation: **C** with the numbering of A, because a release whose only chan
 gives users nothing, and Phase 1 is the first release with a reason to install. The plan's
 constraint still holds: nothing with a pasted tag ships before the new name does.
 
-Answer:
+Answer: None of the three as written: nothing is published until the end of the plan. (Pol, 2026-12-31)
+Read as **C** with the first Tilefall release moved from Phase 1 to the end. What that changes
+is in `log.md`, 2026-12-31, "answers recorded", and in the plan's decision 11.
 
 ### D-09 (block 5) Renaming the GitHub repository
 Context: the repository is `fndvit/gen-tilesets`. GitHub redirects the old address after a rename.
@@ -181,7 +183,7 @@ The npm trusted publisher names the repository, so the two must change together.
 
 Recommendation: **A**.
 
-Answer:
+Answer: **B**, for the same reason as D-08: "the first Tilefall release" is the one at the end of the plan. (Pol, 2026-12-31)
 
 ## Also needed from Pol
 

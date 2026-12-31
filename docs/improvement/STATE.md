@@ -1,6 +1,6 @@
 # Improvement plan: state
 
-Updated 2026-12-31 by the setup and Phase 0 kickoff session.
+Updated 2026-12-31 by the session that recorded Pol's answers to the Phase 0 brief.
 
 Read this first. The plan is `IMPROVEMENT_PLAN.md`; how sessions hand over is its section
 "Working across sessions". Start a session with `/improve`.
@@ -9,25 +9,32 @@ Read this first. The plan is `IMPROVEMENT_PLAN.md`; how sessions hand over is it
 
 Phase 0 "Tell the truth" · branch `improve-phase-0` (from `origin/dev`) · pull request not opened
 
-**Next step: none until Pol answers.** `phase-0/brief.md` has nine decisions with empty `Answer:`
-lines. D-01 to D-06 unlock blocks 1 to 4. D-07 to D-09 are for block 5 and can wait.
+**Next step: block 1, implement (identity).** Brief: `phase-0/brief.md`, "Block 1". Its decisions
+are answered: D-01 A, D-02 A, D-03 A. Its first commit adds the Phase 0 item to `BACKLOG.md`, as
+D-01 says.
 
-Once D-01 and a block's own decisions are answered, the next session implements that block,
-starting with block 1.
+All nine decisions are answered and the brief is frozen. D-01 to D-06 are A. D-07 to D-09 became
+one decision, the plan's decision 11: **nothing goes public until the end of the plan** (no npm
+publish, no domain, no repository rename). Read the log's "answers recorded" entry for what that
+changes in blocks 2, 3 and 5.
 
 ## Waiting on Pol
 
-- `phase-0/brief.md`: D-01 (all blocks), D-02 and D-03 (block 1), D-04 and D-05 (block 2),
-  D-06 (block 4), D-07 to D-09 (block 5).
-- Which branch Vercel publishes to production, and whether pull requests get preview deployments.
-- Registering a Tilefall domain and the unscoped npm name. Free on 2026-12-31, not reserved.
+- **Before block 2:** which branch Vercel publishes to production, and whether pull requests get
+  preview deployments.
+- **Before block 5:** whether the live editor is updated before the end of the plan. If it is,
+  then after the rename its export window gives code for `@vit-foundation/tilefall`, which is not
+  on npm until the end. The two ways out are to hold the live editor too, or to move the rename
+  to the end. Blocks 1 to 4 do not depend on this.
+- Nothing is registered: the domain and the unscoped npm name were free on 2026-12-31 and stay
+  unreserved until the end, by decision 11.
 - Optional: allow `git push` for `improve-*` branches in `.claude/settings.json`, as `batch-*` is.
 
 ## Phases
 
 | Phase | Status | Branch | Pull request |
 | --- | --- | --- | --- |
-| 0 Tell the truth | block 0 done; blocks 1 to 5 wait for answers | `improve-phase-0` | none yet |
+| 0 Tell the truth | block 0 done; decisions answered; block 1 is next | `improve-phase-0` | none yet |
 | 1 One paste | not started | | |
 | 2 The front door | not started; begins with Pol's visual direction | | |
 | 3 The page is the editor | not started | | |
@@ -39,11 +46,11 @@ starting with block 1.
 | Block | Analysed | Confirmed | Implemented | Reviewed | Tested |
 | --- | --- | --- | --- | --- | --- |
 | 0 Setup and kickoff | yes | yes (plan approved) | the commit that adds this file | no | step counts run; test, typecheck green |
-| 1 Identity | yes | waits on D-01, D-02, D-03 | | | |
-| 2 Docs, true and deployed | yes | waits on D-01, D-04, D-05 | | | |
-| 3 After export | yes | waits on D-01 | | | |
-| 4 Editor defaults | yes | waits on D-01, D-06 | | | |
-| 5 Rename to Tilefall | outline only; its own analysis comes first | waits on D-07, D-08, D-09 | | | |
+| 1 Identity | yes | yes (D-01, D-02, D-03: A) | | | |
+| 2 Docs, true and deployed | yes | yes (D-01, D-04, D-05: A); needs the Vercel answer | | | |
+| 3 After export | yes | yes (D-01: A) | | | |
+| 4 Editor defaults | yes | yes (D-01, D-06: A) | | | |
+| 5 Rename to Tilefall | outline only; its own analysis comes first | decisions answered (decision 11); the analysis is still Pol's to confirm | | | |
 
 ## Measurements
 

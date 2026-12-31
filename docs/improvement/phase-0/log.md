@@ -41,3 +41,49 @@ Not done:
 
 Next session starts with: read Pol's answers in `phase-0/brief.md`. If D-01, D-02 and D-03 are
 answered, implement block 1. If the answers changed a block's scope, say so before starting.
+
+## 2026-12-31 · Phase 0 · block 0 · answers recorded
+
+Did:
+- Wrote Pol's answers into the nine `Answer:` lines of `brief.md`. Pol gave them in the session,
+  not in the file. D-01 to D-06: A. D-07 to D-09: not as offered, see Found. The brief is now
+  frozen.
+- Added decision 11 to the Decisions table of `IMPROVEMENT_PLAN.md`.
+- Updated `STATE.md`.
+
+Checked:
+- The branch was `improve-phase-0`, clean, at 74fb9cc, as the last entry left it.
+- `packages/tileset/package.json` is `@vit-foundation/gen-tilesets` at 0.13.0, the version that
+  is on npm.
+- Only Markdown changed, so `pnpm test` and `pnpm typecheck` were not run again.
+
+Found:
+- Pol's words for D-07 to D-09: no new domain "until the end", "we won't publish anything until
+  the end", and the repository rename waits "for the same reason". No option said that. I read
+  "the end" as the end of the plan, not of Phase 0, because Pol set aside D-09's option A, which
+  is the end of Phase 0. That reading is mine.
+- What it changes, for the blocks that meet it:
+  - Blocks 2 and 3 are unaffected. Their no-build page loads `@vit-foundation/gen-tilesets@0.13.0`
+    from `esm.sh`, and that version is published, so their checks run as the brief says.
+  - Block 5 renames the package in the repository to a name that is not on npm until the end.
+    From then on, a check that loads the package from a CDN cannot pass against the real CDN.
+    Block 5's analysis must say what stands in for it (a packed tarball served locally is the
+    obvious candidate) and must keep the snippets' address correct for the day of publishing.
+  - Block 5 runs no outward step and prepares none for now: the npm publish, the deprecation, the
+    repository rename, the domain and the Vercel address all move to the end of the plan.
+  - Phase 1's "Done when" (a decoration on a blank page in 3 steps, no terminal) needs the web
+    component from a CDN. Until the end it can only be shown with the same stand-in. Phase 1's
+    kickoff must write its checks with that in mind.
+- Not settled, and asked of Pol: whether the live editor is updated before the end. If Phase 0
+  reaches the live editor after block 5, its export window gives code for a package that does
+  not exist yet. It does not touch blocks 1 to 4.
+- The plan's "Still open" item 2 calls registering the name "worth doing before the name appears
+  anywhere". Decision 11 accepts that risk: block 1 shows "Tilefall" in the editor while the
+  domain and the unscoped npm name are unreserved.
+
+Not done:
+- Vercel's production branch and preview deployments are still unknown. Block 2 needs them.
+- Nothing pushed. The branch is local.
+
+Next session starts with: block 1, implement. Its first commit adds the Phase 0 backlog item to
+`BACKLOG.md` (D-01 A). Before block 2, ask Pol the Vercel question if `STATE.md` still lists it.
