@@ -233,6 +233,29 @@ controls.
   what it is, install, examples, reference. Its plain look shows that clarity matters more than
   polish, so it sets our floor, not our ceiling.
 
+### Reference added after approval
+
+Added by Pol on 2026-12-31, after the plan was approved. It was not part of the audit, so the
+table, the comparisons and the lessons above do not include it. A phase that draws on it looks at
+it first.
+
+- **mozayk** (<https://mozayk.design/>), by Stellan Johansson, with shapes from shapes.gallery. In
+  its own words: "Browser-based mosaic generator for abstract grid compositions, animation, and
+  image-driven layouts."
+  - **Seen** (the first screen, in headless Chromium at 1440 × 900 on 2026-12-31; not operated):
+    the address opens straight into the tool, with no landing page before it. A sidebar with
+    Create, Export and Settings tabs sits beside one canvas. Create holds the canvas ratio (16:9,
+    1:1, 3:4, 9:16), grid density, Import image and Import video, Randomize layout and Randomize
+    all, a picker of 24 named shapes with "Add your own", sliders (shape mix, fill, distribution,
+    size, gap), a colour palette with themes and its own randomise buttons, a background, and
+    overlays. A strip under the canvas has frames and a frame rate.
+  - **Not seen:** the Export and Settings tabs, so what it exports is not recorded here. Nothing
+    on the first screen mentions a website, a package or code.
+  - **Where it bears on this plan** (judgement): it is the nearest neighbour found so far to
+    direction B, a pattern maker whose result is a picture. It has two things Findings 5 says we
+    lack, a palette and a shape gallery with names, so it is a reference for Phase 4, and for the
+    look of the site in Phase 2.
+
 ---
 
 ## Target experience
