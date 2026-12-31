@@ -271,3 +271,20 @@ Not done: nothing of this step.
 Next session starts with: **block 2, implement** (docs that tell the truth, and deployed).
 Brief: `phase-0/brief.md`, "Block 2"; also this log's "Vercel and shipping answers" entry, which
 says the editor's link to the guides should be relative. No open decision.
+
+## 2026-12-31 · Phase 0 · block 1 · approved
+
+Same session as the review above; Pol answered what it left for them.
+
+Did: recorded the approval in `STATE.md`. No code changed.
+
+Found:
+- Pol's words: "Approve everything (preview bar, block 1 wording, interim pictures)".
+- What that covers, as I read it: the preview's top bar being two rows below a 1218 px window in
+  Page mode; the description, the npm description and "Package version" in the Help menu; and
+  the tab icon and link picture as interim artwork until Phase 2 (D-03 A). The tab title was
+  already settled in the review.
+
+Not done: nothing.
+
+Next session starts with: **block 2, implement**, as the entry above says. No open decision.
