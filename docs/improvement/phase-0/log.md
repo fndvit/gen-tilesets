@@ -115,3 +115,91 @@ Found:
 Not done: nothing pushed.
 
 Next session starts with: block 1, implement, as the entry above says.
+
+## 2026-12-31 · Phase 0 · block 1 · implement
+
+Did:
+- b88d70b: added **B-047** to `BACKLOG.md`, the item every Phase 0 change entry cites (D-01 A).
+- 1f71be3: block 1, identity.
+  - `apps/editor/index.html`: title "Tilefall: living tile patterns for websites", a description,
+    theme colour, three icon links, Open Graph and Twitter tags. The description says only what
+    exists today; a test fails if the page mentions "one tag" or pasting.
+  - New `src/site.ts` and a `site-origin` plugin in `vite.config.ts`: `og:url` and `og:image` are
+    written as `%SITE_ORIGIN%/…` and filled at build time from Vercel's variables, so a preview
+    points at its own picture and a future domain needs no edit.
+  - "Tilefall" leads the preview's top bar as the page's `h1` (D-02 A).
+  - "?" is a Help menu: Show the tour, Docs, GitHub, npm, and "Package version 0.13.0". New
+    `src/links.ts` holds the name, the links and that wording. `Menu` gained link items, a
+    caption line (`note`) and an `icon` for its trigger; `popover.ts` gained `menuRoom`; two
+    icons, `play` and `external`.
+  - Interim artwork (D-03 A) in `apps/editor/public/`: `favicon.svg` (the gallery's
+    `filled-quarter-pink.svg`), `favicon-32.png`, `apple-touch-icon.png`, `og.png`. New
+    `apps/demo/scripts/identity.mjs` makes the three PNGs again.
+  - `packages/tileset/package.json`: `description`, `keywords`, `homepage`. Not `version`.
+  - `DESIGN_SYSTEM.md`, `ARCHITECTURE.md`, docs pages (two new: `editor/links.md`,
+    `editor/site.md`), and two change entries in `docs/changes/improvement-phase-0/`.
+- d782274: added mozayk (<https://mozayk.design/>) to the plan's Benchmark as a dated subsection,
+  "Reference added after approval". Pol asked for it during this session ("Add this to the
+  references"). It is outside block 1 and it edits `IMPROVEMENT_PLAN.md`, which a block session
+  otherwise never does; it is its own commit for that reason.
+- Pushed `improve-phase-0` to `origin` (Pol said yes in this session). No pull request.
+
+Checked:
+- `pnpm test` (795 + 773 + 12 passed), `pnpm typecheck` (0 errors), `pnpm changelog check`
+  (34 entries well-formed), the package build, and the docs build ("all 172 source files have a
+  page"). CI on the pushed commit: `check` succeeded.
+- Head tags, scripted: `site.test.ts` reads `index.html` through `withOrigin`. Also three real
+  `vite build` runs (preview variables, production variables, none) into the scratchpad, each
+  read by a script: title, description, absolute `og:url` and `og:image` on the expected origin,
+  no placeholder left, the four pictures in the output.
+- A Playwright probe on the dev server at 1440 px and 375 px, all passing: one `h1` saying
+  Tilefall, first in the bar, not clipped, 16.1:1; Help opens by click, Enter and Space; arrows,
+  Home, End, Escape, Tab and a press outside; each link by Enter, Space and click opened a new
+  tab **at its address** and left focus on "?"; Show the tour starts the replay and focus is on
+  "?" after Esc and after Skip tour; the menu stays inside the window at 375 px; the note is
+  6.5:1; no console errors.
+- The three link targets answer: the GitHub repository and the guide returned 200; the npm
+  registry returned 200 for the package (npmjs.com's own page shows a Cloudflare check to a
+  headless browser, so the probe confirmed only that the tab went to its address).
+- Step counts against the dev server: 14, 19, 5, not paste-ready. Unchanged.
+- On the preview deployment, which is public (no Vercel login):
+  `https://gen-tilesets-editor-git-improve-phase-0-fndvit.vercel.app`. The page's `og:image` is
+  that address's `/og.png`, which answers 200 and is byte-identical to the committed file; the
+  three icons answer 200; the same probe passes against it.
+- Looked at `og.png` and the menu's screenshot by eye. Not checked: how Slack or a social site
+  actually draws the link.
+
+Found:
+- **On a phone the name is on the second screen.** Below 40rem the sidebar fills the first screen
+  and the preview, with its bar, follows. The brief's "visible at 375 px" holds only once
+  scrolled to. Block 4 (D-06 A) moves the picture up; whether the bar comes with it is that
+  block's to settle.
+- **The preview bar wraps sooner in Page mode.** With Mosaic open it is one row from a 1220 px
+  window up; before, it was one row at 1152 px. Placement is one row at 1152 px and up, and the
+  Gallery wraps below 1920 px, both as before. 1280, 1366 and 1440 are unaffected.
+- **Svelte trims a space written at the start of an element.** `<span class="sr"> (opens in a
+  new tab)</span>` rendered as "Docs(opens in a new tab)" in the menu until the space went into
+  an expression. The post-export window's guide link is written the same way
+  (`SidebarTopBar.svelte`, "Read the getting-started guide"). I did not check what it renders;
+  block 3 owns that window.
+- **Docs points at GitHub for now.** `HELP_LINKS`' Docs is `GETTING_STARTED_URL`. Block 2 changes
+  that constant, and the menu follows. If block 2 wants the menu on the docs' front page and the
+  export window on the guide, `links.ts` is where they part.
+- **`homepage` is not live.** `https://gen-tilesets-editor.vercel.app/docs/` answers only after
+  block 2 and the merge to `main`. Nothing is published before then.
+- `CLAUDE.md` line 4 still says "a Svelte renderer". Not this block's file; the brief lists
+  `CLAUDE.md` under block 5.
+- `og.png` is drawn from whatever a first visit shows, so a run of `identity.mjs` after Mosaic
+  changes gives a different picture. Its alt text in `index.html` describes the colours.
+- Outside the brief's areas for this block: `apps/demo` (the script, because Playwright is
+  there). `packages/tileset/package.json` is in no area of `Batch-workflow.md`'s table.
+- mozayk: the first screen was read in a headless browser. Its Export and Settings tabs did not
+  open for the script, so what it exports is not recorded in the plan.
+
+Not done:
+- No review by a second session.
+- Pol has not looked at the wording (title, description, npm description, "Package version") or
+  the two pictures.
+
+Next session starts with: **block 1, review**, in a fresh session, against `brief.md` "Block 1"
+and this entry. Then block 2, implement. No open decision.

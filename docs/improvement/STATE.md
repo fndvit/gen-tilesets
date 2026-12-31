@@ -1,17 +1,22 @@
 # Improvement plan: state
 
-Updated 2026-12-31 by the session that recorded Pol's answers to the Phase 0 brief.
+Updated 2026-12-31 by the session that implemented Phase 0, block 1.
 
 Read this first. The plan is `IMPROVEMENT_PLAN.md`; how sessions hand over is its section
 "Working across sessions". Start a session with `/improve`.
 
 ## Now
 
-Phase 0 "Tell the truth" · branch `improve-phase-0` (from `origin/dev`) · pull request not opened
+Phase 0 "Tell the truth" · branch `improve-phase-0` (from `origin/dev`), pushed · pull request
+not opened
 
-**Next step: block 1, implement (identity).** Brief: `phase-0/brief.md`, "Block 1". Its decisions
-are answered: D-01 A, D-02 A, D-03 A. Its first commit adds the Phase 0 item to `BACKLOG.md`, as
-D-01 says.
+**Next step: block 1, review**, in a fresh session, never the one that wrote it. Brief:
+`phase-0/brief.md`, "Block 1"; what was built and found is the log's "block 1 · implement" entry.
+Then block 2, implement.
+
+Block 1 is on a public preview:
+`https://gen-tilesets-editor-git-improve-phase-0-fndvit.vercel.app`. The backlog item for the
+phase is **B-047**; every Phase 0 change entry cites it.
 
 All nine decisions are answered and the brief is frozen. D-01 to D-06 are A. D-07 to D-09 became
 one decision, the plan's decision 11: **nothing goes public until the end of the plan** (no npm
@@ -25,19 +30,23 @@ says "on a preview deployment" needs the branch pushed first.
 
 ## Waiting on Pol
 
-- Nothing blocks blocks 1 to 5.
+- Nothing blocks blocks 2 to 5.
+- Block 1, to look at on the preview when you can: the title and description, the npm description,
+  "Package version" in the Help menu, and the two interim pictures (tab icon, link picture).
+  Say if any wording should change.
 - Only if Pol wants part of the work on `main` before the end: say so first. Blocks 1 to 4 can go
   live alone. The rename, and everything from Phase 1 on, cannot go live before the npm publish
   (the log's "Vercel and shipping answers" entry says why).
 - Nothing is registered: the domain and the unscoped npm name were free on 2026-12-31 and stay
   unreserved until the end, by decision 11.
 - Optional: allow `git push` for `improve-*` branches in `.claude/settings.json`, as `batch-*` is.
+  The first push, on 2026-12-31, was made with your yes in that session.
 
 ## Phases
 
 | Phase | Status | Branch | Pull request |
 | --- | --- | --- | --- |
-| 0 Tell the truth | block 0 done; decisions answered; block 1 is next | `improve-phase-0` | none yet |
+| 0 Tell the truth | block 1 of 5 implemented, not reviewed | `improve-phase-0` | none yet |
 | 1 One paste | not started | | |
 | 2 The front door | not started; begins with Pol's visual direction | | |
 | 3 The page is the editor | not started | | |
@@ -49,7 +58,7 @@ says "on a preview deployment" needs the branch pushed first.
 | Block | Analysed | Confirmed | Implemented | Reviewed | Tested |
 | --- | --- | --- | --- | --- | --- |
 | 0 Setup and kickoff | yes | yes (plan approved) | the commit that adds this file | no | step counts run; test, typecheck green |
-| 1 Identity | yes | yes (D-01, D-02, D-03: A) | | | |
+| 1 Identity | yes | yes (D-01, D-02, D-03: A) | b88d70b, 1f71be3 | no | test, typecheck, both builds, CI green; browser probe at 1440 and 375 px, on the dev server and on the preview; step counts unchanged |
 | 2 Docs, true and deployed | yes | yes (D-01, D-04, D-05: A) | | | |
 | 3 After export | yes | yes (D-01: A) | | | |
 | 4 Editor defaults | yes | yes (D-01, D-06: A) | | | |
@@ -59,7 +68,8 @@ says "on a preview deployment" needs the branch pushed first.
 
 Run with `pnpm --filter @vit-foundation/tileset-demo newcomer [address] --list`
 (`apps/demo/scripts/newcomer/count-steps.mjs`). The baseline was counted against the published
-editor, which exports engine version 0.13.0.
+editor, which exports engine version 0.13.0. "Latest" was counted after block 1, on the dev
+server, on 2026-12-31: unchanged, as that block shortens nothing.
 
 | Measure | 0.13.0 | Latest | Target | Phase that moves it |
 | --- | --- | --- | --- | --- |
