@@ -18,14 +18,17 @@ one decision, the plan's decision 11: **nothing goes public until the end of the
 publish, no domain, no repository rename). Read the log's "answers recorded" entry for what that
 changes in blocks 2, 3 and 5.
 
+**How the work is seen and shipped** (Pol, 2026-12-31; the plan's decision 12): Vercel's
+production branch is `main`, and every pushed branch gets a preview deployment. The work is
+confirmed on previews, and `main` is merged once everything is confirmed done. So a check that
+says "on a preview deployment" needs the branch pushed first.
+
 ## Waiting on Pol
 
-- **Before block 2:** which branch Vercel publishes to production, and whether pull requests get
-  preview deployments.
-- **Before block 5:** whether the live editor is updated before the end of the plan. If it is,
-  then after the rename its export window gives code for `@vit-foundation/tilefall`, which is not
-  on npm until the end. The two ways out are to hold the live editor too, or to move the rename
-  to the end. Blocks 1 to 4 do not depend on this.
+- Nothing blocks blocks 1 to 5.
+- Only if Pol wants part of the work on `main` before the end: say so first. Blocks 1 to 4 can go
+  live alone. The rename, and everything from Phase 1 on, cannot go live before the npm publish
+  (the log's "Vercel and shipping answers" entry says why).
 - Nothing is registered: the domain and the unscoped npm name were free on 2026-12-31 and stay
   unreserved until the end, by decision 11.
 - Optional: allow `git push` for `improve-*` branches in `.claude/settings.json`, as `batch-*` is.
@@ -47,7 +50,7 @@ changes in blocks 2, 3 and 5.
 | --- | --- | --- | --- | --- | --- |
 | 0 Setup and kickoff | yes | yes (plan approved) | the commit that adds this file | no | step counts run; test, typecheck green |
 | 1 Identity | yes | yes (D-01, D-02, D-03: A) | | | |
-| 2 Docs, true and deployed | yes | yes (D-01, D-04, D-05: A); needs the Vercel answer | | | |
+| 2 Docs, true and deployed | yes | yes (D-01, D-04, D-05: A) | | | |
 | 3 After export | yes | yes (D-01: A) | | | |
 | 4 Editor defaults | yes | yes (D-01, D-06: A) | | | |
 | 5 Rename to Tilefall | outline only; its own analysis comes first | decisions answered (decision 11); the analysis is still Pol's to confirm | | | |

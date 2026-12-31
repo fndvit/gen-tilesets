@@ -689,6 +689,7 @@ the earlier phases learn.
 | 9 | Motion | In (Phase 2). |
 | 10 | Stability | 1.0 is a goal of this effort. Phase 5 ends with it. |
 | 11 | When it goes public (added 2026-12-31, answering Phase 0's D-07 to D-09) | At the end of the plan, together: no npm publish, no domain and no repository rename before then. This replaces every earlier publishing step the phases name: "published" and "deprecated" in Phase 0's rename bullet, a release at the end of Phase 1, and the "point release" in Phase 2. Until then a check that needs the package from a CDN uses the published 0.13.0 or a local stand-in. |
+| 12 | How the work is seen and shipped (added 2026-12-31) | Vercel's production branch is `main`; every branch gets a preview deployment. The editor changes on the branches and is confirmed on previews. `main` is merged once everything is confirmed done. |
 
 ## The name: Tilefall
 

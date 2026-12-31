@@ -87,3 +87,31 @@ Not done:
 
 Next session starts with: block 1, implement. Its first commit adds the Phase 0 backlog item to
 `BACKLOG.md` (D-01 A). Before block 2, ask Pol the Vercel question if `STATE.md` still lists it.
+
+## 2026-12-31 · Phase 0 · block 0 · Vercel and shipping answers
+
+Same session as the entry above; Pol answered its two open questions.
+
+Did:
+- Recorded the answers in `STATE.md` and as decision 12 in `IMPROVEMENT_PLAN.md`.
+
+Found:
+- Pol's words: the editor "can change" before the end; "The production branch is main. But all
+  branches get a preview deployment. The idea would be to implement, and then merge into main
+  once we confirm everything is done."
+- My reading: the editor changes freely on the branches and is looked at on previews; the live
+  editor changes when `main` is merged, which is once, after everything is confirmed. With that,
+  the question the entry above left open goes away: block 5 stays where it is, because nothing
+  that names the unpublished package reaches the live editor before the publish.
+- If `main` is ever merged earlier, this is the line: blocks 1 to 4 are coherent with what is on
+  npm (0.13.0, old name, no package source change). The rename is not, and neither is anything
+  from Phase 1 on, since the editor would hand out code for a package or an entry that npm does
+  not have.
+- For block 2: the guides' production address does not exist until `main` is merged. The
+  editor's link to the guides should be relative to its own site (`/docs/…`) so it works on a
+  preview and on production alike; an absolute address is only for the READMEs and
+  `package.json`'s `homepage`. Block 2's "on a preview deployment" check needs the branch pushed.
+
+Not done: nothing pushed.
+
+Next session starts with: block 1, implement, as the entry above says.
