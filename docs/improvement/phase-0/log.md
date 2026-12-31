@@ -203,3 +203,71 @@ Not done:
 
 Next session starts with: **block 1, review**, in a fresh session, against `brief.md` "Block 1"
 and this entry. Then block 2, implement. No open decision.
+
+## 2026-12-31 · Phase 0 · block 1 · review
+
+A fresh session, not the one that wrote the block.
+
+Did:
+- Read both block 1 commits (b88d70b, 1f71be3) in full against `brief.md` "Block 1".
+- f681d81: Pol's change at the review, and one slip.
+  - **The tab title is "Tilefall" alone** (Pol: "The tab title should be just Tilefall"). Asked
+    whether the link preview's title follows, Pol chose "tab only": `og:title` keeps "Tilefall:
+    living tile patterns for websites", since a preview prints `og:site_name` above it and the
+    bare name there would repeat. `index.html`, `site.test.ts` (the title is `PRODUCT_NAME`;
+    `og:title` is the name and a sentence, 60 characters at most), `site.md`, a comment in
+    `identity.mjs`, and the block's change entry.
+  - Slip: "Package version 0.13.0" was typed by hand in four doc lines (`DESIGN_SYSTEM.md` twice,
+    `sidebar-top-bar.md`, `links.md`). They now say "Package version" and the number.
+- Pushed `improve-phase-0` (approved with this session's plan). No pull request: block 1 is not
+  the last block.
+
+Checked:
+- The state matched the repository at the start: branch, clean tree, 8a5bc97, no pull request.
+- Scope: `App.svelte`, the tour's steps and the package `version` are untouched by the block.
+  Both new source files have a test and a docs page. `favicon.svg` is byte-identical to the
+  gallery's `filled-quarter-pink.svg`; `theme-color` is the ground token; the two new icon paths
+  are Lucide's; `og.png`, looked at, shows what its alt text says.
+- `pnpm test` (795 + 774 + 12 passed; one more editor test than before), `pnpm typecheck`
+  (0 errors), `pnpm changelog check` (34 entries well-formed), the package build, the docs build
+  ("all 172 source files have a page").
+- Three real `vite build` runs into the scratchpad (preview variables, production variables,
+  none), each read by a script: `<title>` is `Tilefall`, `og:title` is the sentence, `og:url` and
+  `og:image` are absolute on the expected origin, no placeholder left, the four pictures present.
+- A Playwright probe on the dev server at 1440 px and 375 px, all passing: `document.title` is
+  "Tilefall"; one `h1`, not clipped; Help opens by click, Enter and Space; arrows (with wrap),
+  Home, End, Escape, Tab, a press outside; the menu is described by "Package version 0.13.0" and
+  stays inside the window; each of the three links by Enter, Space and click opened a new tab at
+  its address, closed the menu and left focus on "?"; Show the tour, left by Esc and by Skip tour,
+  returned focus to "?"; no console errors.
+- Step counts on the dev server: 14, 19, 5, not paste-ready. Unchanged.
+- On the preview, after the push: `<title>` is `Tilefall`, `og:title` is the sentence, `og:url`
+  and `og:image` are on the preview's own address, `og.png` answers 200.
+- Not checked: how Slack or a social site draws the link; CI on f681d81 was still running when
+  this entry was written.
+
+Found:
+- Nothing wrong in the block's code. The brief's "Done when" holds, with the phone caveat the
+  implement entry already gives (the name is on the second screen below 40rem; block 4's).
+- **The preview bar is two rows below a 1218 px window in Page mode**, Mosaic open (81 px tall,
+  where one row is 52 px). The block's docs say "one row from 1220 px up", which is true but 2 px
+  loose; left as written. Before the name it was one row at 1152 px. This is a visible cost of
+  D-02 A on small laptops, and it is Pol's to look at.
+- `site.test.ts` checks `index.html` through `withOrigin`, the function the build uses, and not
+  the built file. The plugin's wiring in `vite.config.ts` is covered only by a real build, which
+  the implement session and this one ran by hand. A missing plugin would leave `%SITE_ORIGIN%`
+  in the page and no test would fail. Not fixed: a build inside the unit tests is a design
+  choice, not a slip.
+- `ARCHITECTURE.md` has stale lines that are older than block 1: the package "is at `0.8.0`",
+  "`/spec` is authoritative", and `pnpm citations` in Testing, which its own Workspaces section
+  says is gone. Block 5 lists that file.
+- `app.md`, `tour.md` and `tour-dialog.md` still say "?" starts a replay. That is true through
+  the menu, so they were left.
+- A probe note for later sessions: a tab opened by a link starts with an empty address. Wait for
+  its URL before reading it, or every link check fails for no reason.
+
+Not done: nothing of this step.
+
+Next session starts with: **block 2, implement** (docs that tell the truth, and deployed).
+Brief: `phase-0/brief.md`, "Block 2"; also this log's "Vercel and shipping answers" entry, which
+says the editor's link to the guides should be relative. No open decision.

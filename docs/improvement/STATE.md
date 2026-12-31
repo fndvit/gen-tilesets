@@ -1,6 +1,6 @@
 # Improvement plan: state
 
-Updated 2026-12-31 by the session that implemented Phase 0, block 1.
+Updated 2026-12-31 by the session that reviewed Phase 0, block 1.
 
 Read this first. The plan is `IMPROVEMENT_PLAN.md`; how sessions hand over is its section
 "Working across sessions". Start a session with `/improve`.
@@ -10,9 +10,11 @@ Read this first. The plan is `IMPROVEMENT_PLAN.md`; how sessions hand over is it
 Phase 0 "Tell the truth" · branch `improve-phase-0` (from `origin/dev`), pushed · pull request
 not opened
 
-**Next step: block 1, review**, in a fresh session, never the one that wrote it. Brief:
-`phase-0/brief.md`, "Block 1"; what was built and found is the log's "block 1 · implement" entry.
-Then block 2, implement.
+**Next step: block 2, implement** (docs that tell the truth, and deployed). Brief:
+`phase-0/brief.md`, "Block 2". Read the log's "Vercel and shipping answers" entry first: the
+editor's link to the guides is relative to its own site. Then block 2, review.
+
+Block 1 is implemented and reviewed (the log's "block 1 · review" entry).
 
 Block 1 is on a public preview:
 `https://gen-tilesets-editor-git-improve-phase-0-fndvit.vercel.app`. The backlog item for the
@@ -31,9 +33,12 @@ says "on a preview deployment" needs the branch pushed first.
 ## Waiting on Pol
 
 - Nothing blocks blocks 2 to 5.
-- Block 1, to look at on the preview when you can: the title and description, the npm description,
+- Block 1, to look at on the preview when you can: the description, the npm description,
   "Package version" in the Help menu, and the two interim pictures (tab icon, link picture).
-  Say if any wording should change.
+  Say if any wording should change. The tab title is settled: "Tilefall" alone; the link
+  preview's title keeps the sentence (Pol, 2026-12-31).
+- Block 1, one cost to look at: with the name in it, the preview's top bar is two rows below a
+  1218 px window in Page mode (it was one row at 1152 px). Say if that is not acceptable.
 - Only if Pol wants part of the work on `main` before the end: say so first. Blocks 1 to 4 can go
   live alone. The rename, and everything from Phase 1 on, cannot go live before the npm publish
   (the log's "Vercel and shipping answers" entry says why).
@@ -46,7 +51,7 @@ says "on a preview deployment" needs the branch pushed first.
 
 | Phase | Status | Branch | Pull request |
 | --- | --- | --- | --- |
-| 0 Tell the truth | block 1 of 5 implemented, not reviewed | `improve-phase-0` | none yet |
+| 0 Tell the truth | block 1 of 5 implemented and reviewed | `improve-phase-0` | none yet |
 | 1 One paste | not started | | |
 | 2 The front door | not started; begins with Pol's visual direction | | |
 | 3 The page is the editor | not started | | |
@@ -58,7 +63,7 @@ says "on a preview deployment" needs the branch pushed first.
 | Block | Analysed | Confirmed | Implemented | Reviewed | Tested |
 | --- | --- | --- | --- | --- | --- |
 | 0 Setup and kickoff | yes | yes (plan approved) | the commit that adds this file | no | step counts run; test, typecheck green |
-| 1 Identity | yes | yes (D-01, D-02, D-03: A) | b88d70b, 1f71be3 | no | test, typecheck, both builds, CI green; browser probe at 1440 and 375 px, on the dev server and on the preview; step counts unchanged |
+| 1 Identity | yes | yes (D-01, D-02, D-03: A) | b88d70b, 1f71be3 | yes, f681d81 (tab title, one slip) | test, typecheck, both builds, CI green; browser probe at 1440 and 375 px, on the dev server and on the preview; step counts unchanged |
 | 2 Docs, true and deployed | yes | yes (D-01, D-04, D-05: A) | | | |
 | 3 After export | yes | yes (D-01: A) | | | |
 | 4 Editor defaults | yes | yes (D-01, D-06: A) | | | |
@@ -69,7 +74,7 @@ says "on a preview deployment" needs the branch pushed first.
 Run with `pnpm --filter @vit-foundation/tileset-demo newcomer [address] --list`
 (`apps/demo/scripts/newcomer/count-steps.mjs`). The baseline was counted against the published
 editor, which exports engine version 0.13.0. "Latest" was counted after block 1, on the dev
-server, on 2026-12-31: unchanged, as that block shortens nothing.
+server, on 2026-12-31, and again at its review: unchanged, as that block shortens nothing.
 
 | Measure | 0.13.0 | Latest | Target | Phase that moves it |
 | --- | --- | --- | --- | --- |
