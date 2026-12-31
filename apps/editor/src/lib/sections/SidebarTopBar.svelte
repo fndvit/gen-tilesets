@@ -48,11 +48,11 @@
 -->
 <script lang="ts">
   import { exportZip } from "../../download.js";
-  import { COPY_LABELS, GETTING_STARTED_URL, INSTALL_COMMAND, copyText, hideStore, type CopyState } from "../../export-next.js";
+  import { COPY_LABELS, INSTALL_COMMAND, copyText, hideStore, type CopyState } from "../../export-next.js";
   import { exportedEmpty } from "../../advisories.js";
   import { ENGINE_VERSION } from "../../document.js";
   import { drawsNothing } from "../../export.js";
-  import { HELP_LINKS, versionNote } from "../../links.js";
+  import { GETTING_STARTED_URL, HELP_LINKS, versionNote } from "../../links.js";
   import { notices } from "../../notices.svelte.js";
   import { session } from "../../session.svelte.js";
   import ImportPanel from "../ImportPanel.svelte";

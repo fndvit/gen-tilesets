@@ -11,6 +11,7 @@
     "shots:diff": "node scripts/diff.mjs",
     "shots:readme": "node scripts/readme-shots.mjs",
     "newcomer": "node scripts/newcomer/count-steps.mjs",
+    "no-build": "node scripts/newcomer/no-build.mjs",
     "identity": "node scripts/identity.mjs"
   },
   "dependencies": {

@@ -21,6 +21,7 @@ renderer.destroy();                                               // removes eve
 `TileDecorationRenderer` is `<TileDecoration>` the same way:
 `new TileDecorationRenderer(element, { style, rows, columns, cellSize, options })`. Nothing on this
 page imports `svelte`, and the built renderer has no bare imports, so it loads without a bundler.
+[No build step](/guides/getting-started/#no-build-step) has a complete page that loads it from a CDN.
 
 ## Observable Framework
 

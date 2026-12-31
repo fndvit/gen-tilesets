@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { SEEN_KEY } from "./tour.js";
-import { COPY_LABELS, GETTING_STARTED_URL, HIDE_KEY, INSTALL_COMMAND, copyText, hideStore } from "./export-next.js";
+import { COPY_LABELS, HIDE_KEY, INSTALL_COMMAND, copyText, hideStore } from "./export-next.js";
 
 function memoryStorage(): Pick<Storage, "getItem" | "setItem"> & { items: Map<string, string> } {
   const items = new Map<string, string>();
@@ -68,10 +68,5 @@ describe("what the window names", () => {
   it("installs the package this repository publishes", () => {
     const pkg = JSON.parse(readFileSync(new URL("../../../packages/tileset/package.json", import.meta.url), "utf8"));
     expect(INSTALL_COMMAND).toBe(`npm install ${pkg.name}`);
-  });
-
-  it("links to a guide that exists in the repository", () => {
-    const path = GETTING_STARTED_URL.split("/blob/main/")[1]!;
-    expect(() => readFileSync(new URL(`../../../${path}`, import.meta.url))).not.toThrow();
   });
 });

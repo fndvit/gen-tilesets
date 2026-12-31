@@ -13,7 +13,9 @@ sidebar:
 After **Export** writes `tileset.zip`, the [sidebar top bar](/editor/sidebar-top-bar/) opens a
 window, "Your tileset is downloading", that says in general terms how to put the file on a
 website (batch 03, T-08, B-030). This module holds the parts of it that may change or that need
-testing: the install command, the guide's address, the copy, and the "Don't show again" flag.
+testing: the install command, the copy, and the "Don't show again" flag. The address of the guide
+the window links to is `GETTING_STARTED_URL` in [links.ts](/editor/links/), with the editor's other
+addresses.
 
 It shows on every zip export until the user presses **Don't show again** (Pol, D-06 B): someone
 exporting over and over shouldn't close it forever, but it shouldn't vanish before they chose to
@@ -25,7 +27,6 @@ stop it.
 
 | Export | What |
 | --- | --- |
-| `GETTING_STARTED_URL` | The getting-started guide's source on GitHub. No docs site is deployed, so it links the way the package README does; one constant, so a docs site changes it in one place. The Help menu's Docs link reads it too ([links.ts](/editor/links/)). |
 | `INSTALL_COMMAND` | `npm install @vit-foundation/gen-tilesets`. The name, no version: npm writes the current one into the user's `package.json`, and consumers pin it from there. |
 | `HIDE_KEY` | `gen-tilesets.editor.exportNextHidden`, namespaced like the tour's `SEEN_KEY`. |
 | `hideStore(storage?)` | `{ get(), set() }`: `get()` is true once Don't show again was pressed; `set()` records it. |
@@ -46,8 +47,7 @@ stop it.
 `export-next.test.ts`: the flag is off until set and survives a second store on the same storage
 (a reload); its key differs from the tour's; a blocked or throwing store reads as not hidden and
 never throws. `copyText` writes and says Copied, and says failed with no clipboard, a refusal, or
-a throw. `INSTALL_COMMAND` names the package in `packages/tileset/package.json`, and
-`GETTING_STARTED_URL` points at a file that exists in the repository.
+a throw. `INSTALL_COMMAND` names the package in `packages/tileset/package.json`.
 
 ### Gotchas
 

@@ -28,6 +28,12 @@ Bump the version in `package.json` first: the tag does not set it, and a tag who
 already published fails. **The package page's README is the one in the published tarball** — a
 README change reaches nobody until a new version ships.
 
+**The bump has to reach the docs too.** Both READMEs and the guides pin the version in the CDN
+addresses of their no-build page, and `scripts/docs.test.mjs` (in the root `pnpm test`) fails until
+they name the new one. Once the version is on npm, run
+`pnpm --filter @vit-foundation/tileset-demo no-build`: it draws the guides' page beside a real
+export, with the package loaded from the CDN. Before the publish that address does not exist.
+
 ## Verifying a release
 
 The workspace consumes source; the tarball carries `dist`. A publishing mistake is therefore

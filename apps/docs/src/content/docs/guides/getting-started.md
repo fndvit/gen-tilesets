@@ -1,6 +1,6 @@
 ---
 title: Getting started
-description: From the editor's export to tiles on screen, in plain JS, Svelte, SvelteKit or Vite.
+description: From the editor's export to tiles on screen, on a plain HTML page or in plain JS, Svelte, SvelteKit or Vite.
 sidebar:
   order: 1
 ---
@@ -10,6 +10,9 @@ sidebar:
 ```sh
 npm install @vit-foundation/gen-tilesets
 ```
+
+No npm and no bundler? [No build step](#no-build-step) draws an export on a plain HTML page, with the
+package loaded from a CDN.
 
 **Pin the exact version.** The package is `0.x`, and a minor version may change the generated
 output. `svelte@^5.20` is an optional peer dependency, needed only for `<Tileset>` and
@@ -45,7 +48,7 @@ anything inside breaks it without an error.
 | --- | --- | --- |
 | SvelteKit | `static/tiles/` | `src/lib/tileset.json` |
 | Vite (any framework, or none) | `public/tiles/` | anywhere under `src/` |
-| Plain HTML, no bundler | served at `/tiles/` | served, and fetched |
+| Plain HTML, no bundler | beside the page ([No build step](#no-build-step)) | beside the page, and fetched |
 
 ## 3. Load it
 
@@ -63,8 +66,9 @@ file is undefined behaviour. In a development build, `<Tileset>` and `TilesetRen
 file and throw if you skipped `loadTilesetFile`, naming the offending paths. That check is compiled
 out of production builds.
 
-The types point the same way: `TilesetFile.schemaVersion` is the literal type `4`, and a JSON import
-widens it to `number`. Validation is what makes the cast safe.
+The types point the same way: `TilesetFile.schemaVersion` is a literal type, the one schema version
+this version of the package reads, and a JSON import widens it to `number`. Validation is what makes
+the cast safe.
 
 **If you need more than a throw**, for example to show each error at its own path, call the two
 functions directly: `import { migrate, validate } from "@vit-foundation/gen-tilesets"`. The editor
@@ -127,6 +131,53 @@ path works in both versions. In a plain Vite app, pass Vite's base:
 import raw from "./tileset.json";
 const provider = prefixedProvider(import.meta.env.BASE_URL);
 ```
+
+## No build step
+
+A plain HTML page can load the package from a CDN, with no npm and no bundler. Unzip the export and
+save this as `index.html` in the same folder, beside `tileset.json` and `tiles/`:
+
+```html title="index.html"
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>My tileset</title>
+  </head>
+  <body>
+    <div id="tiles"></div>
+    <script type="module">
+      import { loadTilesetFile } from "https://esm.sh/@vit-foundation/gen-tilesets@0.13.0";
+      import { TilesetRenderer } from "https://esm.sh/@vit-foundation/gen-tilesets@0.13.0/render";
+
+      const file = loadTilesetFile(await (await fetch("./tileset.json")).json());
+      new TilesetRenderer(document.querySelector("#tiles"), { file });
+    </script>
+  </body>
+</html>
+```
+
+- **Serve the folder. Don't open the file by double-clicking it.** A page opened from disk
+  (`file://`) is not allowed to fetch `tileset.json`, so nothing draws. Any static server works. For
+  example, run `python3 -m http.server` in the folder and open `http://localhost:8000`.
+- **No provider is needed**, because `tiles/` is beside the page. When the page is somewhere else on
+  the site, see [Anchoring image paths](#anchoring-image-paths).
+- **The version is written in both addresses, and it must be the same in both.** It is pinned for
+  the reason given under [Install](#install).
+- **jsDelivr works too.** Use `https://cdn.jsdelivr.net/npm/@vit-foundation/gen-tilesets@0.13.0/+esm`
+  and `https://cdn.jsdelivr.net/npm/@vit-foundation/gen-tilesets@0.13.0/render/+esm`.
+- **A CDN serves the production build, which checks nothing and reports nothing.** A misspelled
+  option is ignored without a word. To get the development checks while you build the page, put
+  this line before the module script, and remove it before you publish:
+
+  ```html
+  <script>globalThis.process = { env: { NODE_ENV: "development" } };</script>
+  ```
+
+The tileset is as wide as `#tiles` and reserves its own height. For tiles that keep clear of a
+heading, see the plain-page example in [Hosting over content](/guides/hosting-over-content/#on-a-plain-page).
+For a small block of tiles instead of a whole tileset, see
+[Decorations](/guides/decorations/#no-build-step).
 
 ## Anchoring image paths
 

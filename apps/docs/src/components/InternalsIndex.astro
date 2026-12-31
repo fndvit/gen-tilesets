@@ -1,0 +1,42 @@
+---
+/**
+ * The pages of one contributor section, as a list of links.
+ *
+ * The contributor pages are not in the sidebar (Pol, D-05 A), so `internals.mdx` is how they are
+ * found. The list is read from the content collection at build time: a page added under
+ * `engine/` appears here with no second edit, and a list typed by hand would be one more text
+ * that says something about another file.
+ *
+ * In the sidebar's order: `sidebar.order` first, then the address. That is the pipeline order
+ * the pages were numbered in (file, load, generate, draw; import, document, preview, export).
+ */
+import { getCollection } from "astro:content";
+
+interface Props {
+  /** The folder under `src/content/docs`: `concepts`, `engine`, `renderer` or `editor`. */
+  section: string;
+}
+const { section } = Astro.props;
+
+// `BASE_URL` has a trailing slash or not depending on `trailingSlash`; join against neither.
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const pages = (await getCollection("docs"))
+  .filter((page) => page.id.startsWith(`${section}/`))
+  .sort(
+    (a, b) =>
+      (a.data.sidebar.order ?? Number.MAX_VALUE) - (b.data.sidebar.order ?? Number.MAX_VALUE) ||
+      a.id.localeCompare(b.id),
+  );
+if (pages.length === 0) throw new Error(`InternalsIndex: no page under "${section}/"`);
+---
+
+<ul>
+  {
+    pages.map((page) => (
+      <li>
+        <a href={`${base}/${page.id}/`}>{page.data.sidebar.label ?? page.data.title}</a>
+        {page.data.description && <span>: {page.data.description}</span>}
+      </li>
+    ))
+  }
+</ul>

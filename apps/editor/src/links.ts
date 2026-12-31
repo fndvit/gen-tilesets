@@ -10,7 +10,30 @@
  * One module, so the name and each address are written once. It holds no
  * component logic: a test reads it without the Svelte transform.
  */
-import { GETTING_STARTED_URL } from "./export-next.js";
+
+/**
+ * The docs site's front page. **Site-relative, on purpose**: the docs are built
+ * into this same site, under `/docs` (improvement plan, Phase 0, block 2; Pol,
+ * D-04 A; `scripts/build-site.mjs`). The work is looked at on Vercel preview
+ * deployments and reaches production once, at the end (the plan's decision
+ * 12), so an absolute address would send a preview's visitor to production's
+ * docs, which are older or not there at all. A relative one opens the docs that
+ * were built with the editor that links to them.
+ *
+ * Its cost: the editor's dev server (`pnpm dev`) serves no `/docs`, so the link
+ * has no target there. `pnpm build:site`, then the editor's `preview`, shows the
+ * site as it deploys.
+ *
+ * `links.test.ts` holds this to the `base` in `apps/docs/astro.config.mjs`.
+ */
+export const DOCS_URL = "/docs/";
+
+/**
+ * The guide the post-export window links to (`export-next.ts`, `SidebarTopBar`):
+ * from the editor's export to tiles on screen. Under {@link DOCS_URL}, so one
+ * edit moves both.
+ */
+export const GETTING_STARTED_URL = `${DOCS_URL}guides/getting-started/`;
 
 /**
  * The product's name. **Only the product's**: the package is still
@@ -22,7 +45,7 @@ export const PRODUCT_NAME = "Tilefall";
 export interface HelpLink {
   /** The menu item's words. Unique: `Menu` keys its items by label. */
   label: string;
-  /** Absolute, so it opens the same page from a preview deployment and from production. */
+  /** Absolute for another site. Site-relative for the docs: see {@link DOCS_URL}. */
   href: string;
 }
 
@@ -30,16 +53,15 @@ export interface HelpLink {
  * The Help menu's links, in the order a newcomer needs them: how to use it,
  * the source, the package.
  *
- * **Docs is the getting-started guide's source on GitHub for now**, the same
- * constant the post-export window links. No docs site is deployed yet; the
- * block that deploys one changes `GETTING_STARTED_URL`, and this follows.
- * Rejected: `/docs/` today, which would be a dead link on every deployment
- * until that block lands.
+ * **Docs is the docs' front page**, which sends a reader on by what they have
+ * (a plain page, a bundler, Svelte). The post-export window links the
+ * getting-started guide instead, because someone who has just exported is
+ * already on that path.
  *
  * GitHub and npm carry the package's current name. They change with the rename.
  */
 export const HELP_LINKS: readonly HelpLink[] = [
-  { label: "Docs", href: GETTING_STARTED_URL },
+  { label: "Docs", href: DOCS_URL },
   { label: "GitHub", href: "https://github.com/fndvit/gen-tilesets" },
   { label: "npm", href: "https://www.npmjs.com/package/@vit-foundation/gen-tilesets" },
 ];

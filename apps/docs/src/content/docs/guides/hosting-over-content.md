@@ -41,6 +41,40 @@ move.
   box, so they are hidden slightly early rather than late. Only the generated pose counts: a hover
   effect that grows a tile over the text does not hide it.
 
+## On a plain page
+
+With `new TilesetRenderer(element, …)` and no framework, **a selector is resolved inside the element
+you pass**. So pass the section that holds the text, not an empty `<div>` beside it:
+
+```html
+<section id="hero">
+  <div class="copy"><h1>…</h1><p>…</p></div>
+</section>
+```
+
+```css
+#hero { position: relative; }
+/* The text is laid over the tileset. The tileset gives the section its height. */
+#hero .copy { position: absolute; inset: 0; display: grid; place-content: center; }
+```
+
+```js
+new TilesetRenderer(document.querySelector("#hero"), {
+  file,
+  options: { avoid: { targets: "h1, p", padding: 8 } },
+});
+```
+
+The renderer adds its box inside `#hero` and leaves the rest of the section alone. If the text has to
+stay outside the element you pass, there are two other ways:
+
+- Pass the elements themselves, `targets: document.querySelectorAll("h1, p")`. Elements are used
+  wherever they are in the page.
+- Put `data-tileset-wrapper` on the element you pass. The selector is then resolved in its parent.
+
+**A selector that matches nothing hides nothing, and nothing reports it**, in a development build
+or in a production one. If no tile is cleared, check where the selector is resolved first.
+
 ## Cost
 
 All the tilesets on a page share one `ResizeObserver`, one `MutationObserver` and one

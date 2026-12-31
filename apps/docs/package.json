@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "astro dev",
     "coverage": "node scripts/coverage.ts",
-    "build": "node scripts/coverage.ts && astro build",
+    "build": "node scripts/coverage.ts && astro build && node scripts/links.ts",
+    "links": "node scripts/links.ts",
     "preview": "astro preview",
     "typecheck": "astro check && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings"
   },

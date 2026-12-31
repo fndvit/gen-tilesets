@@ -2,7 +2,9 @@
  * "Your tileset is downloading" — what to do with `tileset.zip` once Export has
  * written it (batch 03, T-08, B-030). `SidebarTopBar` opens the window after a
  * zip export succeeds; this module holds what it says that may change, and the
- * "Don't show again" flag, so both are tested without a component.
+ * "Don't show again" flag, so both are tested without a component. The guide
+ * the window links to is `GETTING_STARTED_URL` in `links.ts`, with the editor's
+ * other addresses.
  *
  * ## Shown every time until "Don't show again" (Pol, D-06 B)
  *
@@ -16,14 +18,6 @@
  * store reads as "not hidden", so the window keeps showing; that is the safe
  * side, since it never stops an export.
  */
-
-/**
- * The guide the window links to. **There is no deployed docs site**, so this is
- * the page's source on GitHub, as the package README links it. One constant, so
- * a docs site changes it in one place.
- */
-export const GETTING_STARTED_URL =
-  "https://github.com/fndvit/gen-tilesets/blob/main/apps/docs/src/content/docs/guides/getting-started.md";
 
 /**
  * The install command the window shows and copies. The package name, not a

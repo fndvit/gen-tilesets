@@ -7,7 +7,8 @@
   "scripts": {
     "test": "pnpm -r test && node --test 'scripts/*.test.mjs'",
     "typecheck": "pnpm -r typecheck",
-    "changelog": "node scripts/changelog.mjs"
+    "changelog": "node scripts/changelog.mjs",
+    "build:site": "node scripts/build-site.mjs"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^7.3.0",

@@ -30,7 +30,7 @@ tour (B-017 O3c), and the editor had no link out of it except after a zip export
 | Item | Icon | What it does |
 | --- | --- | --- |
 | Show the tour | `play` | Starts a replay of the [tour](/editor/tour-dialog/) through `onTour`. |
-| Docs | `external` | Opens the getting-started guide in a new tab. |
+| Docs | `external` | Opens the docs' front page (`/docs/`, on the editor's own site) in a new tab. |
 | GitHub | `external` | Opens the repository in a new tab. |
 | npm | `external` | Opens the package's page in a new tab. |
 
@@ -73,8 +73,8 @@ Batch 03, T-08 (B-030). When `exportZip` succeeds, a [Popup](/editor/ui-popup/) 
 general terms what to do with the file: that `tileset.zip` holds `tileset.json` and a `tiles/`
 folder, then three steps: install the package (the command, with a **Copy** button), put both in
 the site's public files, load the file and draw it. Under them, a link, "Read the getting-started
-guide", opens the guide in a new tab. The command, the link, the copy and the "Don't show again"
-flag are [export-next.ts](/editor/export-next/)'s.
+guide", opens the guide in a new tab. The command, the copy and the "Don't show again" flag are
+[export-next.ts](/editor/export-next/)'s; the link's address is [links.ts](/editor/links/)'s.
 
 - **Only the zip opens it**, from the main part or from the menu's Tileset (.zip). Export image
   never does: a PNG is a picture, not something to install.

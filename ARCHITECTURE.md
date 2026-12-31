@@ -63,6 +63,13 @@ place they meet.
 | `packages/tileset` | `@vit-foundation/gen-tilesets` | Engine and renderer. **The only published package.** |
 | `apps/editor` | `@vit-foundation/tileset-editor` | The authoring tool. Svelte 5, Vite, `fflate`. Dev server 5174. |
 | `apps/demo` | `@vit-foundation/tileset-demo` | A fixture page for the renderer. Port 5173. |
+| `apps/docs` | `@vit-foundation/tileset-docs` | The documentation site (Astro, Starlight): guides and the API reference for users, and a page per source file for contributors. Port 5175. |
+
+**One deployment holds the editor and the docs.** `pnpm build:site` (`scripts/build-site.mjs`)
+builds both and copies the docs' output inside the editor's, so the editor is at `/` and the docs
+are under `/docs`; `vercel.json` runs it. The docs' pages write their links without that base, and
+`apps/docs/src/base-links.ts` adds it to the rendered HTML; `apps/docs/scripts/links.ts` fails the
+docs build on a link that is outside the base or points at nothing.
 
 pnpm workspace. Root scripts: `pnpm test` and `pnpm typecheck`, both recursive. CI runs both on
 every push; a `v*` tag publishes the package (`.github/workflows/`). There is no `pnpm citations`
@@ -292,7 +299,7 @@ State is the file itself. There is no second document model (**E3**).
 | `first-visit.ts` | The first visit: Mosaic opens before the editor mounts (`FIRST_VISIT_TEMPLATE`), then the tour runs over it. |
 | `export.ts` / `download.ts` / `import.ts` | `tileset.json` plus an asset folder, as a zip (**E14**), and its inverse. Import matches assets by reading `meta.src` back, never by parsing a path. |
 | `export-next.ts` | The window after a zip export (B-030): what it says, and its "Don't show again" flag, kept the way the tour's seen flag is. |
-| `links.ts` | The product's name as the editor shows it, and the Help menu's links (Docs, GitHub, npm) and version line. One place for each address. |
+| `links.ts` | The product's name as the editor shows it, the Help menu's links (Docs, GitHub, npm) and version line, and the two addresses of the docs, which are site-relative because the docs are built into the editor's site under `/docs` (`scripts/build-site.mjs`). One place for each address. |
 | `site.ts` | The origin the built editor is served from, from the host's build variables, so the link-preview tags in `index.html` are absolute. `vite.config.ts` calls it; it has no imports. |
 | `layers.ts` | Selection layers as the editor reads them (B-033): a layer's painted `cells`, and the layer types joined for a notice. Every question about "the painted cells" asks it of every layer. |
 | `orphans.ts` | The destructive re-derive: at-risk before, orphaned after (**E12**). |

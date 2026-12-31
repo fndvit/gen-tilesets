@@ -14,7 +14,7 @@ other setting is a field of `options`. The same object goes to `<Tileset options
 | --- | --- | --- | --- |
 | `seed` | `string` | `file.config.defaultSeed` | A different picture for a second placement of one file. |
 | `loadSalt` | `number` | `0` | A new picture on each load. Draw it once per session, in a `load` function. |
-| `substrate` | `"canvas" \| "dom"` | `"canvas"` | `"dom"` for SSR-complete HTML or per-cell hit-testing. |
+| `substrate` | `"canvas" \| "dom"` | `"canvas"` | `"dom"` for per-cell hit-testing. |
 | `overflow` | `"hidden" \| "visible"` | `"hidden"` | `substrate: "dom"` only. `"visible"` stops the box clipping, so a tile moved or scaled past the edge shows whole. Put `overflow: hidden` on an ancestor to clip where you want. An error with `"canvas"`. |
 | `sizing` | `"fluid" \| "fixed"` | `"fluid"` | `"fixed"` keeps cells at `layout.cellSize` CSS px and crops instead of scaling. |
 | `align.x` | `"left" \| "center" \| "right"` | `"center"` | Under `"fixed"`: which side is cropped. No effect under `"fluid"`. |
@@ -45,12 +45,16 @@ only in where the leftover fraction of a pixel goes.
 | `substrate` | Leftover goes to | Choose it for |
 | --- | --- | --- |
 | `"canvas"` (default) | one even resample of one bitmap | **Appearance.** Exact quarter turns, no gaps at any cell size, and no seam that page CSS can reopen. |
-| `"dom"` | the box: the grid overhangs a little and the outer columns are clipped | **Interactivity and SSR.** The tiles are in the server HTML, and each cell can be hit-tested. |
+| `"dom"` | the box: the grid overhangs a little and the outer columns are clipped | **Interactivity.** Each cell is an element, and can be hit-tested. |
 
 **Choose `"canvas"`** unless you need something it can't do. It is one element with no per-cell
-nodes. Its cost: during SSR it emits an empty box of the right ratio and fills it after mount.
+nodes.
 
-**Choose `"dom"`** for tiles in the server-rendered HTML, or to hit-test cells. Each `.cell` carries
+**Neither puts tiles in server-rendered HTML.** Under either substrate, the server HTML carries an
+empty box that reserves the tileset's space, and the tiles are drawn in the browser once the box
+has been measured. Before 0.9.0, the DOM substrate's server HTML carried every cell.
+
+**Choose `"dom"`** to hit-test cells. Each `.cell` carries
 `data-x`/`data-y`, and the browser hits it where it is *drawn* (moved, scaled and turned), not on its
 home square. Animate the `<img>` inside a cell, never `.cell` itself, or the hit area moves under the
 pointer. Sideways, the grid always slightly overhangs its box and the outer columns are cut.

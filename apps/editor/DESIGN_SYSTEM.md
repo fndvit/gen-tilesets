@@ -585,7 +585,7 @@ D-02 A).
 | Item | Icon | |
 |---|---|---|
 | Show the tour | `play` | Starts the replay. When the tour ends, focus returns to "?" |
-| Docs | `external` | The getting-started guide, in a new tab |
+| Docs | `external` | The docs' front page, on the editor's own site (`/docs/`), in a new tab |
 | GitHub | `external` | The repository, in a new tab |
 | npm | `external` | The package's page, in a new tab |
 

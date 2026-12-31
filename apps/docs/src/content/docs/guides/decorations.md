@@ -17,6 +17,7 @@ They don't need a file each. Author one *decoration style* and place it as many 
   import { loadTilesetFile } from "@vit-foundation/gen-tilesets";
   import TileDecoration from "@vit-foundation/gen-tilesets/TileDecoration.svelte";
   import { prefixedProvider } from "@vit-foundation/gen-tilesets/render";
+  import raw from "./tileset.json";
 
   const provider = prefixedProvider(import.meta.env.BASE_URL);
   const style = loadTilesetFile(raw);
@@ -32,6 +33,56 @@ Without Svelte, use `TileDecorationRenderer` the same way:
 
 Each placement shares the style's `tiles`, `operations` and assets by reference. The `rows`,
 `columns` and `layout` in the style file itself are placeholders that every placement overrides.
+
+**Create `provider` once, and pass the same one every time.** The renderer remembers what the
+provider returned for each image for as long as the provider is the same function. Written inline
+(`options={{ provider: prefixedProvider(base) }}`), it is a new function on every update. The
+renderer then asks it again for every image, a provider that returns a promise starts its work
+over, and a provider that throws or rejects is reported through `onAssetError` again.
+
+## No build step
+
+On a plain HTML page, with the package loaded from a CDN. Save this as `index.html` beside the
+`tileset.json` and `tiles/` of an unzipped export, and serve the folder
+([Getting started](/guides/getting-started/#no-build-step) says why it must be served):
+
+```html title="index.html"
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>A decoration</title>
+    <style>
+      .corner { --tile-size: 40px; }
+    </style>
+  </head>
+  <body>
+    <div class="corner"></div>
+    <p>The text after the decoration.</p>
+    <script type="module">
+      import { loadTilesetFile } from "https://esm.sh/@vit-foundation/gen-tilesets@0.13.0";
+      import { TileDecorationRenderer } from "https://esm.sh/@vit-foundation/gen-tilesets@0.13.0/render";
+
+      const style = loadTilesetFile(await (await fetch("./tileset.json")).json());
+      new TileDecorationRenderer(document.querySelector(".corner"), {
+        style,
+        rows: 2,
+        columns: 3,
+        options: { seed: "corner" },
+      });
+    </script>
+  </body>
+</html>
+```
+
+- **Set the tile size**, with `--tile-size` as here or with `cellSize`. Without either, a tile is the
+  size the style says: its `decoration.cellSize` if it has one, else its `layout.cellSize` (60px in
+  the editor's Mosaic template). That is usually too big for a decoration.
+- **Let a numbered axis give the element its size.** `rows: 2` makes the decoration two tiles tall.
+  An element with a smaller `height` of its own does not shrink it, and the tiles are drawn over
+  whatever comes next. Leave that size to the decoration, or make the axis `"fill"` (below).
+- **Not every tileset can be a decoration.** One whose operations select fixed cells cannot. See
+  [A style must be reusable at any size](#a-style-must-be-reusable-at-any-size).
 
 ## Sizing: a number of tiles, or fill
 
@@ -89,6 +140,28 @@ container that sizes itself from its content, such as an absolute box with no in
 `inline-block` or a flex item: a fill axis has nothing to give it. Give the container a size on
 that axis (insets, `width`, `height`), or give the axis a number. A production build draws nothing
 on that axis and does not throw.
+
+### A band as wide as the window
+
+A band that leaves the page's column and reaches both edges of the window:
+
+```css
+body  { overflow-x: clip; }
+.band { margin-inline: calc(50% - 50vw); --tile-size: 32px; }
+```
+
+```svelte
+<div class="band">
+  <TileDecoration {style} columns="fill" rows={2} maxColumns={48} edges="cut"
+    options={{ provider, seed: "band" }} />
+</div>
+```
+
+`calc(50% - 50vw)` is negative by half of what the window is wider than the column, on each side, so
+the band is exactly `100vw` wide wherever the column sits. `100vw` includes the width of a classic
+scrollbar, so the band can be a few pixels wider than the visible page. `overflow-x: clip` on
+`body` keeps that from adding a horizontal scrollbar. Choose `maxColumns` so that
+`maxColumns × tile size` covers the widest window you care about. An axis holds at most 64 tiles.
 
 ## The tile size: `cellSize` or `--tile-size`
 

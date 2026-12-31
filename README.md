@@ -21,6 +21,8 @@ npm install @vit-foundation/gen-tilesets
 Pin an exact version: the package is `0.x`, and a minor version may change the generated output.
 `svelte@^5.20` is an optional peer dependency, needed only for the Svelte components.
 
+No npm and no bundler? [No build step](#no-build-step) loads the package from a CDN.
+
 ## Usage
 
 The editor exports `tileset.zip`, which holds `tileset.json` and a `tiles/` folder of images. Serve
@@ -42,7 +44,7 @@ renderer.destroy();                                  // remove everything it add
 
 The renderer injects its own stylesheet, so there is nothing else to include. The same class works
 in Observable Framework, and a React or Vue wrapper around it is about ten lines. See
-[Without Svelte](apps/docs/src/content/docs/guides/without-svelte.md).
+[Without Svelte](https://gen-tilesets-editor.vercel.app/docs/guides/without-svelte/).
 
 ### Svelte
 
@@ -61,6 +63,37 @@ in Observable Framework, and a React or Vue wrapper around it is about ten lines
 `<Tileset>` takes the same `file` and `options` as `TilesetRenderer`. Its width comes from its parent,
 and it reserves its own height.
 
+### No build step
+
+A plain HTML page can load the package from a CDN, with no npm and no bundler. Save this as
+`index.html` beside the `tileset.json` and `tiles/` of the unzipped export:
+
+```html
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>My tileset</title>
+  </head>
+  <body>
+    <div id="tiles"></div>
+    <script type="module">
+      import { loadTilesetFile } from "https://esm.sh/@vit-foundation/gen-tilesets@0.13.0";
+      import { TilesetRenderer } from "https://esm.sh/@vit-foundation/gen-tilesets@0.13.0/render";
+
+      const file = loadTilesetFile(await (await fetch("./tileset.json")).json());
+      new TilesetRenderer(document.querySelector("#tiles"), { file });
+    </script>
+  </body>
+</html>
+```
+
+Serve the folder, for example with `python3 -m http.server`. A page opened from disk by
+double-clicking it is not allowed to fetch `tileset.json`, so nothing draws. The version is pinned
+in both addresses and must be the same in both.
+→ [Getting started](https://gen-tilesets-editor.vercel.app/docs/guides/getting-started/#no-build-step) has the rest: jsDelivr, a decoration, and
+how to get the development checks on a plain page.
+
 ### Where the images go
 
 Image paths in `tileset.json` are relative (`tiles/water/a1.svg`). On any page other than the site
@@ -71,7 +104,8 @@ root, anchor them with `prefixedProvider`, or the browser looks for them under t
 | SvelteKit 3 | `static/tiles/` | `prefixedProvider(resolve("/"))`, with `resolve` from `$app/paths` |
 | SvelteKit 2 | `static/tiles/` | `prefixedProvider(base)`, with `base` from `$app/paths` |
 | Vite | `public/tiles/` | `prefixedProvider(import.meta.env.BASE_URL)` |
-| Plain HTML | next to the page's root | `prefixedProvider("/")` |
+| Plain HTML | beside the page, or at the site root | none beside the page; `prefixedProvider("/")` at the site root |
+| Observable Framework | stays in the zip, in `src/` | one that reads from the zip: [the recipe](https://gen-tilesets-editor.vercel.app/docs/guides/without-svelte/#observable-framework) |
 
 ```js
 import { prefixedProvider } from "@vit-foundation/gen-tilesets/render";
@@ -80,7 +114,7 @@ const options = { provider: prefixedProvider(import.meta.env.BASE_URL) };
 ```
 
 A missing image is never replaced. Its cell stays empty, and `options.onAssetError` reports it.
-→ [Getting started](apps/docs/src/content/docs/guides/getting-started.md)
+→ [Getting started](https://gen-tilesets-editor.vercel.app/docs/guides/getting-started/)
 
 ## Features
 
@@ -92,8 +126,9 @@ with different pictures, or `loadSalt` to get a new picture on every page load.
 ### Canvas or DOM
 
 The default `substrate: "canvas"` paints one seamless bitmap. `substrate: "dom"` renders one element
-per cell instead, so the tiles are in the server-rendered HTML and each cell can be hit-tested.
-→ [Options](apps/docs/src/content/docs/guides/options.md)
+per cell instead, so each cell can be hit-tested. Under either, a server-rendered page carries an
+empty box that reserves the tileset's space, and the tiles are drawn in the browser.
+→ [Options](https://gen-tilesets-editor.vercel.app/docs/guides/options/)
 
 ### Hosting over content
 
@@ -106,7 +141,7 @@ page's real layout as text rewraps and elements move.
 { avoid: { targets: "h1, p, .cta", padding: 8 } }
 ```
 
-→ [Hosting over content](apps/docs/src/content/docs/guides/hosting-over-content.md)
+→ [Hosting over content](https://gen-tilesets-editor.vercel.app/docs/guides/hosting-over-content/)
 
 ### One design, many shapes
 
@@ -120,7 +155,7 @@ the shape with the width of the tileset's box.
 "responsive": [{ "maxWidth": 500, "columns": 9, "rows": 14 }]
 ```
 
-→ [One design, many shapes](apps/docs/src/content/docs/guides/responsive.md)
+→ [One design, many shapes](https://gen-tilesets-editor.vercel.app/docs/guides/responsive/)
 
 ### Decorations
 
@@ -135,7 +170,7 @@ layout gives room for, up to a max, from one picture that never reshuffles as it
 <TileDecoration {style} rows={2} columns="fill" maxColumns={16} anchor="top-right" edges="cut" />
 ```
 
-→ [Decorations](apps/docs/src/content/docs/guides/decorations.md)
+→ [Decorations](https://gen-tilesets-editor.vercel.app/docs/guides/decorations/)
 
 ## Options
 
@@ -145,7 +180,7 @@ Every setting is a field of one optional `options` object:
 | --- | --- | --- |
 | `seed` | the file's `defaultSeed` | A different picture from the same file. |
 | `loadSalt` | `0` | A different picture on each load. |
-| `substrate` | `"canvas"` | `"dom"` for server-rendered tiles and per-cell hit-testing. |
+| `substrate` | `"canvas"` | `"dom"` for per-cell hit-testing. |
 | `overflow` | `"hidden"` | `"visible"` lets tiles show past the box (`"dom"` only). |
 | `sizing` | `"fluid"` | `"fixed"` keeps cells at their pixel size and crops instead of scaling. |
 | `align` | `{ x: "center", y: "top" }` | Which side is cropped. |
@@ -155,17 +190,19 @@ Every setting is a field of one optional `options` object:
 | `onAssetError` | none | Called when an image fails to load. |
 
 The `TilesetOptions` type documents every field. →
-[Options](apps/docs/src/content/docs/guides/options.md)
+[Options](https://gen-tilesets-editor.vercel.app/docs/guides/options/)
 
 ## Documentation
 
-- [Getting started](apps/docs/src/content/docs/guides/getting-started.md): from the editor's export to tiles on screen
-- [Options](apps/docs/src/content/docs/guides/options.md): every setting, the two substrates, fixed sizing, sizing with CSS
-- [Hosting over content](apps/docs/src/content/docs/guides/hosting-over-content.md)
-- [One design, many shapes](apps/docs/src/content/docs/guides/responsive.md): `reshape` and responsive rules
-- [Decorations](apps/docs/src/content/docs/guides/decorations.md)
-- [Without Svelte](apps/docs/src/content/docs/guides/without-svelte.md): plain JS, Observable Framework, React
-- [The engine](apps/docs/src/content/docs/guides/engine.md): `generate()`, cell attributes, and geometry for building tools
+The docs site is at <https://gen-tilesets-editor.vercel.app/docs/>. The guides:
+
+- [Getting started](https://gen-tilesets-editor.vercel.app/docs/guides/getting-started/): from the editor's export to tiles on screen
+- [Options](https://gen-tilesets-editor.vercel.app/docs/guides/options/): every setting, the two substrates, fixed sizing, sizing with CSS
+- [Hosting over content](https://gen-tilesets-editor.vercel.app/docs/guides/hosting-over-content/)
+- [One design, many shapes](https://gen-tilesets-editor.vercel.app/docs/guides/responsive/): `reshape` and responsive rules
+- [Decorations](https://gen-tilesets-editor.vercel.app/docs/guides/decorations/)
+- [Without Svelte](https://gen-tilesets-editor.vercel.app/docs/guides/without-svelte/): plain JS, Observable Framework, React
+- [The engine](https://gen-tilesets-editor.vercel.app/docs/guides/engine/): `generate()`, cell attributes, and geometry for building tools
 
 ## This repository
 
