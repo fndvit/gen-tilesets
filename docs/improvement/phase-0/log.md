@@ -447,3 +447,102 @@ Not done: nothing.
 
 Next session starts with: **block 2, review**, in a fresh session, as the entry above says. No
 open decision.
+
+## 2027-01-01 · Phase 0 · block 2 · review
+
+A fresh session, not the one that wrote the block. Reviewed cb5e2c2 against `brief.md` "Block 2".
+
+Did:
+- 7eda6c8: four slips fixed.
+  - **The plain-page `avoid` example laid its text under the tileset**
+    (`guides/hosting-over-content.md`, "On a plain page"). The example now gives the text
+    `z-index: 1`, and a sentence says why.
+  - New `scripts/base-links.test.mjs`, in the root `pnpm test`: nine cases for
+    `apps/docs/src/base-links.ts`, which had none. The file's header names its test.
+  - Both READMEs said the getting-started guide "has the rest: jsDelivr, a decoration". It links
+    to the decoration page; the READMEs now link the Decorations guide themselves.
+  - `block-2-docs.md` lists `ui-kit` (for `DESIGN_SYSTEM.md`), as block 1's entry does. Both
+    entries have a line for what the review changed.
+- Pushed `improve-phase-0` (approved with this session's plan). No pull request: block 2 is not
+  the last block.
+
+Checked:
+- The state matched the repository at the start: branch, clean tree, 06c9755, level with
+  `origin`, no pull request.
+- **Each claim the block wrote, against the code it is about:** the server HTML under both
+  substrates (`render/options.ts:79-83`), schema version 7 as a literal (`types.ts:382`), the
+  line that switches the development checks on (`dev.ts`), where an `avoid` selector resolves
+  (`measure.ts`, `scopeOf`), what a new provider function costs (`provider.ts`,
+  `DrawableCache`), the order the tile size is taken in (`decoration.ts`,
+  `effectivePlacement`), Mosaic's 60 px and no `decoration` block, 64 tiles to an axis
+  (`shape.ts:83`). All true. The READMEs' links into the docs name seven guides and two
+  headings; all nine exist.
+- The brief's eight approach items are in the commit. No file the phase forbids was touched.
+- Before and after the fixes: `pnpm test` (795 + 776 + 15 passed; after, 795 + 776 + 24),
+  `pnpm typecheck` (0 errors in all three), `pnpm changelog check` (36 entries), the package
+  build, and `pnpm build:site` ("372 page(s) built"; "91502 internal links in 372 pages, all
+  under /docs and all there (3 known dead)").
+- `pnpm --filter @vit-foundation/tileset-demo no-build` against the dev server, twice: "tiles
+  drew" for both guides, beside a real export.
+- **The slip in the hosting example, in Chrome**, with the guide's own three blocks, a Mosaic
+  export and 0.13.0 from `esm.sh`. As written: the element at the heading's centre and at a
+  link's centre is the canvas, the link cannot be clicked, and dragging across the heading
+  selects nothing. With `z-index: 1`: the heading and the link are hit, the link is followed,
+  the drag selects the heading's text. The share of coloured pixels under the heading is 0.000
+  both ways, and 0.597 in the whole section both ways.
+- `pnpm build:site`, the editor's `vite preview`, and a Playwright probe, 13 of 13: Help's Docs
+  has the address `/docs/` and opens a rendered page; the sidebar is exactly Start here, Guides
+  (seven), API reference, Internals; the front page's No build step link lands on its heading;
+  the hosting guide shows the `z-index`; Internals lists 6 + 20 + 21 + 112 pages; the front
+  page's editor link opens this site's editor; the export window's link has the address
+  `/docs/guides/getting-started/` and opens the rendered guide, which has the No build step
+  section; no request answered 400 or more.
+- The preview deployment, as it was before this session's push: `/`, `/docs/`, `/docs`,
+  `/docs/guides/getting-started/`, `/docs/internals/` and `/docs/favicon.svg` answer 200, each
+  with the right page.
+- **After the push of 7eda6c8:** Vercel's build succeeded and CI's `check` succeeded on it. The
+  same 13-check probe passes against
+  `https://gen-tilesets-editor-git-improve-phase-0-fndvit.vercel.app`, so the editor's two
+  links open rendered pages there, and the hosting guide there shows the fixed example.
+- Step counts on the dev server: 14, 19, 5, not paste-ready. Unchanged.
+- Not checked: the docs in a browser other than Chrome, or on a phone; the READMEs as GitHub and
+  npm draw them.
+
+Found:
+- **Block 5 will collide with `scripts/docs.test.mjs`.** The test is keyed on the package's name.
+  After the rename the READMEs and guides must pin `@vit-foundation/tilefall`, which is on no
+  CDN until the end of the plan (decision 11). The no-build pages cannot then be run from a CDN,
+  and the same holds for block 3's snippets. Block 5's analysis has to say what those pages
+  name between the rename and the publish, and how `no-build` runs meanwhile. Decision 11
+  allows "the published 0.13.0 or a local stand-in"; neither is built.
+- **The renderer appends its box to the element it is given** (`renderer.ts:725`), and the box
+  is `position: relative`. So any positioned content already in that element sits under the
+  tileset unless it has a `z-index`. The guide now says so for its example. A Svelte page that
+  writes `<Tileset>` before its text does not meet this. Whether the renderer should add the box
+  first instead is a package question, not this phase's.
+- **An address that does not exist gets Vercel's bare 404**, under `/docs/` and at the root.
+  Starlight builds `/docs/404.html`, but Vercel only uses a `404.html` at the site's root. For
+  Phase 2, when the site is restructured.
+- **On this machine `/docs` without the slash shows the editor**, not the docs: `vite preview`
+  falls back to the editor's page. On Vercel the same address shows the docs. The implement
+  entry's "`/docs` without the slash answers" is true of Vercel only.
+- Nothing checks the READMEs' absolute links into the docs. They were checked by hand here.
+  They answer once `main` is merged, as the package entry says.
+- The link check reads `href`, `src` and four island attributes, in double quotes. It does not
+  read `srcset` or a stylesheet's `url()`. No page uses either for a link into the site today.
+- `site:` in the docs' config gives every page a canonical address on production and builds a
+  sitemap that lists all 372 pages, the 159 contributor pages among them. It matters the day
+  production gets the docs.
+- The brief says block 2 must not touch "the contributor pages' content", and three module
+  pages changed (`editor/links.md`, `export-next.md`, `sidebar-top-bar.md`). Their source files
+  changed, and the CI gate asks for the page to follow. The implement session was right to.
+- `data-tileset-wrapper` in the new plain-page section is not a new promise: two user guides
+  already documented it.
+- Still stale, and older than this block, as the implement entry says: `ARCHITECTURE.md`'s "it
+  is what SSR emits", and `docs/Batch-workflow.md`'s `schemaVersion: 4`.
+
+Not done: nothing of this step.
+
+Next session starts with: **block 3, implement** (after export). Brief: `phase-0/brief.md`,
+"Block 3". It takes the HTML snippet from the getting-started guide's block and reuses
+`no-build.mjs`. No open decision.

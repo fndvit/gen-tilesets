@@ -1,6 +1,6 @@
 # Improvement plan: state
 
-Updated 2026-12-31 by the session that implemented Phase 0, block 2, and recorded Pol's approval of it.
+Updated 2027-01-01 by the session that reviewed Phase 0, block 2.
 
 Read this first. The plan is `IMPROVEMENT_PLAN.md`; how sessions hand over is its section
 "Working across sessions". Start a session with `/improve`.
@@ -10,11 +10,15 @@ Read this first. The plan is `IMPROVEMENT_PLAN.md`; how sessions hand over is it
 Phase 0 "Tell the truth" · branch `improve-phase-0` (from `origin/dev`), pushed · pull request
 not opened
 
-**Next step: block 2, review**, in a fresh session, against `phase-0/brief.md` "Block 2" and the
-log's "block 2 · implement" entry. Then block 3, implement (after export).
+**Next step: block 3, implement** (after export), against `phase-0/brief.md` "Block 3". It takes
+the HTML snippet from the getting-started guide's block and reuses `no-build.mjs`.
 
-Block 1 is implemented, reviewed and approved by Pol. Block 2 is implemented (cb5e2c2) and
-approved by Pol (the log's "block 2 · approved" entry), and not yet reviewed by a second session.
+Blocks 1 and 2 are implemented, reviewed and approved by Pol. Block 2's review (7eda6c8) fixed
+four slips; the one a visitor could meet was the hosting guide's plain-page example, which laid
+its text under the tileset. What the review found and did not fix is in the log's "block 2 ·
+review" entry. One of those is for block 5: after the rename, the docs' no-build pages must name
+a package that is on no CDN until the end of the plan, and the test that holds their version
+(`scripts/docs.test.mjs`) is keyed on the package's name.
 
 Blocks 1 and 2 are on a public preview:
 `https://gen-tilesets-editor-git-improve-phase-0-fndvit.vercel.app`, with the docs under
@@ -24,9 +28,9 @@ block 2's also cite B-045.
 **The docs are part of the editor's site now.** `pnpm build:site` builds both; the docs live
 under `/docs`, and the editor links to them with site-relative addresses (`links.ts`). To see
 the site as it deploys on this machine: `pnpm build:site`, then
-`pnpm --filter @vit-foundation/tileset-editor preview`. Three checks came with block 2: the docs
-build's link check, `scripts/docs.test.mjs`, and
-`pnpm --filter @vit-foundation/tileset-demo no-build` (block 3 reuses it).
+`pnpm --filter @vit-foundation/tileset-editor preview`. Four checks came with block 2: the docs
+build's link check, `scripts/docs.test.mjs` and `scripts/base-links.test.mjs` (both in
+`pnpm test`), and `pnpm --filter @vit-foundation/tileset-demo no-build` (block 3 reuses it).
 
 All nine decisions are answered and the brief is frozen. D-01 to D-06 are A. D-07 to D-09 became
 one decision, the plan's decision 11: **nothing goes public until the end of the plan** (no npm
@@ -42,7 +46,8 @@ says "on a preview deployment" needs the branch pushed first.
 
 - Nothing blocks blocks 3 to 5.
 - Nothing waits on block 2: Pol approved the docs' front page, the Internals page and the
-  "No build step" section on 2026-12-31. Its review by a second session is still to come.
+  "No build step" section on 2026-12-31, and it is reviewed. Worth a look, but nothing to
+  decide: the hosting guide's "On a plain page" example changed at the review.
 - Nothing waits on block 1: Pol approved its wording, its two interim pictures and the preview
   bar's earlier wrap on 2026-12-31.
 - Only if Pol wants part of the work on `main` before the end: say so first. Blocks 1 to 4 can go
@@ -57,7 +62,7 @@ says "on a preview deployment" needs the branch pushed first.
 
 | Phase | Status | Branch | Pull request |
 | --- | --- | --- | --- |
-| 0 Tell the truth | block 1 of 5 reviewed; block 2 implemented and approved by Pol, not reviewed | `improve-phase-0` | none yet |
+| 0 Tell the truth | blocks 1 and 2 of 5 implemented, reviewed and approved by Pol | `improve-phase-0` | none yet |
 | 1 One paste | not started | | |
 | 2 The front door | not started; begins with Pol's visual direction | | |
 | 3 The page is the editor | not started | | |
@@ -70,7 +75,7 @@ says "on a preview deployment" needs the branch pushed first.
 | --- | --- | --- | --- | --- | --- |
 | 0 Setup and kickoff | yes | yes (plan approved) | the commit that adds this file | no | step counts run; test, typecheck green |
 | 1 Identity | yes | yes (D-01, D-02, D-03: A) | b88d70b, 1f71be3 | yes, f681d81 (tab title, one slip); approved by Pol | test, typecheck, both builds, CI green; browser probe at 1440 and 375 px, on the dev server and on the preview; step counts unchanged |
-| 2 Docs, true and deployed | yes | yes (D-01, D-04, D-05: A; plus Pol's two answers of 2026-12-31 in the log) | cb5e2c2; approved by Pol | | test, typecheck, changelog check, both builds and the new link check green; the site built and probed on `vite preview` (17 checks); the no-build pages drawn beside a real export; step counts unchanged; Vercel's build and CI green on cb5e2c2, and the same probe passes on the preview |
+| 2 Docs, true and deployed | yes | yes (D-01, D-04, D-05: A; plus Pol's two answers of 2026-12-31 in the log) | cb5e2c2; approved by Pol | yes, 7eda6c8 (four slips; the hosting example's text was under the tileset) | test, typecheck, changelog check, both builds and the link check green, before and after the review's fixes; the site built and probed on `vite preview` (17 checks at implement, 13 at review); the no-build pages drawn beside a real export; the hosting example probed in Chrome; step counts unchanged; Vercel's build and CI green on cb5e2c2 and on 7eda6c8, and the probe passes on the preview both times |
 | 3 After export | yes | yes (D-01: A) | | | |
 | 4 Editor defaults | yes | yes (D-01, D-06: A) | | | |
 | 5 Rename to Tilefall | outline only; its own analysis comes first | decisions answered (decision 11); the analysis is still Pol's to confirm | | | |
@@ -80,8 +85,8 @@ says "on a preview deployment" needs the branch pushed first.
 Run with `pnpm --filter @vit-foundation/tileset-demo newcomer [address] --list`
 (`apps/demo/scripts/newcomer/count-steps.mjs`). The baseline was counted against the published
 editor, which exports engine version 0.13.0. "Latest" was counted after block 1, on the dev
-server, on 2026-12-31, at its review, and again after block 2: unchanged, as neither block
-shortens anything.
+server, on 2026-12-31, at its review, after block 2, and at block 2's review on 2027-01-01:
+unchanged, as neither block shortens anything.
 
 | Measure | 0.13.0 | Latest | Target | Phase that moves it |
 | --- | --- | --- | --- | --- |
