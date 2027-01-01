@@ -91,8 +91,9 @@ A plain HTML page can load the package from a CDN, with no npm and no bundler. S
 Serve the folder, for example with `python3 -m http.server`. A page opened from disk by
 double-clicking it is not allowed to fetch `tileset.json`, so nothing draws. The version is pinned
 in both addresses and must be the same in both.
-→ [Getting started](https://gen-tilesets-editor.vercel.app/docs/guides/getting-started/#no-build-step) has the rest: jsDelivr, a decoration, and
-how to get the development checks on a plain page.
+→ [Getting started](https://gen-tilesets-editor.vercel.app/docs/guides/getting-started/#no-build-step) has the rest: jsDelivr, and how to get the
+development checks on a plain page.
+[Decorations](https://gen-tilesets-editor.vercel.app/docs/guides/decorations/#no-build-step) has the same page for a decoration.
 
 ### Where the images go
 

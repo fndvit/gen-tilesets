@@ -1,5 +1,5 @@
 # Block 2 Docs: true, and deployed
-Backlog: B-047, B-045 · Tier: contained · Areas: docs-demo, editor-shell · Decisions: D-01 (A), D-04 (A), D-05 (A)
+Backlog: B-047, B-045 · Tier: contained · Areas: docs-demo, editor-shell, ui-kit · Decisions: D-01 (A), D-04 (A), D-05 (A)
 Output: unchanged
 Package: no
 
@@ -23,3 +23,4 @@ The user docs match the code, and they have an address: the docs site is built i
 - Docs search still returns contributor pages. Left for Phase 2, when the site is restructured.
 - Updated: `ARCHITECTURE.md` (the `apps/docs` row, the one deployment, `links.ts`), `DESIGN_SYSTEM.md` (Help's Docs), `RELEASING.md`, and the module pages `editor/links.md`, `editor/export-next.md`, `editor/sidebar-top-bar.md`.
 - Outside the brief's areas for this block: `apps/editor/src/links.ts` and the two tests (the brief names `export-next.ts`), root `package.json`, `scripts/`, `vercel.json`.
+- **At the block's review:** the plain-page `avoid` example gives its text `z-index: 1`. The renderer adds its box after the text, so as first written the box was on top: the text showed through, but it could not be selected and a link in it could not be clicked (seen in Chrome; with the `z-index` both work, and no tile is drawn under the heading either way). New `scripts/base-links.test.mjs`, in the root `pnpm test`: nine cases for `base-links.ts`, which had no test. `ui-kit` added to this entry's areas, for `DESIGN_SYSTEM.md`.

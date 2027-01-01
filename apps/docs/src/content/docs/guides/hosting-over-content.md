@@ -55,8 +55,12 @@ you pass**. So pass the section that holds the text, not an empty `<div>` beside
 ```css
 #hero { position: relative; }
 /* The text is laid over the tileset. The tileset gives the section its height. */
-#hero .copy { position: absolute; inset: 0; display: grid; place-content: center; }
+#hero .copy { position: absolute; inset: 0; z-index: 1; display: grid; place-content: center; }
 ```
+
+Keep the `z-index`. The renderer adds its box after the text, so without it the box is on top: the
+text still shows through, because the tiles under it are hidden, but it cannot be selected and a
+link in it cannot be clicked.
 
 ```js
 new TilesetRenderer(document.querySelector("#hero"), {

@@ -19,7 +19,9 @@
  *   older processor. A plugin would also miss a link written as a tag in an `.mdx` page.
  *
  * A link this misses stays root-absolute and is caught by `scripts/links.ts`, which fails the
- * build on any internal link outside the base.
+ * build on any internal link outside the base. A link it should have left alone is not caught
+ * there; `scripts/base-links.test.mjs`, at the repository's root, holds both (the docs app has
+ * no test runner, and the root `pnpm test` runs `node --test`).
  */
 
 /** `url` under `base` (`"/docs"`, no trailing slash) when it is a root-absolute path; else as it is. */

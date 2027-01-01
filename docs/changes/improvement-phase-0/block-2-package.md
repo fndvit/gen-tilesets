@@ -13,3 +13,4 @@ Package: yes
 ## Notes
 - The guide links answer once `main` is merged, like `homepage` (block 1). Nothing is published before then.
 - The README's page is the getting-started guide's, character for character, and the version it pins equals `package.json`'s; `scripts/docs.test.mjs` holds both.
+- At the block's review: the sentence after the no-build page said the getting-started guide holds the page for a decoration. It links to it; the README now links the Decorations guide itself.
