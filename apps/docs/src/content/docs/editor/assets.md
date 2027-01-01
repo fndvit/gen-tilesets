@@ -71,7 +71,7 @@ Engine types: [`AssetProvider`](/api/render/type-aliases/assetprovider/),
   `.png`.
 - **`measure(url)`.** It loads an `Image`. `onload` runs the renderer's own
   [`requireNaturalSize`](/renderer/images/) on it, and resolves with `naturalWidth`/`naturalHeight`
-  only if that passes. Otherwise it rejects with *decoded with no intrinsic size*, saying an SVG
+  only if that passes. Otherwise it rejects with *has no size of its own*, saying an SVG
   needs `width` and `height`, not only a `viewBox`. `onerror` rejects with *could not be decoded as
   an image*.
 - **`attach`.** It creates an object URL and awaits `measure`. On success it stores and returns. On
@@ -84,7 +84,7 @@ Engine types: [`AssetProvider`](/api/render/type-aliases/assetprovider/),
   [`parseAssetKey`](/api/render/functions/parseassetkey/). `heldTileIds` returns each Tile id
   once.
 - **`editorProvider(ref)`.** It looks up `assetKey(ref.tileId, ref.assetId)`. If nothing is there it
-  throws *no attached file for t/a…*. It never reads `ref.meta`.
+  throws *There is no file for the picture t/a…*. It never reads `ref.meta`.
 
 ### Invariants
 
@@ -145,10 +145,10 @@ store's lifetime:
 - a new Tile's id, allocated with `heldTileIds()`, stays clear of a deleted Tile's bytes, and the
   old bytes still resolve;
 - a new asset's id, allocated with `heldAssetIds`, stays clear of a deleted asset's bytes;
-- `replaceAll([])` empties the store, after which `editorProvider` throws *no attached file*;
+- `replaceAll([])` empties the store, after which `editorProvider` throws *There is no file for the picture…*;
 - `attach` refuses what the renderer refuses: with a stubbed `createImageBitmap` that rejects with
   Chrome's `InvalidStateError`, a viewBox-only SVG that the stub reports as 10 × 10 fails with
-  *no intrinsic size* and the store holds nothing.
+  *no size of its own* and the store holds nothing.
 
 `measure`'s real decode in a browser and `replaceAll`'s URL-revocation ordering are still
 untested.
@@ -181,7 +181,7 @@ untested.
   (inconsistency)
 - `lib/TileLibrary.svelte` (since removed) called `release` **before** the delete transition. The
   delete is undoable, but the bytes are not. An undo restores the Tile or asset with no stored
-  bytes, so the preview draws an empty cell and export throws *no attached bytes*. `assets.ts`
+  bytes, so the preview draws an empty cell and export throws *There is no file for the picture…* (then worded *no attached bytes*). `assets.ts`
   documents the same gap for import only. (possible bug) **Fixed in 0.8.1:** `release()` is
   removed and a delete keeps the bytes for undo.
 - `measure`, `attach`, `replaceAll` and `editorProvider` have no tests. The URL-revocation

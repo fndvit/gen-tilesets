@@ -103,9 +103,14 @@ export function entries(file: TilesetFile, bytesFor: BytesFor): ExportEntry[] {
     for (const asset of tile.assets) {
       const src = (asset.meta as { src?: unknown } | undefined)?.src;
       if (typeof src !== "string" || src === "") {
+        // `09` §11.1, **E14**: every `meta.src` is a path in the folder, so an
+        // asset without one cannot be exported. The citation is here and not
+        // in the text, which the user reads in "Export failed" and cannot
+        // follow (improvement plan, Phase 0, block 3).
         throw new Error(
-          `${tile.id}/${asset.id} has no meta.src, so the file cannot point at its bytes ` +
-            `(09 §11.1, E14). An attach writes it; this asset did not come from one.`,
+          `The picture ${tile.id}/${asset.id} has no file path in the tileset (its meta.src is missing), ` +
+            `so the export cannot include it. Adding a picture in the editor writes the path; ` +
+            `this one was not added that way.`,
         );
       }
 
@@ -119,9 +124,10 @@ export function entries(file: TilesetFile, bytesFor: BytesFor): ExportEntry[] {
 
       const bytes = bytesFor(tile.id, asset);
       if (bytes === undefined) {
+        // `09` §15 Q8 (what a reload keeps). Cited here, not in the text.
         throw new Error(
-          `no attached bytes for ${tile.id}/${asset.id}. Its picture was never attached ` +
-            `in this session, or did not come back after a reload (09 §15 Q8).`,
+          `There is no file for the picture ${tile.id}/${asset.id}. It was never added ` +
+            `in this session, or it did not come back after a reload.`,
         );
       }
 

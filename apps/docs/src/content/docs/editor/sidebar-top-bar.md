@@ -69,22 +69,31 @@ over it.
 
 ### After a zip export: "Your tileset is downloading"
 
-Batch 03, T-08 (B-030). When `exportZip` succeeds, a [Popup](/editor/ui-popup/) opens that says in
-general terms what to do with the file: that `tileset.zip` holds `tileset.json` and a `tiles/`
-folder, then three steps: install the package (the command, with a **Copy** button), put both in
-the site's public files, load the file and draw it. Under them, a link, "Read the getting-started
-guide", opens the guide in a new tab. The command, the copy and the "Don't show again" flag are
-[export-next.ts](/editor/export-next/)'s; the link's address is [links.ts](/editor/links/)'s.
+Batch 03, T-08 (B-030). When `exportZip` succeeds, a [Popup](/editor/ui-popup/) opens with two
+ways to get the file onto a website. It says that `tileset.zip` holds `tileset.json` and a
+`tiles/` folder, and to unzip it first. Then:
+
+- **"Working with a coding agent? Give it this:"** and a short prompt on a field-grey chip, with
+  a **Copy prompt** button. The prompt names the package, the exact version this editor exports
+  with, and the full address of the docs' page for agents, which explains the rest.
+- **"Writing it yourself? The guide has the code:"** and two links, each in a new tab: the
+  guide's "No build step" section, and the guide's top.
+
+The window holds no code: that is in the docs (Pol, 2027-01-01; the improvement plan's decision
+14). Until Phase 0's block 3 it showed three steps and one `npm install` command. The prompt, the
+copy and the "Don't show again" flag are [export-next.ts](/editor/export-next/)'s; the addresses
+are [links.ts](/editor/links/)'s.
 
 - **Only the zip opens it**, from the main part or from the menu's Tileset (.zip). Export image
   never does: a PNG is a picture, not something to install.
 - **A Popup, not a Dialog**: it informs and asks nothing. Its actions are **Don't show again**
   (tertiary) and **Close**. Per Pol's D-06 B it shows on every export until Don't show again,
   which `hideStore()` keeps in `localStorage`, so it holds across reloads.
-- **Copy** says "Copied" (with `check`) or "Couldn't copy", and a `role="status"` region says the
-  same once, since a label that changes under focus is not reliably announced. The state resets
-  to "Copy" each time the window opens. The command is selectable text (`user-select: all`), so a
-  refused clipboard still leaves a way to copy it.
+- **Copy prompt** says "Copied" (with `check`) or "Couldn't copy", and a `role="status"` region
+  says the same once, since a label that changes under focus is not reliably announced. The state
+  resets to "Copy prompt" each time the window opens. The prompt is selectable text
+  (`user-select: all`), so a refused clipboard still leaves a way to copy it. It wraps and never
+  widens the popup (1.4.10); its address is one long word.
 - **Focus returns to Export** when it closes (`refocusExport`), by hand. The main part is
   disabled while the zip is written, which drops focus to the body, so the dialog's own focus
   return would land nowhere. The split is wrapped in a `display: contents` span only to find its

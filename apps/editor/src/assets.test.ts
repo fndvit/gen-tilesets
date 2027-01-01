@@ -68,7 +68,7 @@ describe("the store outlives a delete — undo needs the bytes", () => {
     await attach("t9", "a1", file("grass.png"));
     await replaceAll([]);
     expect(heldTileIds()).toEqual([]);
-    expect(() => editorProvider(ref("t9", "a1"))).toThrow(/no attached file/);
+    expect(() => editorProvider(ref("t9", "a1"))).toThrow(/There is no file for the picture t9\/a1/);
   });
 });
 
@@ -84,7 +84,7 @@ describe("attach refuses what the renderer refuses — E13, images.ts requireNat
       );
     try {
       await replaceAll([]);
-      await expect(attach("t1", "a1", file("icon.svg"))).rejects.toThrow(/no intrinsic size/);
+      await expect(attach("t1", "a1", file("icon.svg"))).rejects.toThrow(/no size of its own/);
       expect(heldTileIds()).toEqual([]);
     } finally {
       delete g.createImageBitmap;

@@ -37,8 +37,12 @@
   The bar takes dropped zips and folders for Import, and outlines itself while
   one is over it.
   **After a zip export, "Your tileset is downloading"** (batch 03, T-08,
-  B-030): a `Popup` saying in general terms how the file gets onto a website,
-  with the install command to copy and a link to the getting-started guide. A
+  B-030): a `Popup` with two ways to get the file onto a website. For someone
+  working with a coding agent, a short prompt to copy, which sends the agent to
+  the docs' page for agents; for someone writing it by hand, two links into the
+  getting-started guide. No code in the window: that is in the docs (Pol,
+  2027-01-01; the plan's decision 14; `export-next.ts` says what was rejected).
+  It showed one `npm install` command until Phase 0, block 3. A
   `Popup`, not a `Dialog`: it informs and asks nothing. Only the zip opens it;
   an image is a picture, not something to install. It shows on every export
   until "Don't show again" (Pol, D-06 B), whose flag and copy are
@@ -48,11 +52,11 @@
 -->
 <script lang="ts">
   import { exportZip } from "../../download.js";
-  import { COPY_LABELS, INSTALL_COMMAND, copyText, hideStore, type CopyState } from "../../export-next.js";
+  import { COPY_LABELS, agentPrompt, copyText, hideStore, type CopyState } from "../../export-next.js";
   import { exportedEmpty } from "../../advisories.js";
   import { ENGINE_VERSION } from "../../document.js";
   import { drawsNothing } from "../../export.js";
-  import { GETTING_STARTED_URL, HELP_LINKS, versionNote } from "../../links.js";
+  import { AGENT_GUIDE_URL, GETTING_STARTED_URL, HELP_LINKS, NO_BUILD_URL, onOrigin, versionNote } from "../../links.js";
   import { notices } from "../../notices.svelte.js";
   import { session } from "../../session.svelte.js";
   import ImportPanel from "../ImportPanel.svelte";
@@ -136,8 +140,14 @@
   let copied = $state<CopyState>("idle");
   let exportPart = $state<HTMLElement | null>(null);
 
-  async function copyCommand(): Promise<void> {
-    copied = await copyText(INSTALL_COMMAND);
+  /**
+   * The prompt, with the version this editor stamps into the export (**E2**)
+   * and the agents page on this page's own origin (`onOrigin` says why).
+   */
+  const prompt = agentPrompt({ version: ENGINE_VERSION, guide: onOrigin(AGENT_GUIDE_URL, location.origin) });
+
+  async function copyPrompt(): Promise<void> {
+    copied = await copyText(prompt);
   }
 
   /** Export's main part: the first button in its split. */
@@ -218,27 +228,35 @@
   <div class="next">
     <p class="t-body">
       <span class="t-value">tileset.zip</span> holds <span class="t-value">tileset.json</span> and a
-      <span class="t-value">tiles/</span> folder. To draw it on a website:
+      <span class="t-value">tiles/</span> folder. Unzip it first.
     </p>
-    <ol class="steps t-body">
-      <li>
-        Install the package:
-        <span class="command">
-          <code class="t-value">{INSTALL_COMMAND}</code>
-          <Button label={COPY_LABELS[copied]} icon={copied === "copied" ? "check" : "copy"} variant="tertiary" onclick={copyCommand} />
-        </span>
-      </li>
-      <li>
-        Put <span class="t-value">tiles/</span> and <span class="t-value">tileset.json</span> in your site's
-        public files.
-      </li>
-      <li>Load the file and draw it. The guide shows how, for plain JavaScript and for Svelte.</li>
-    </ol>
-    <p class="t-body">
-      <a class="link" href={GETTING_STARTED_URL} target="_blank" rel="noopener noreferrer"
-        >Read the getting-started guide<span class="sr"> (opens in a new tab)</span></a
-      >
-    </p>
+    <div class="way">
+      <p class="t-body">Working with a coding agent? Give it this:</p>
+      <!--
+        `pre` for the blank line between the prompt's two paragraphs; the class
+        makes it wrap. One line, so no whitespace of the markup's is copied
+        with a selection.
+      -->
+      <pre class="prompt t-value">{prompt}</pre>
+      <span class="copy">
+        <Button label={COPY_LABELS[copied]} icon={copied === "copied" ? "check" : "copy"} variant="tertiary" onclick={copyPrompt} />
+      </span>
+    </div>
+    <div class="way">
+      <p class="t-body">Writing it yourself? The guide has the code:</p>
+      <ul class="ways t-body">
+        <li>
+          <a class="link" href={NO_BUILD_URL} target="_blank" rel="noopener noreferrer"
+            >A plain HTML page, with no build step<span class="sr"> (opens in a new tab)</span></a
+          >
+        </li>
+        <li>
+          <a class="link" href={GETTING_STARTED_URL} target="_blank" rel="noopener noreferrer"
+            >Getting started: npm, Svelte and plain JavaScript<span class="sr"> (opens in a new tab)</span></a
+          >
+        </li>
+      </ul>
+    </div>
   </div>
   <!-- The button's new word, said once: a label that changes under focus is not reliably announced. -->
   <span class="sr" role="status">{copied === "idle" ? "" : `${COPY_LABELS[copied]}.`}</span>
@@ -304,28 +322,41 @@
     margin: 0;
   }
 
-  .steps {
+  /* One way onto a website: its question, then what answers it. */
+  .way {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  /*
+    The prompt wraps rather than widening the popup (1.4.10): its address is
+    one long word. `user-select: all`, so one click selects the whole of it
+    where the clipboard is refused. It runs to several lines, so it takes
+    the line height running mono text has ("Import refused"'s list), not a
+    field's single line.
+  */
+  .prompt {
+    margin: 0;
+    padding: var(--space-4);
+    border-radius: var(--radius-sm);
+    background: var(--color-field);
+    line-height: var(--leading-hint);
+    text-box: none;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    user-select: all;
+  }
+
+  /* The button keeps its own width: a grid item would stretch across the popup. */
+  .copy {
+    justify-self: start;
+  }
+
+  .ways {
     display: grid;
     gap: var(--space-4);
     margin: 0;
     padding-left: var(--space-7);
-  }
-
-  /* The command and its copy button; the command wraps rather than widening the popup (1.4.10). */
-  .command {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2);
-    margin-top: var(--space-2);
-  }
-
-  code {
-    padding: var(--space-2) var(--space-4);
-    border-radius: var(--radius-sm);
-    background: var(--color-field);
-    overflow-wrap: anywhere;
-    user-select: all;
   }
 
   /* The editor's first text link: ink and underlined, so it is told from text by more than colour (1.4.1). */

@@ -65,12 +65,12 @@ text file a human may open, diff and commit.
 
 **`entries(file, bytesFor)`**, for each tile and asset in document order:
 
-1. If `meta.src` is not a non-empty string, it throws *t/a has no meta.src, so the file cannot
-   point at its bytes…*.
+1. If `meta.src` is not a non-empty string, it throws *The picture t/a has no file path in the
+   tileset…*.
 2. If the `src` was already seen, it throws *two assets both export to "…". One would overwrite
    the other.*
-3. If `bytesFor(tile.id, asset)` is `undefined`, it throws *no attached bytes for t/a. The editor's
-   asset store is session-scoped…*.
+3. If `bytesFor(tile.id, asset)` is `undefined`, it throws *There is no file for the picture t/a. It was
+   never added in this session, or it did not come back after a reload.*
 4. Otherwise it pushes `{ path: src, bytes }`.
 
 A document with no tiles yields only `[tileset.json]`.
@@ -132,9 +132,11 @@ Callees: `ENGINE_VERSION` from [document.ts](/editor/document/), `JSON.stringify
 - `serialize`'s docstring (`export.ts:56`) names `schemaVersion: SCHEMA_VERSION`, which
   `newDocument()` writes (`document.ts:131`) and `export.test.ts` asserts. It said `2` until
   0.12.0. (fixed)
-- User-facing error messages here (`export.ts:106-107`, `:122-123`), in `import.ts:71-72` and in
-  `assets.ts:278-279` cite spec sections (`09 §11.1`, `E14`, `09 §15 Q8`). The spec is archived
-  and not available to the author reading the message. (doc gap)
+- **No message the author reads cites the specification.** The two thrown here, and those in
+  `import.ts` and `assets.ts`, used to end with `(09 §11.1, E14)` or `(09 §15 Q8)`. The spec is
+  archived and the author cannot open it, so each citation is now a `//` comment on the `throw`
+  and the text is plain (improvement plan, Phase 0, block 3). `scripts/plain-messages.test.mjs`
+  fails if one comes back into a string. (fixed)
 - **An imported document's `engineVersion` is never restamped.** The `engineVersion` bullet
   (`export.ts:57`) calls the stamp "truthful by construction", but only `newDocument()` writes it
   (`document.ts:131`). An imported file opens as it is (`session.svelte.ts:128`) and `serialize`

@@ -36,6 +36,38 @@ export const DOCS_URL = "/docs/";
 export const GETTING_STARTED_URL = `${DOCS_URL}guides/getting-started/`;
 
 /**
+ * The guide's "No build step" section: the complete plain HTML page, with the
+ * package loaded from a CDN. The post-export window links it for someone who
+ * writes the page themselves, because the window holds no code (Pol,
+ * 2027-01-01, the plan's decision 14: code stays in the docs).
+ * `links.test.ts` holds the fragment to a heading the guide has.
+ */
+export const NO_BUILD_URL = `${GETTING_STARTED_URL}#no-build-step`;
+
+/**
+ * The page written for a coding agent (`guides/agents.md`). The post-export
+ * window's prompt sends an agent here (`agentPrompt`, `export-next.ts`).
+ */
+export const AGENT_GUIDE_URL = `${DOCS_URL}guides/agents/`;
+
+/**
+ * A site-relative address as a full one, on `origin`.
+ *
+ * The addresses above are relative so a link opens the docs built with this
+ * editor. A prompt is different: it is pasted into another program, which has
+ * no page to resolve a relative address against. So the window passes the
+ * page's own origin, and a preview deployment's prompt names that preview's
+ * docs, as its links do.
+ *
+ * **Its limit:** from the dev server (`pnpm dev`) the origin is `localhost`,
+ * which serves no `/docs`, and an agent could not reach it in any case.
+ * `pnpm build:site`, then the editor's `preview`, shows it as it deploys.
+ */
+export function onOrigin(address: string, origin: string): string {
+  return new URL(address, origin).href;
+}
+
+/**
  * The product's name. **Only the product's**: the package is still
  * `@vit-foundation/gen-tilesets` until the rename block, and code terms
  * (`Tileset`, `TileState`, `TileAsset`) never change (`CLAUDE.md`).

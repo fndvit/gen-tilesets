@@ -86,6 +86,6 @@ Callees: `reseed.ts` (`inertFlags`); the `Notice` type from `notices.ts` and the
 - **A missing picture is reported once.** An import used to list "not in the archive" paths as
   well, but such an asset has no file, so it also fails to draw and §12.3 reports it. The import
   note was dropped. A zero-weight asset is never drawn, so a missing one goes unreported until
-  export, which refuses with "no attached file".
+  export, which refuses with "There is no file for the picture…".
 - **Advisory 2 left the fresh-load hint.** It was a clause in a hover hint, which a keyboard user
   never saw. It is a notice now.

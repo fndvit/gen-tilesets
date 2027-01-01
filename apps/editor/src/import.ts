@@ -68,9 +68,11 @@ export interface ArchiveContents {
 function documentOf(archive: Archive): unknown {
   const bytes = archive.get(FILE_NAME);
   if (bytes === undefined) {
+    // `09` §11.1's layout. Cited here, not in the text: "Import refused" shows
+    // it to someone who cannot open that document.
     throw new Error(
-      `no ${FILE_NAME} in the archive. An export writes it at the root, beside a ` +
-        `tiles/ folder (09 §11.1).`,
+      `There is no ${FILE_NAME} here. An export has it at the top level, beside a ` +
+        `tiles/ folder.`,
     );
   }
   try {

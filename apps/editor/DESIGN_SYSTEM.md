@@ -659,11 +659,18 @@ Export's main part or its menu's Tileset (.zip); never by Export image. It shows
 until **Don't show again** (Pol, D-06 B), kept in `localStorage` (`export-next.ts`).
 
 - **Body**, `--space-6` between blocks: one `.t-body` line naming what the zip holds (file names
-  in `.t-value`), a numbered list of three steps (`--space-4` apart), and the guide link.
-- **The command** is `.t-value` on a `--color-field` chip, `--radius-sm`, selectable as one piece
-  (`user-select: all`), and wraps rather than widening the popup (1.4.10). Beside it a tertiary
-  **Copy** Button with the `copy` icon; after a copy it reads **Copied** with `check`, or
-  **Couldn't copy**, and a status region says it once.
+  in `.t-value`) and saying to unzip it first, then two ways onto a website, each a `.t-body`
+  question with its answer `--space-4` under it. It holds no code: that is in the docs (Pol,
+  2027-01-01; improvement plan, Phase 0, block 3). Until then it was three numbered steps and an
+  `npm install` command.
+- **"Working with a coding agent? Give it this:"** The **prompt** is `.t-value` on a
+  `--color-field` chip, `--radius-sm`, `--space-4` of padding, its two paragraphs a blank line
+  apart. It is selectable as one piece (`user-select: all`), and wraps rather than widening the
+  popup (1.4.10). Under it, at the left, a tertiary **Copy prompt** Button with the `copy` icon;
+  after a copy it reads **Copied** with `check`, or **Couldn't copy**, and a status region says
+  it once.
+- **"Writing it yourself? The guide has the code:"** A bulleted list of two **text links**: "A
+  plain HTML page, with no build step" and "Getting started: npm, Svelte and plain JavaScript".
 - **Text link** (the editor's first): ink, underlined at 1px with a 3px offset, 2px under the
   pointer. Underlined so it is told from text by more than colour (1.4.1). A link that leaves the
   editor opens a new tab and says so to assistive tech ("(opens in a new tab)").

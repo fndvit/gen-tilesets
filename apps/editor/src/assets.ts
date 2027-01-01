@@ -127,9 +127,11 @@ export function measure(url: string): Promise<{ width: number; height: number }>
         () => resolve({ width: image.naturalWidth, height: image.naturalHeight }),
         () =>
           reject(
+            // **E13** writes all three `meta` keys or fails, which is why this
+            // is a failed attach. Cited here, not in the text the user reads.
             new Error(
-              "decoded with no intrinsic size. An SVG needs `width` and `height` " +
-                "attributes, not only a `viewBox` — E13 writes all three meta keys or fails.",
+              "has no size of its own. An SVG needs `width` and `height` " +
+                "attributes, not only a `viewBox`.",
             ),
           ),
       );
@@ -232,7 +234,7 @@ export async function attachAll(tileId: string, taken: readonly string[], files:
  * document leaves its bytes here, because the delete is undoable: a release
  * before `deleteTile` / `deleteAsset` meant undo brought the Tile back with no
  * bytes, so `editorProvider` threw, the preview drew a hole and export failed
- * with "no attached file".
+ * with "There is no file for the picture…".
  *
  * The cost is a leak bounded by the document: every picture dropped since the
  * last import or New document stays in memory until `replaceAll` swaps the
@@ -359,9 +361,10 @@ export function stored(tileId: string, assetId: string): StoredAsset | undefined
 export const editorProvider: AssetProvider = (ref: AssetRef): Drawable => {
   const found = store.get(assetKey(ref.tileId, ref.assetId));
   if (found === undefined) {
+    // `09` §15 Q8 (what a reload keeps). Cited here, not in the text.
     throw new Error(
-      `no attached file for ${ref.tileId}/${ref.assetId}. Its bytes were never ` +
-        `attached in this session, or did not come back after a reload (09 §15 Q8).`,
+      `There is no file for the picture ${ref.tileId}/${ref.assetId}. It was never ` +
+        `added in this session, or it did not come back after a reload.`,
     );
   }
   return { src: found.url };

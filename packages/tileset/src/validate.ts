@@ -530,7 +530,8 @@ function assets(e: Errors, path: string, value: unknown): void {
   if (!e.typed(path, value, "an assets array", Array.isArray(value))) return;
   const list = value as unknown[];
   if (list.length === 0) {
-    e.add(path, "EMPTY_ASSET_LIST", "a Tile needs at least one TileAsset (03 §4.1)");
+    // `03` §4.1. Cited here and not in the message, which a user reads.
+    e.add(path, "EMPTY_ASSET_LIST", "a Tile needs at least one TileAsset");
     return;
   }
 
@@ -584,7 +585,8 @@ function assets(e: Errors, path: string, value: unknown): void {
   });
 
   if (summable && total <= 0) {
-    e.add(path, "ZERO_WEIGHT_SUM", "a Tile's asset weights must sum to more than zero (03 §4.1)");
+    // `03` §4.1. Cited here and not in the message, which a user reads.
+    e.add(path, "ZERO_WEIGHT_SUM", "a Tile's asset weights must sum to more than zero");
   }
 }
 
@@ -978,7 +980,8 @@ export function validate(file: unknown): ValidationError[] {
   const object = file as Record<string, unknown>;
 
   if (object.schemaVersion === undefined) {
-    e.add("/schemaVersion", "SCHEMA_VERSION_MISSING", "schemaVersion is required (06 C2)");
+    // `06` **C2**. Cited here and not in the message, which a user reads.
+    e.add("/schemaVersion", "SCHEMA_VERSION_MISSING", "schemaVersion is required");
     return e.list;
   }
   if (object.schemaVersion !== SCHEMA_VERSION) {

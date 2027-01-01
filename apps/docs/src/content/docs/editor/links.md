@@ -1,6 +1,6 @@
 ---
 title: links.ts
-description: The product's name as the editor shows it, the Help menu's three links, the two docs addresses, and the wording of its version line.
+description: The product's name as the editor shows it, the Help menu's three links, the docs addresses, and the wording of its version line.
 sidebar:
   order: 18
 ---
@@ -28,6 +28,9 @@ This module holds the name and the addresses, so each is written once and a test
 | `PRODUCT_NAME` | `"Tilefall"`. The product's name only: the package is still `@vit-foundation/gen-tilesets` until the rename block, and code terms (`Tileset`, `TileState`, `TileAsset`) never change. |
 | `DOCS_URL` | `"/docs/"`: the docs site's front page, on the editor's own site. |
 | `GETTING_STARTED_URL` | The getting-started guide, under `DOCS_URL`. The post-export window links it ([export-next.ts](/editor/export-next/), [sidebar top bar](/editor/sidebar-top-bar/)). |
+| `NO_BUILD_URL` | The guide's "No build step" section, as `GETTING_STARTED_URL` and a fragment. The post-export window links it for someone who writes the page by hand. |
+| `AGENT_GUIDE_URL` | The docs' page for coding agents (`guides/agents.md`), under `DOCS_URL`. The post-export window's prompt sends an agent there. |
+| `onOrigin(address, origin)` | A site-relative address as a full one, on `origin`. For the prompt only. |
 | `HelpLink` | `{ label, href }`. `label` is the menu item's words; `href` is absolute for another site, and site-relative for the docs. |
 | `HELP_LINKS` | Docs, GitHub, npm, in the order a newcomer needs them. |
 | `versionNote(version)` | `"Package version "` and `version`. The line under the menu's items. |
@@ -60,6 +63,12 @@ editor that links to them.
 Its cost: the editor's dev server serves no `/docs`, so there the link has no target.
 `pnpm build:site`, then the editor's `preview`, shows the site as it deploys.
 
+**A prompt needs a full address.** The post-export window's prompt
+([export-next.ts](/editor/export-next/)) is pasted into another program, which has no page to
+resolve `/docs/…` against. So the window calls `onOrigin(AGENT_GUIDE_URL, location.origin)`: a
+preview's prompt names that preview's docs, as its links open them. From the dev server the
+origin is `localhost`, which serves no docs and which an agent could not reach in any case.
+
 ### The version line
 
 "Package version", not "Version": the editor has no version of its own. This is the number a
@@ -74,12 +83,14 @@ developer installs, and the one Export stamps into the file as `engineVersion`. 
 - **GitHub and npm are absolute `https` URLs.** Tested.
 - **`DOCS_URL` is the docs site's base path with a trailing slash.** The test reads `BASE` out of
   `apps/docs/astro.config.mjs`, so the two cannot drift apart.
-- **`GETTING_STARTED_URL` names a page that exists**, under `DOCS_URL`. Tested against the
-  repository's files.
+- **`GETTING_STARTED_URL` and `AGENT_GUIDE_URL` name pages that exist**, under `DOCS_URL`. Tested
+  against the repository's files.
+- **`NO_BUILD_URL`'s fragment is a heading the guide has.** Tested against the guide's Markdown.
 
 ### Tests
 
 `links.test.ts`: the name; the three labels and their order; unique labels; absolute `https`
-addresses for GitHub and npm, on their own hosts; Docs equals `DOCS_URL`; both docs addresses are
-site-relative; `DOCS_URL` equals the docs site's base; the guide's page exists; the version line's
-wording, and that `ENGINE_VERSION` gives it a real version.
+addresses for GitHub and npm, on their own hosts; Docs equals `DOCS_URL`; the docs addresses are
+site-relative; `DOCS_URL` equals the docs site's base; the guide's page and the agents' page exist;
+No build step is a heading of the guide; `onOrigin` gives a full address and keeps a fragment; the
+version line's wording, and that `ENGINE_VERSION` gives it a real version.

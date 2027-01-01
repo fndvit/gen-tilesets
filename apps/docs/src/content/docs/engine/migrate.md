@@ -47,7 +47,7 @@ The table today:
 
 | Row | Note (verbatim from source) | What `upgrade` does |
 | --- | --- | --- |
-| 1 → 2 | "nothing to do — ADR-005 widened Operation.target and changed no key" | Sets `schemaVersion: 2`. |
+| 1 → 2 | "nothing to do — `scale` became a value an Operation can target, and no key changed" | Sets `schemaVersion: 2`. |
 | 2 → 3 | "nothing to do — 0.7.0 added the optional `responsive` rules and changed no key" | Sets `schemaVersion: 3`. |
 | 3 → 4 | "nothing to do — 0.8.0 widened Operation.target with translateX/translateY and changed no key" | Sets `schemaVersion: 4`. |
 | 4 → 5 | "renamed the everyNth Selection to rowColumn — everyNth now counts cells row after row" | Sets `schemaVersion: 5` and rewrites `selection.type: "everyNth"` to `"rowColumn"` in every Operation, keeping every other key. |

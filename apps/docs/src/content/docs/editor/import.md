@@ -58,8 +58,8 @@ type from [assets.ts](/editor/assets/). It imports `FILE_NAME` (`"tileset.json"`
 
 `readArchive(archive)`:
 
-1. **Document.** It looks up `tileset.json`. If the file is absent it throws *no tileset.json in
-   the archive…*. If `JSON.parse` fails it throws *tileset.json is not valid JSON: …*. Both are
+1. **Document.** It looks up `tileset.json`. If the file is absent it throws *There is no tileset.json
+   here…*. If `JSON.parse` fails it throws *tileset.json is not valid JSON: …*. Both are
    plain `Error`s and never `ValidationError`s. The comment explains why: a syntax problem would
    otherwise land in a list the UI renders against fields.
 2. **Walk.** If `config.tiles` is not an array, it returns the file with no assets and no missing
@@ -149,5 +149,6 @@ Callees: `FILE_NAME` from `export.ts`, `TextDecoder`, `JSON.parse`, `migrate`, `
 
 ### Review notes
 
-- The user-facing error at `import.ts:71-72` cites `09 §11.1`. The same habit appears in
-  `export.ts` and `assets.ts` (see [export.ts](/editor/export/)).
+- The error for an archive with no `tileset.json` used to cite `09 §11.1` in its text. The
+  citation is now a comment on the `throw`, as in `export.ts` and `assets.ts` (see
+  [export.ts](/editor/export/)). (fixed)

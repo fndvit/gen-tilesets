@@ -132,7 +132,7 @@ describe("the folder — 09 §11.1", () => {
 
   it("refuses an asset with no meta.src rather than shipping an unreachable file", () => {
     const file = docWith([tile("t1", [asset("a1", undefined)])]);
-    expect(() => entries(file, bytes)).toThrow(/no meta\.src/);
+    expect(() => entries(file, bytes)).toThrow(/has no file path in the tileset/);
   });
 
   it("refuses two assets claiming one path", () => {
@@ -150,7 +150,7 @@ describe("the folder — 09 §11.1", () => {
     // folder is R3's substitution problem moved into the artifact, where no
     // `onAssetError` ever fires for it.
     const file = docWith([tile("t1", [asset("a1", "tiles/t1/a1.png")])]);
-    expect(() => entries(file, () => undefined)).toThrow(/no attached bytes/);
+    expect(() => entries(file, () => undefined)).toThrow(/There is no file for the picture t1\/a1/);
   });
 
   it("exports a document with no tiles — an empty file is legal", () => {

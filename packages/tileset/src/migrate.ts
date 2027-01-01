@@ -87,7 +87,10 @@ export const MIGRATIONS: readonly Migration[] = [
     // v2 file. `TileState` gained a field too, but `TileState` is `generate()`'s
     // output and is not in a `TilesetFile` at all; `06` §4.2 puts it outside
     // `schemaVersion`'s remit entirely.
-    note: "nothing to do — ADR-005 widened Operation.target and changed no key",
+    //
+    // The note names no document: the editor shows it in a notice after an
+    // import, to someone who cannot open ADR-005.
+    note: "nothing to do — `scale` became a value an Operation can target, and no key changed",
     upgrade: (file) => ({ ...file, schemaVersion: 2 }),
   },
   {
