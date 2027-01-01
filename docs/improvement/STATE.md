@@ -1,6 +1,6 @@
 # Improvement plan: state
 
-Updated 2027-01-01 by the session that reviewed Phase 0, block 2.
+Updated 2027-01-01 by the session that implemented Phase 0, block 3.
 
 Read this first. The plan is `IMPROVEMENT_PLAN.md`; how sessions hand over is its section
 "Working across sessions". Start a session with `/improve`.
@@ -10,8 +10,15 @@ Read this first. The plan is `IMPROVEMENT_PLAN.md`; how sessions hand over is it
 Phase 0 "Tell the truth" · branch `improve-phase-0` (from `origin/dev`), pushed · pull request
 not opened
 
-**Next step: block 3, implement** (after export), against `phase-0/brief.md` "Block 3". It takes
-the HTML snippet from the getting-started guide's block and reuses `no-build.mjs`.
+**Next step: block 3, review**, in a fresh session, against `phase-0/brief.md` "Block 3", the
+plan's decisions 13 and 14, and the log's "block 3 · implement" entry. Then block 4, implement.
+
+**Block 3 is implemented (ac6024e) and departs from the brief in two places, both by Pol's
+decision on 2027-01-01.** Decision 14: the window after Export gives a short prompt for a coding
+agent, not two tabs of code; the prompt sends the agent to a new docs page, "For coding agents"
+(`guides/agents.md`). Decision 13: four messages in `validate.ts` and `migrate.ts` were reworded,
+message text only. So the brief's "copies the HTML block, and the pasted page draws tiles" was
+not built; the log says what stands in for it (the prompt run for real, twice).
 
 Blocks 1 and 2 are implemented, reviewed and approved by Pol. Block 2's review (7eda6c8) fixed
 four slips; the one a visitor could meet was the hosting guide's plain-page example, which laid
@@ -20,7 +27,7 @@ review" entry. One of those is for block 5: after the rename, the docs' no-build
 a package that is on no CDN until the end of the plan, and the test that holds their version
 (`scripts/docs.test.mjs`) is keyed on the package's name.
 
-Blocks 1 and 2 are on a public preview:
+Blocks 1 to 3 are on a public preview:
 `https://gen-tilesets-editor-git-improve-phase-0-fndvit.vercel.app`, with the docs under
 `/docs/`. The backlog item for the phase is **B-047**; every Phase 0 change entry cites it, and
 block 2's also cite B-045.
@@ -30,9 +37,12 @@ under `/docs`, and the editor links to them with site-relative addresses (`links
 the site as it deploys on this machine: `pnpm build:site`, then
 `pnpm --filter @vit-foundation/tileset-editor preview`. Four checks came with block 2: the docs
 build's link check, `scripts/docs.test.mjs` and `scripts/base-links.test.mjs` (both in
-`pnpm test`), and `pnpm --filter @vit-foundation/tileset-demo no-build` (block 3 reuses it).
+`pnpm test`), and `pnpm --filter @vit-foundation/tileset-demo no-build`. Two came with block 3:
+`scripts/plain-messages.test.mjs` (no citation in a string a user reads) and the editor's
+`agent-guide.test.ts` (the agents page names only what the package exports).
 
-All nine decisions are answered and the brief is frozen. D-01 to D-06 are A. D-07 to D-09 became
+All nine decisions are answered and the brief is frozen. The plan's Decisions table has two
+later rows that change block 3 (13 and 14, above). D-01 to D-06 are A. D-07 to D-09 became
 one decision, the plan's decision 11: **nothing goes public until the end of the plan** (no npm
 publish, no domain, no repository rename). Read the log's "answers recorded" entry for what that
 changes in blocks 2, 3 and 5.
@@ -44,7 +54,11 @@ says "on a preview deployment" needs the branch pushed first.
 
 ## Waiting on Pol
 
-- Nothing blocks blocks 3 to 5.
+- Nothing blocks blocks 4 and 5.
+- **To look at, from block 3** (nothing blocks on it): the window after Export, the prompt's
+  wording, and the docs page "For coding agents". The choices made for you: the prompt tells the
+  agent to stop if it cannot open the page; the window keeps two links to the guide for someone
+  writing the page by hand; the agents page was revised after two real runs and not run again.
 - Nothing waits on block 2: Pol approved the docs' front page, the Internals page and the
   "No build step" section on 2026-12-31, and it is reviewed. Worth a look, but nothing to
   decide: the hosting guide's "On a plain page" example changed at the review.
@@ -62,7 +76,7 @@ says "on a preview deployment" needs the branch pushed first.
 
 | Phase | Status | Branch | Pull request |
 | --- | --- | --- | --- |
-| 0 Tell the truth | blocks 1 and 2 of 5 implemented, reviewed and approved by Pol | `improve-phase-0` | none yet |
+| 0 Tell the truth | blocks 1 and 2 of 5 implemented, reviewed and approved by Pol; block 3 implemented, not reviewed | `improve-phase-0` | none yet |
 | 1 One paste | not started | | |
 | 2 The front door | not started; begins with Pol's visual direction | | |
 | 3 The page is the editor | not started | | |
@@ -76,7 +90,7 @@ says "on a preview deployment" needs the branch pushed first.
 | 0 Setup and kickoff | yes | yes (plan approved) | the commit that adds this file | no | step counts run; test, typecheck green |
 | 1 Identity | yes | yes (D-01, D-02, D-03: A) | b88d70b, 1f71be3 | yes, f681d81 (tab title, one slip); approved by Pol | test, typecheck, both builds, CI green; browser probe at 1440 and 375 px, on the dev server and on the preview; step counts unchanged |
 | 2 Docs, true and deployed | yes | yes (D-01, D-04, D-05: A; plus Pol's two answers of 2026-12-31 in the log) | cb5e2c2; approved by Pol | yes, 7eda6c8 (four slips; the hosting example's text was under the tileset) | test, typecheck, changelog check, both builds and the link check green, before and after the review's fixes; the site built and probed on `vite preview` (17 checks at implement, 13 at review); the no-build pages drawn beside a real export; the hosting example probed in Chrome; step counts unchanged; Vercel's build and CI green on cb5e2c2 and on 7eda6c8, and the probe passes on the preview both times |
-| 3 After export | yes | yes (D-01: A) | | | |
+| 3 After export | yes | yes (D-01: A; plus the plan's decisions 13 and 14, Pol, 2027-01-01) | ac6024e | no | test, typecheck, changelog check, both builds and the link check green; the window probed on `vite preview` at 1440 and 375 px (30 checks); the prompt run for real by two fresh agents, and both results drew; each reworded message seen where it shows; `no-build` and the step counts unchanged; Vercel's build and CI green on ac6024e, and the probe passes on the preview |
 | 4 Editor defaults | yes | yes (D-01, D-06: A) | | | |
 | 5 Rename to Tilefall | outline only; its own analysis comes first | decisions answered (decision 11); the analysis is still Pol's to confirm | | | |
 
@@ -85,8 +99,9 @@ says "on a preview deployment" needs the branch pushed first.
 Run with `pnpm --filter @vit-foundation/tileset-demo newcomer [address] --list`
 (`apps/demo/scripts/newcomer/count-steps.mjs`). The baseline was counted against the published
 editor, which exports engine version 0.13.0. "Latest" was counted after block 1, on the dev
-server, on 2026-12-31, at its review, after block 2, and at block 2's review on 2027-01-01:
-unchanged, as neither block shortens anything.
+server, on 2026-12-31, at its review, after block 2, at block 2's review on 2027-01-01 and after
+block 3: unchanged. No block so far shortens a counted walk. Block 3 shortens the uncounted part
+of the last row for someone with a coding agent (unzip, paste the prompt), which no script counts.
 
 | Measure | 0.13.0 | Latest | Target | Phase that moves it |
 | --- | --- | --- | --- | --- |

@@ -546,3 +546,122 @@ Not done: nothing of this step.
 Next session starts with: **block 3, implement** (after export). Brief: `phase-0/brief.md`,
 "Block 3". It takes the HTML snippet from the getting-started guide's block and reuses
 `no-build.mjs`. No open decision.
+
+## 2027-01-01 · Phase 0 · block 3 · implement
+
+Did:
+- ac6024e: block 3, after export. **It departs from the brief in two places, both by Pol's
+  decision in this session** (below).
+  - **The window** ("Your tileset is downloading") gives a short prompt for a coding agent, with
+    a Copy prompt button, and two links into the getting-started guide. It showed one
+    `npm install` command and a link. `export-next.ts`: `agentPrompt`, `PACKAGE_NAME`;
+    `INSTALL_COMMAND` is gone. `links.ts`: `NO_BUILD_URL`, `AGENT_GUIDE_URL`, `onOrigin`.
+  - **A page for agents**, new: `apps/docs/src/content/docs/guides/agents.md`, "For coding
+    agents", last in the Guides group, with a row on the docs' front page.
+  - **Nine messages say it plainly.** Five in the editor (`export.ts` twice, `import.ts`,
+    `assets.ts` twice) and four in the package (`validate.ts` three, `migrate.ts` one note). Each
+    citation is now a `//` comment on the same statement.
+  - **Two new tests.** `scripts/plain-messages.test.mjs` (root `pnpm test`) reads every string
+    literal in the editor's source and components with the TypeScript parser, the components'
+    markup outside comments, and `validate.ts` and `migrate.ts`. `apps/editor/src/
+    agent-guide.test.ts` holds the agents page's imports to the package's export map and exports.
+  - Two change entries, `block-3-editor.md` and `block-3-package.md`. Updated `DESIGN_SYSTEM.md`
+    and nine module pages.
+- Two rows in the Decisions table of `IMPROVEMENT_PLAN.md`: 13 and 14.
+- Pushed `improve-phase-0` (approved with this session's plan). No pull request.
+
+Pol's answers in this session:
+- **The four package messages.** Asked how to handle four cited messages in `validate.ts` and
+  `migrate.ts`, which the brief forbids every block to touch, Pol chose "Edit the four strings".
+  Decision 13: the rule is lifted for message text only.
+- **A prompt, not code.** On the first plan (two tabs of code), Pol's words: "Wouldn't it be
+  better to give a prompt for llm agents instead of code bits? And leave the code bits for the
+  docs". On the second plan (a long prompt that carried the facts itself): "The prompt that the
+  user copy pastes should be simpler, and it should point the agent towards a part of the project
+  that explains it further to him how to manage it". Asked where those instructions should live,
+  Pol chose a page in the docs, over a file in the zip and a file in the npm package. Decision 14.
+- What that changes in the brief's block 3: "two tabs: plain HTML and Svelte" and "a scripted run
+  exports, copies the HTML block, and the pasted page draws tiles; tests cover both snippets" no
+  longer describe the block. The brief is not edited. The phase's own "pasting one block, without
+  npm" is met by the guide's No build step page, which the window links and `no-build.mjs` runs.
+
+Checked:
+- The state matched the repository at the start: branch, clean tree, b7f807a, level with
+  `origin`, no pull request.
+- `pnpm test` (795 + 791 + 28 passed), `pnpm typecheck` (exit 0, 0 errors), `pnpm changelog
+  check` (38 entries), the package build, and `pnpm build:site` ("all 172 source files have a
+  page"; "373 page(s) built"; "92159 internal links in 373 pages, all under /docs and all there
+  (3 known dead)").
+- **The window**, on the built site under `vite preview`, by a Playwright probe at 1440 and
+  375 px, 30 of 30: it opens after Export; the prompt names the site's own agents page and pins
+  0.13.0; Copy prompt by keyboard puts the exact text on the clipboard and the status region
+  says "Copied." once; the popup is inside the window and nothing scrolls sideways; both links
+  open the rendered guide in a new tab, the first on its heading; the prompt's address answers
+  with "For coding agents", which is in the sidebar; focus returns to Export; a second export
+  shows it again; after Don't show again an export opens no window; no failed request. Tab order
+  is Copy prompt, the two links, Don't show again, Close. Looked at both screenshots.
+- **The prompt, run for real, twice**, against that local site. Two fresh agents, each given the
+  prompt exactly as the window copies it and told to read nothing in this repository: one in a
+  folder holding only an unzipped export, one in a new Vite and Svelte app with the export in a
+  subfolder. Both opened the agents page first. The first wrote one `index.html` from the CDN at
+  0.13.0; the second installed `0.13.0` with `--save-exact`, moved `tiles/` to `public/` and
+  wrote a component with `<Tileset>`. I served both results and checked them the way
+  `no-build.mjs` checks a page: one canvas, 92% painted, no failed request, for each. Seen once;
+  not a standing test. The agents fetched the page with `curl`, because it was on `localhost`.
+- **Each reworded message where it shows**, by a probe with seven broken archives and one SVG:
+  Import refused (no `tileset.json`; an empty asset list; weights that sum to zero; no
+  `schemaVersion`), the upgrade notice (a version 1 file, six notes), Export failed (a picture
+  with no file; an asset with no `meta.src`), and the Tile gallery's "This file wasn't uploaded"
+  (an SVG with only a `viewBox`). No citation in any.
+- `no-build` against the dev server: "tiles drew" for both guides. Unchanged, as the script is.
+- Step counts on the dev server: 14, 19, 5. Unchanged.
+- **On the preview deployment**, after the push
+  (`https://gen-tilesets-editor-git-improve-phase-0-fndvit.vercel.app`): Vercel's build and CI's
+  `check` succeeded on ac6024e. The same 30-check probe passes there. The prompt it copies names
+  the preview's own page, `…vercel.app/docs/guides/agents/`, which answers 200 with the revised
+  text.
+- Not checked: the window in a browser other than Chrome; the prompt with an agent that is not
+  Claude, or with one that has no shell; the agents page as revised after the two runs; an agent
+  fetching the page from the preview address (the two runs fetched it from this machine).
+
+Found:
+- **Both agents got it right the first time, and both listed what the page left them to guess.**
+  The page gained: install nothing on a plain page; image paths resolve against the page's
+  address; move, do not copy; the styles need nothing; the two attributes of the React wrapper,
+  by name; the page depends on esm.sh; cut columns at the sides are the design's bleed; the
+  picture is the same on every load even when the file has `reseedOnLoad` set; the pattern is
+  `aria-hidden`; the shape of `onAssetError`'s `ref`; the small-image warning; a check for an
+  agent with no browser. Each was checked against the code or a guide before it went in.
+- **"Reseed on load" does nothing on a site, and the agent noticed.** Mosaic has
+  `reseedAssetsOnLoad: true`; without `options.loadSalt` every load is the same picture. This is
+  the plan's finding 3 and B-040, Phase 1's. The agents page now says so plainly.
+- **A page for agents would be better as plain text.** The rendered page is 139 KB of HTML for
+  about 7 KB of text. That is Phase 1's `llms.txt`; the prompt's address is the one thing to
+  change then (`AGENT_GUIDE_URL`).
+- **Mosaic's small-image warning again** (block 2 found it): 16 lines in a Vite dev build. The
+  agents page tells the agent to pass it on and leave the files alone. Still a backlog candidate.
+- **The prompt names the version the editor was built with.** After a version bump and before a
+  publish, an agent's install fails. Nothing is published before the end (decision 11), so this
+  holds for any bump before then. `export-next.ts`'s page says so.
+- **From the dev server the prompt names `localhost:5174`**, which serves no docs.
+  `pnpm build:site` and the editor's `preview` show it as it deploys.
+- **Six package messages still cite the specification**, in a developer's console and not in a
+  notice: `render/provider.ts:59-60`, `registry/registry.ts:50,73`, `render/model.ts:349`,
+  `registry/sources.ts:329`. Outside the brief's search and outside decision 13. A backlog
+  candidate for the close session, beside B-043; `plain-messages.test.mjs` names them.
+- **Focus returns to Export a tick after the window closes**, not at once. It did the same
+  before this block (seen on the preview deployment of block 2). Not changed.
+- The citation search needed two exemptions, both for SVG path data ("M12 5v14" reads as an
+  invariant id): a literal made only of path commands, and a `d="…"` attribute in markup.
+- Block 5: the prompt and the agents page name the package, so the rename changes both, and the
+  prompt then names a package that is on no registry until the end. Same collision the block 2
+  review found for the no-build pages.
+- Outside the brief's areas for this block: `apps/docs` guides, `scripts/`, and (by decision 13)
+  `packages/tileset/src/validate.ts` and `migrate.ts`.
+
+Not done:
+- No review by a second session.
+- Pol has not looked at the window, the prompt's wording or the agents page.
+
+Next session starts with: **block 3, review**, in a fresh session, against `brief.md` "Block 3",
+decisions 13 and 14 in the plan, and this entry. Then block 4, implement. No open decision.
