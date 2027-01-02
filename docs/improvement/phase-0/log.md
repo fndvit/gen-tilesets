@@ -868,3 +868,128 @@ Not done: nothing.
 
 Next session starts with: **block 4, implement**, in a fresh session, from `brief.md`
 "Block 4" with D-01 and D-06 (both A). No open decision.
+
+## 2027-01-02 · Phase 0 · block 4 · implement
+
+Did: built block 4, editor defaults, from `brief.md` "Block 4" with D-01 and D-06 (both A), in
+one commit, **1c9db1e**, pushed to `improve-phase-0`. The session started in plan mode; Pol
+approved the plan, which named five choices the brief left open (below).
+
+- **Grid overlay off by default** (`view.svelte.ts`). One flag, so Decorations starts without
+  it too.
+- **Sidebar order Tiles, Operations, Grid & size, Breakpoints; Grid & size closed**
+  (`App.svelte`, `GridSection.svelte`). The comment in `App.svelte` says this reverses batch 01's
+  D-01 A, and why.
+- **Phones (D-06 A)**: below 40rem wide and from 40rem high, the shell stays one window high,
+  the preview is its bar and a `40dvh` picture area, and the sidebar scrolls beneath it
+  (`App.svelte` styles).
+- **Keyboard order**: the two regions change places in the document at 40rem. New `shell.ts`
+  (pure: `STACKED_QUERY`, `regionOrder`, `stackedNext`) and `shell.svelte.ts` (the `matchMedia`
+  rune). `App.svelte` draws the regions, each a snippet, through a keyed `{#each}`.
+- **The tour follows the sidebar** (`tour.ts`): Welcome, Tiles, Tile group, the operations,
+  Grid & size, Breakpoints, Randomness, Your own tileset. Still 14 and 8 steps; no text changed.
+  The build is steps 4 to 10 (was 5 to 11). The Grid & size step holds its section open: `hold`
+  in `tour.ts`, a `section` rune in `tour-preview.svelte.ts`, a `held` prop on `Section`.
+  `Tour.svelte` waits out the section's fold before it measures. Focus after a first-visit tour
+  goes to the Tiles header.
+- **`tour-layout.ts`**: `cutsAlone` (a stacked build step cuts out the picture alone) and
+  `ringRoom` (a ring is never drawn past the window).
+- **The fourth walk**, `phoneFirstScreen`, in `count-steps.mjs`, at 390 × 844.
+- Records: the change entry `docs/changes/improvement-phase-0/block-4-editor.md` (B-047,
+  Output: unchanged, Package: no); `DESIGN_SYSTEM.md` (Layout, the tour's table and every step
+  number, the accessibility table's new Tab-order row); `ARCHITECTURE.md` (editor table); ten
+  module pages updated and two new ones, `editor/shell.md` and `editor/shell-state.md`.
+
+**The five choices made for Pol, all in the approved plan.** Say so if any is wrong.
+1. Keyboard order is kept by swapping the two regions in the document at 40rem, not by CSS.
+2. On a phone the Randomness footer scrolls with the sections, as the last card.
+3. A narrow window that is also short (under 40rem high) is not pinned: picture first, the page
+   scrolls.
+4. The tour closes Grid & size again when it leaves that step, if the tour opened it.
+5. On a phone the tour's build steps always cut out the picture alone.
+
+Checked:
+- **The phone walk was written first and run against the unchanged editor: "no (the picture is
+  at 1232 to 1419 px, in a window 844 px high)", exit 1.** After the block: "yes", on the built
+  site and on the preview. The counts did not move: 14, 19, 5, paste-ready no.
+- `pnpm test` (tileset 795; editor 815 and 1 todo; the node tests 28), `pnpm typecheck` (0
+  errors in the three projects), `pnpm changelog check` (39 entries), the package build,
+  `pnpm build:site` (coverage: all 174 source files have a page; 375 pages; links all there).
+- **Six planted faults, eleven tests failed, then restored and green**: the styles' query
+  changed to 41rem (the `STACKED_QUERY` pin), `stackedNext` ignoring the dialog, `cutsAlone`
+  ignoring `stacked`, `ringRoom` without the room (three tests), the step without its `section`,
+  `hold` forgetting what the section was (four tests).
+- Playwright probes in the scratchpad, driving Chrome, on the dev server, then on `vite preview`
+  of the built site, then on the preview deployment. Same results in all three:
+  - **First screen.** 1440 × 900: sidebar then preview in the document; Tiles and Operations
+    open, Grid & size closed with its line, Breakpoints closed; no page scroll. 390 × 844:
+    preview then sidebar; the preview's bar 119 px, the picture area 338 px (119 to 457), the
+    picture itself at 195 to 381, the sidebar's bar 52 px, 335 px of scrolling controls, the
+    footer 170 px inside the scroller; the page does not scroll, nothing scrolls sideways.
+    390 × 664: picture area 266 px, controls 227 px. 320 × 568 and 320 × 256: the fallback,
+    the page scrolls, no sideways scroll.
+  - **The tour, both runs, at 1440 × 900, 390 × 844, 390 × 664 and 320 × 568**: the order as
+    designed; Grid & size open on its step (11 of 14, 5 of 8) and closed after; every cut-out
+    and bubble inside the window; focus at the end on Tiles (first visit) and Help (replay).
+    Back from Tiles goes to Welcome; Skip operations from step 6 lands on Grid & size, open;
+    Back from there is Operation 3 with the section closed again; Esc on Grid & size closes it;
+    Undo is disabled after the tour. **A Grid & size the user had opened stays open through a
+    replay and after it.** At 1440 and 390.
+  - **Crossing 40rem both ways** (700 and 600 px wide), 30 checks: the order flips; closed and
+    open sections and an open draft survive; one canvas, drawn; the footer once, in the right
+    place; the Tile gallery and Export image stay modal and the order waits, then follows on
+    close; New tileset (outside `<main>`) stays modal and the order follows at once; Esc closes
+    each.
+  - **Keyboard order**, Tab through the whole page, 109 stops at each size: sidebar (98 stops)
+    then preview (11) at 1440; preview then sidebar at 390 and 320 × 568. No interleaving, no
+    stop focused off screen. The probe's few "backwards" reports are a sticky section header's
+    "+" and, at 1440, the footer under the scroller: where they are drawn, not their order.
+  - **Grid toggle**: Off pressed at load at 1440 and 390; On adds the grid layer; Decorations
+    opens without it.
+  - No console error in any run. Screenshots looked at: desktop and phone first screens, the
+    tour's steps 11 and 12 at 1440, nine phone steps, and the phone's first screen and step 11
+    from the preview deployment.
+- CI green and Vercel's build green on 1c9db1e.
+
+Found:
+- **A modal dialog broke when the regions swapped, as the plan's risk named it.** With the Tile
+  gallery open at 700 px and the window shrunk to 600, the dialog stayed on the page but was no
+  longer modal, was drawn under what followed it, and Esc did not close it. Fixed: the swap
+  waits while a modal dialog is open inside `<main>` (`stackedNext`), and follows on its
+  `close`. The styles lay out the new width at once; only the document order waits.
+- **The tour's ring ran 5 px past the window's bottom on a phone**, which the plan did not
+  foresee: the sidebar's scroller now ends at the window's edge there, because the footer is
+  inside it. Seen at Grid & size, at the replay's Operations "+", and at 390 × 664 on Tile
+  group and Randomness. Fixed with `ringRoom`, in the reveal and in the measure.
+- **The phone walk's own check was wrong at first.** Its `aside h2` matched the heading of a
+  closed dialog in the sidebar's bar, which has no box, so it said "no section of the sidebar
+  starts in the first screen" against a layout that was right. It now takes the first heading
+  that is drawn. Added with it: the walk fails if the controls did not scroll, since "the
+  picture stayed" would then say nothing.
+- **An Empty tileset is a blank white area now**, with the frame's two dashed edges and its
+  handles, and so is the tour's emptied picture on step 4. The grid used to show where the
+  tileset would be. The brief decided the default, so nothing more changed. Pol may want to
+  look.
+- **On the narrow-and-short fallback, ending or skipping the tour scrolls the page to the
+  sidebar**, because focus goes to the Tiles header. The picture is then above the fold. Left as
+  it is: focus that can be seen over the picture staying in view.
+- On a phone the Grid & size step's bubble sits above the open section, over the lower half of
+  the picture. The step is about the section, not the picture. At 320 × 568 the bubble overlaps
+  the cut-out on Grid & size and Randomness: the existing "fits neither above nor below" rule,
+  and the same kind of overlap as before at that size.
+- The preview's bar is three rows on a phone (119 px), four in Decorations mode. It is the
+  largest fixed cost above the picture.
+- Crossing 40rem loses keyboard focus and scroll position in the region that moves, and
+  remounts the footer (an open "How randomness works" closes).
+- The tour's files and the two `shell` files are in no area of `docs/Batch-workflow.md`'s
+  table. The change entry says so.
+- The px figures in `tour-layout.ts`'s comments and its docs page come from sweeps made before
+  this block; the step numbers were renumbered, the measurements were not redone.
+
+Not done: nothing of this step. The review is the next session's.
+
+Next session starts with: **block 4, review**, in a fresh session (never the one that wrote
+it), against `brief.md` "Block 4" and the approved plan's five choices. Worth its own eyes: the
+phone layout on a real phone if one is to hand (the probes drove desktop Chrome at phone sizes,
+so the browser's own bars and `dvh` were not exercised), and Safari, which no probe ran. No
+open decision.
