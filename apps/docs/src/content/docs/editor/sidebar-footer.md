@@ -11,7 +11,10 @@ sidebar:
 ## Overview
 
 A grey card at the bottom of the sidebar, titled "Randomness", with an (i) at the right of the
-title that opens "How randomness works" (batch 01, T-07, B-019). It never scrolls or collapses.
+title that opens "How randomness works" (batch 01, T-07, B-019). It never scrolls or collapses
+in two columns. Stacked (below `40rem`), `App.svelte` draws it as the last card inside the
+sections' scroller, so the sections are not squeezed between the pinned picture and a fixed
+footer (improvement plan, Phase 0, block 4).
 Since iteration 2 it holds only what decides the picture's randomness:
 
 - **Seed:** the text field (mono, so the case shows as typed) and a re-seed button.
@@ -70,7 +73,7 @@ row, and stack in a narrow sidebar. Fields inside it are `--grey-200` (hover `--
 
 ### Callers / callees
 
-Caller: `App.svelte` (`<SidebarFooter />`). Callees: `FieldRow`, `Hint`,
+Caller: `App.svelte` (`<SidebarFooter />`, under the scroller, or inside it when `shell.stacked`). Callees: `FieldRow`, `Hint`,
 `IconButton`, `Toggle`, `Button`, `Explainer`; `randomness-explainer.ts`; `document.ts` (`setDefaultSeed`, `rerollSeed`, `rerollAssets`,
 `setReseedAssetsOnLoad`); `reseed.ts` (`loadVaries`, `drawLoadSalt`). Export, Import, New and
 Undo live in `SidebarTopBar` since iteration 2.

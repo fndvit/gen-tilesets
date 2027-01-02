@@ -24,6 +24,13 @@
   does not follow the typing in those three. Alignment is a toggle: a click is a
   commit.
 
+  **Closed by default, and third in the sidebar** (improvement plan, Phase 0,
+  block 4): a closed section shows its values as one line ("25 px · 14 rows ·
+  720 wide · column"), which is what most visits need of it. It was open and
+  first, so a visitor's first controls were Y offset, Design width and
+  Alignment, the ones that change the picture least. The onboarding tour
+  holds it open on the step that points at it (`held`, `Section.svelte`).
+
   Under the fields, a folded "Details" group lists what the file implies but
   the author does not type (`grid-details.ts`): the column count, the grid's
   size, the bleed, the counts and the versions. It was a section of its own,
@@ -43,6 +50,7 @@
   } from "../../document.js";
   import { parseCellSize, parseReferenceWidth, parseRows, parseYOffset } from "../../fields.js";
   import { session } from "../../session.svelte.js";
+  import { tourPreview } from "../../tour-preview.svelte.js";
   import NumericInput from "../NumericInput.svelte";
   import Section from "../Section.svelte";
   import FieldRow from "../ui/FieldRow.svelte";
@@ -90,7 +98,7 @@
   ] as const;
 </script>
 
-<Section title="Grid & size" {summary} tour="grid">
+<Section title="Grid & size" open={false} held={tourPreview.section === "grid"} {summary} tour="grid">
   <div class="fields">
     <NumericInput
       label="Cell size"

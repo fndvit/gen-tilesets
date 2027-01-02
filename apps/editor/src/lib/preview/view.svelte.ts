@@ -43,8 +43,15 @@ let requested = $state<number | null>(null);
  */
 let background = $state(WHITE);
 
-/** Whether the grid behind the picture is drawn. On by default. */
-let showGrid = $state(true);
+/**
+ * Whether the grid behind the picture is drawn. **Off by default** (improvement
+ * plan, Phase 0, block 4). It was on, and a visitor's first sight of a pattern
+ * was that pattern under a sheet of dashed lines: the plan's audit found "a
+ * grid on a grey table" where the picture should be. The grid is a tool for
+ * placing cells, so it is one press away in the preview's bar, not the first
+ * thing shown. The one flag serves Page and Decorations alike.
+ */
+let showGrid = $state(false);
 
 /**
  * §8.5's load preview. **Writes no field** — §8.1's fourth row is the one that

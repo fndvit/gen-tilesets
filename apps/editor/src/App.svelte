@@ -79,6 +79,8 @@
   import { keeping } from "./keeping.svelte.js";
   import { notices } from "./notices.svelte.js";
   import { session } from "./session.svelte.js";
+  import { regionOrder } from "./shell.js";
+  import { shell } from "./shell.svelte.js";
   import { stagedFile, type TourRun } from "./tour.js";
   import { tourPreview } from "./tour-preview.svelte.js";
 
@@ -507,7 +509,16 @@
 
 <svelte:window oninputcapture={entry.input} onchange={entry.done} onfocusout={entry.done} onkeydown={entry.keydown} />
 
-<main>
+<!--
+  The shell's two regions, each a snippet, so `<main>` can draw them in either
+  order. **Document order is reading order** (WCAG 2.4.3): sidebar then preview
+  in two columns, preview then sidebar stacked, where the picture is on top
+  (improvement plan, Phase 0, block 4; Pol, D-06 A). The keyed `{#each}` in
+  `<main>` moves the two nodes when the layout changes and keeps what is in
+  them. `shell.ts` says why this is not done in CSS. The styles place each
+  region by name, so the layout never depends on this order; only Tab does.
+-->
+{#snippet sidebar()}
   <aside>
     <!--
       The sidebar is three parts. The top bar (the document's actions) lines up
@@ -516,6 +527,12 @@
       without the picture it changes leaving the screen, which is the whole
       point of **S2**'s single live preview. `.fixed` (the footer) never
       scrolls.
+
+      **Stacked, the footer is the last card in the scroller.** There the
+      sidebar has what is left under the pinned picture, and a footer held at
+      its foot would leave the sections a strip of that (measured: block 4's
+      log). It is drawn in one place or the other, after the sections either
+      way, so its place in the Tab order does not change.
     -->
     <SidebarTopBar
       onNew={() => (askingNew = true)}
@@ -531,26 +548,35 @@
       <ScrollArea>
         <div class="sections">
           <!--
-            The order a tileset is built in (batch 01, T-03, D-01 A): its size,
-            what it draws, how the tiles are placed, then the rarely used
-            breakpoints last. The Derived numbers are Grid & size's folded
-            Details now (D-02 A). DOM order is Tab order, so this is both.
-          -->
-          <GridSection {risked} {destructive} />
+            What changes the picture most comes first: the tiles, then the
+            operations that place them. Grid & size follows, closed, then the
+            rarely used breakpoints (improvement plan, Phase 0, block 4). DOM
+            order is Tab order, so this is both.
 
+            This reverses batch 01, T-03, D-01 A, which put Grid & size first
+            as "the order a tileset is built in". The plan's audit found what
+            that cost a newcomer: the first open section was Y offset, Design
+            width and Alignment, the least rewarding controls in the tool. The
+            Derived numbers are still Grid & size's folded Details (D-02 A).
+          -->
           <TilesSection />
 
           <OperationsSection />
 
+          <GridSection {risked} {destructive} />
+
           <BreakpointsSection {risked} />
         </div>
+        {#if shell.stacked}<SidebarFooter />{/if}
       </ScrollArea>
     </div>
 
-    <SidebarFooter />
+    {#if !shell.stacked}<SidebarFooter />{/if}
     </div>
   </aside>
+{/snippet}
 
+{#snippet picture()}
   <section class="preview" aria-label="Preview">
     <PreviewTopBar {rules} />
     <!-- The backdrop is the whole picture area's, between the bars (Pol, Stage 2). -->
@@ -674,7 +700,12 @@
     </div>
     </div>
   </section>
+{/snippet}
 
+<main>
+  {#each regionOrder(shell.stacked) as region (region)}
+    {#if region === "sidebar"}{@render sidebar()}{:else}{@render picture()}{/if}
+  {/each}
 </main>
 
 <!-- B-017. After everything else, though as a modal dialog it is in the top layer wherever it sits. -->
@@ -746,6 +777,19 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
+  /*
+    Each region is placed by name, here and in the stacked layouts below, so
+    where it is drawn never depends on the order the two take in the document
+    (`shell.ts`: that order is for the keyboard, and it changes).
+  */
+  aside {
+    grid-column: 1;
+  }
+
+  .preview {
+    grid-column: 2;
+  }
+
   main > * {
     min-width: 0;
     min-height: 0;
@@ -753,9 +797,17 @@
 
   /*
     Reflow (WCAG 1.4.10). Below 40rem, which is a 1280px window at 200% zoom
-    or a 320px-wide one, two columns no longer fit. The columns then stack: the
-    sidebar fills the screen and scrolls on its own as before, the preview
-    follows it, and only here does the page scroll.
+    or a 320px-wide one, two columns no longer fit. The regions then stack,
+    **the preview first** (improvement plan, Phase 0, block 4; it was the
+    sidebar, and a phone's first screen was a form). This query is
+    `STACKED_QUERY` in `shell.ts`, which orders the document to match; a test
+    there holds the two together.
+
+    This first form is for a window that is narrow **and short**, which is a
+    desktop zoomed far in (1280 × 1024 at 400% is 320 × 256) or a very small
+    phone: each region is a window high, the picture's first, and the page
+    scrolls, as it did before in the other order. Pinning the picture there
+    would leave the controls no room at all.
   */
   @media (max-width: 40rem) {
     main {
@@ -766,9 +818,51 @@
 
     aside,
     .preview {
-      grid-row: auto;
+      grid-column: 1;
       grid-template-rows: auto minmax(0, 1fr);
       height: 100dvh;
+    }
+
+    .preview {
+      grid-row: 1;
+    }
+
+    aside {
+      grid-row: 2;
+    }
+  }
+
+  /*
+    A phone held upright (Pol, D-06 A): **the picture is pinned at the top and
+    the controls scroll beneath it**, so every change is seen as it is made.
+    The shell is the window's height again and the page does not scroll, as in
+    two columns; the regions are rows. The preview is its bar and a picture
+    area of 40% of the window, and the sidebar takes the rest and scrolls its
+    sections inside, with the Randomness footer as their last card (see the
+    markup).
+
+    "Pinned" is therefore not `position: sticky` over a scrolling page.
+    Rejected, because the sidebar would then have no scroller of its own, and
+    its sticky section headers, the tour's reveal and `Collapsible`'s scroll on
+    open are all written against one.
+
+    From 40rem of height: under that the controls would get less than about
+    190px (the preview's bar wraps to three rows on a phone), and the form
+    above is the better of two poor layouts.
+  */
+  @media (max-width: 40rem) and (min-height: 40rem) {
+    main {
+      grid-template-rows: auto minmax(0, 1fr);
+      height: 100dvh;
+    }
+
+    aside,
+    .preview {
+      height: auto;
+    }
+
+    .preview {
+      grid-template-rows: auto 40dvh;
     }
   }
 

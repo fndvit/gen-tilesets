@@ -29,8 +29,8 @@ import type { TourRun } from "./tour.js";
 
 /**
  * The template a first visit opens. By id, not "the first in the manifest":
- * the tour's step 6 describes Mosaic's operation 3, so another template
- * listed first must not take its place.
+ * the tour's build steps (4 to 10) describe Mosaic's three operations, so
+ * another template listed first must not take its place.
  */
 export const FIRST_VISIT_TEMPLATE = "mosaic";
 

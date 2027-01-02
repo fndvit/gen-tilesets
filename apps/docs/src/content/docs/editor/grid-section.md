@@ -10,7 +10,13 @@ sidebar:
 
 ## Overview
 
-The first section of the sidebar, matching the Figma *Grid & Size* frame. It holds the grid's
+The third section of the sidebar, after Tiles and Operations, and **closed by default**: its
+header then shows its values as one line ("60 px · 10 rows · 1024 wide · gutter"). It was the
+first section, and open, until the improvement plan's Phase 0, block 4: a visitor's first
+controls were the ones that change the picture least. The onboarding tour holds it open on the
+step that points at it (`held={tourPreview.section === "grid"}`,
+[Section](/editor/section/), [tour-preview](/editor/tour-preview/)), and it closes again after.
+It matches the Figma *Grid & Size* frame. It holds the grid's
 shape: cell size, rows, y offset, design width (not in Figma, placed beside alignment) and the
 column / gutter alignment.
 
@@ -65,7 +71,8 @@ applies at once".
 
 ### Callers / callees
 
-Caller: `App.svelte` (`<GridSection {risked} {destructive} />`), first of the sections. Callees:
+Caller: `App.svelte` (`<GridSection {risked} {destructive} />`), third of the sections. Callees:
+`tour-preview.svelte.ts` (`tourPreview.section`);
 `Section`, `NumericInput`, `FieldRow`, `Toggle`, `Collapsible`; `grid-details.ts` (`gridDetails`); `document.ts` (`setCellSize`, `setRows`, `setYOffset`,
 `setReferenceWidth`, `setHorizontalAlignment`); `fields.ts` (four parsers).
 

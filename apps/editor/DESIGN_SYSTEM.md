@@ -77,7 +77,8 @@ controls, so it gets a step up (Pol, O3c). See *Onboarding: the tour*, "The step
 ## Layout
 
 - **Page:** two columns at full viewport height, sidebar (`--sidebar-w`) and preview. The page
-  never scrolls; each column scrolls its own content (`ScrollArea`).
+  never scrolls; each column scrolls its own content (`ScrollArea`). Below `40rem` they stack,
+  the preview first (*Reflow*, below).
 - **Top row:** both columns start with a top bar on the grey ground, in **one grid row** (CSS
   subgrid on `main`). They are always the same height, even when the preview bar wraps, and one
   ink hairline (`--color-bar-rule`) runs under both.
@@ -87,9 +88,17 @@ controls, so it gets a step up (Pol, O3c). See *Onboarding: the tour*, "The step
     Export's menu then opens left-aligned under it (Pol, X1). It also takes dropped zips.
   - The preview bar starts with the **product's name**, "Tilefall", in `.t-section`, as the
     page's one `h1` (*The product's name*). Then the width readout, the breakpoints, the grid
-    toggle, the sizes and the background swatch.
+    toggle, the sizes and the background swatch. **The grid is off by default** (improvement
+    plan, Phase 0, block 4): the first sight of a pattern is the pattern, and the grid, a tool
+    for placing cells, is one press away. It was on.
 - **Sidebar body:** the scrolling sections (8px padding, cards 6px apart), then the fixed
-  **Randomness** footer card, which never scrolls.
+  **Randomness** footer card, which never scrolls in two columns. Stacked, it is the last card
+  in the scroller (*Reflow*).
+- **Section order:** Tiles, Operations, Grid & size, Breakpoints. What changes the picture most
+  comes first. Tiles and Operations start open; **Grid & size starts closed**, showing its values
+  as one line; Breakpoints is open only when the file has rules. Until the improvement plan's
+  Phase 0, block 4, Grid & size was first and open, as "the order a tileset is built in" (batch
+  01, D-01 A); a newcomer's first controls were then Y offset, Design width and Alignment.
 - **Section:** the card header (title, summary while closed, "+" for a list, chevron), then
   content with 12px above and 16px at the sides and below. Each body sets its own row gap.
 - **Reports after an action** (a refused import, a failed export) open in a `Popup` and never take
@@ -112,7 +121,22 @@ controls, so it gets a step up (Pol, O3c). See *Onboarding: the tour*, "The step
   8px accent square and the words in accent `.t-xs`. It is not dismissible. Save, Discard, or
   the draft becoming incomplete removes both. The cue marks a picture that is not saved, not an
   operation that is open, so an open draft that cannot paint yet shows no cue.
-- **Reflow:** below `40rem` the columns stack; only then does the page scroll.
+- **Reflow:** below `40rem` the regions stack, **the preview first** (improvement plan, Phase 0,
+  block 4; Pol, D-06 A). It was the sidebar first, and a phone's first screen was a form.
+  - **A phone held upright** (below `40rem` wide, from `40rem` high): **the picture is pinned at
+    the top and the controls scroll beneath it**, so every change is seen as it is made. The
+    page does not scroll. The preview is its bar and a picture area 40% of the window high
+    (`40dvh`); the sidebar takes the rest: its top bar, then one scroller holding the sections
+    and, last, the Randomness card. At 390 × 844 that is the bar 119px, the picture area 338px,
+    the sidebar's bar 52px and 335px of scrolling controls. With the footer fixed the sections
+    would have 165px.
+  - **Narrow and short** (under `40rem` high: a desktop at 400% zoom, a very small phone): each
+    region is a window high, the preview first, and only here does the page scroll. Pinning
+    there would leave the controls no room.
+  - **Document order is reading order** in every layout (WCAG 2.4.3): sidebar then preview in
+    two columns, preview then sidebar stacked. The two regions change places in the document
+    when the layout changes (`shell.ts`), so Tab never runs against what is seen. While a modal
+    dialog is open in the sidebar the change waits until it closes.
 - **Every grid in the sidebar** names its column (`minmax(0, 1fr)`).
 
 ## Component patterns
@@ -140,7 +164,7 @@ controls, so it gets a step up (Pol, O3c). See *Onboarding: the tour*, "The step
 | **Popup** | A white panel, radius 12, `--shadow-float`, with no frame or black title bar | Reports after an action where nothing happened: an import refused, an export failed, a Tiles refusal (a taken name, a tile in use, the last variant, the last non-zero weight), a palette refusal (the last entry, the last non-zero weight) |
 | **Explainer popover** | A non-modal popover like the Tile picker's (white, radius 12, `--shadow-float`, `--space-6` padding, placed as in *Explainer placement*, at most 340px wide): a `.t-title` heading with a ✕, then `.t-body` running text, each param as a `.t-title` name over a muted explanation, small ink-and-grey bars for measured figures, and a muted note under a hairline. Esc, ✕ or a click outside closes it, and focus returns to the trigger. It explains; it never holds a control. It is the one exception to "explanations are hints": an explanation too long for a hint and needed without a mouse goes here | "How noise works" (the Pattern step under Noise): patches, Cells per feature (patch size, not shares), Octaves (the middle bias, measured: equal entries paint about 23/52/26, 15/68/17, 12/75/14 for 1, 2, 3), the ends advice (about 3× under 2 octaves), and that the ≈% belongs to the position in the list |
 | **Explainer placement** (batch 02, T-03) | Placed from the panel's measured size, never a guess. In the sidebar it opens **beside the sidebar**, over the preview, `--space-4` from the sidebar's edge, level with its trigger's top, moved up just enough to stay `--space-4` inside the window; a panel taller than the window sits at the top margin and scrolls. It covers only its own width of the preview, never the whole picture (Pol, D-04). Where it does not fit beside the sidebar (the stacked layout below 40rem, or a preview column narrower than the panel), it hangs below its trigger, or above when it does not fit below and above has more room, right edge to the trigger's right edge; it scrolls when taller than that side. The heading names what it explains, because beside the sidebar it no longer touches its button | "How operations work", "How randomness works", "How noise works" |
-| **Tour** (`Tour`, `tour.ts`) | A native modal `<dialog>` over the whole window: a 40% ink scrim with the target cut out and ringed in ink (two targets on steps 5 to 11), and a step bubble (an Explainer-like panel: the step's name and "3 of 14", the text, then Skip tour, Back and Next, and Skip operations on steps 5 to 11). Step 1 is a centred Welcome card. See *Onboarding: the tour* | First visit, and "?" in the top bar |
+| **Tour** (`Tour`, `tour.ts`) | A native modal `<dialog>` over the whole window: a 40% ink scrim with the target cut out and ringed in ink (two targets on steps 4 to 10), and a step bubble (an Explainer-like panel: the step's name and "3 of 14", the text, then Skip tour, Back and Next, and Skip operations on steps 4 to 10). Step 1 is a centred Welcome card. See *Onboarding: the tour* | First visit, and "?" in the top bar |
 | **Notice** (`Notice`, `NoticeStack`, `notices` store, `advisories.ts`) | A 360px white card, radius 8, `--shadow-float`, never blocking. It holds a 16px icon, then the title in `.t-title`, data (file names, numbers) in ink `.t-console`, a muted `.t-body` explanation, optional tertiary actions, and a 28px ✕. An advisory has the `info` icon in ink. A failure has the `alert` icon in `--color-danger`, which is its only colour: no edge, no fill. ✕ dismisses it until its condition changes. A notice goes away by itself when its condition does | Asset load failures (one notice for all), files that did not attach in Tiles (one notice per drop), advisories 1, 2, 3, 4, 5 and 7, an import's upgrade and unreadable pictures |
 | **Inline advisory** (`Advisory`) | A muted `info` icon and a muted `.t-body` line under the control it is about. No box, no colour, no ✕. It shows only while its condition holds. Constant's kept-entries line in the palette uses it too | Advisories about one control: duplicate tile names (6) and rotation ends (9). Advisory 8 (palette reordered under random) is retired: under Random the palette has no order to change |
 | **Dialog** (`Dialog`) | The Popup panel asking one question. The title is the question ("Change columns to 8?"), and the body says what changes and how to undo it, with any affected operations listed in a well. Buttons: Cancel (secondary), then the verb that names the action (primary, at the far right: "Change columns", not "OK"). Danger is in the words, never in red. Focus starts on Cancel, Esc cancels, and focus returns to the trigger | Destructive resize (E12), unsaved changes. New is now the **New tileset** Form popup |
@@ -221,6 +245,7 @@ image follows these rules (Pol, X0):
 | Text contrast: ink 18.9:1 on white; muted 6.5:1 on white and 5.5:1 on the ground; accent 6.3:1 on white and 5.4:1 on the ground | 1.4.3 | Disabled (grey-450) is exempt and never carries information |
 | Non-text: a field's edge 4.3:1 on white; ink lines; accent rings | 1.4.11 | The fill alone would be too faint to say "type here", so the edge carries it |
 | Reflow: one column below 40rem, no sideways scroll at 320 | 1.4.10 | Chips and actions wrap |
+| Tab order is reading order at every width: sidebar then preview in two columns, preview then sidebar stacked | 2.4.3, 1.3.2 | The two regions change places in the document at 40rem (`shell.ts`), not only on screen. CSS `order` alone would leave Tab running against what is seen |
 | Focus visible everywhere; the menu returns focus to its button after an action | 2.4.7, 2.4.11 | |
 | A Split button's parts are separate buttons with separate names ("Export", "More export options"); the chevron is 28×30 | 4.1.2, 2.5.8 | |
 | The Radio list's choice shows by its dot (ring vs filled) and the ink row, not by colour alone; it uses native radios, so arrow keys and the group's name come for free | 1.4.1, 1.4.11, 4.1.2 | The ring is ink on the field grey |
@@ -229,7 +254,7 @@ image follows these rules (Pol, X0):
 | Each gallery grid (My tiles, Collection) is one Tab stop with arrow-key movement (roving `tabindex`), like the Tile picker. Space or Enter toggles | 2.1.1, 2.4.3 | 21 cells, and later more, would otherwise be 21 Tab stops |
 | The gallery's "N picked" line is a polite live region | 4.1.3 | It says what a toggle did without moving focus |
 | A Field error names the problem in words, is tied to the field (`aria-invalid`, `aria-describedby`), and takes focus to the field | 3.3.1, 3.3.2, 4.1.2 | Shown on Add, never while typing |
-| The tour is a modal `<dialog>`: the editor behind it is inert, Tab stays in the bubble, Esc skips, and focus returns to "?" after a replay. Each step is announced by a polite live region, because focus lands on the same Next button every time | 2.1.2, 2.4.3, 4.1.3 | Skip tour is on every step but the last, where Done ends it the same way. Skip operations, on steps 5 to 11, is a button with its own name, and the live region announces Breakpoints after it |
+| The tour is a modal `<dialog>`: the editor behind it is inert, Tab stays in the bubble, Esc skips, and focus returns to "?" after a replay. Each step is announced by a polite live region, because focus lands on the same Next button every time | 2.1.2, 2.4.3, 4.1.3 | Skip tour is on every step but the last, where Done ends it the same way. Skip operations, on steps 4 to 10, is a button with its own name, and the live region announces Breakpoints after it |
 | The tour's ring is ink with a white halo on a 40% ink scrim, and the bubble's text is ink on white, 18.9:1; no text in it is muted (Pol, 2026-11-10) | 1.4.3, 1.4.11 | The ring is not the accent, so it is never mistaken for the focus ring on Next |
 | Notices are announced without taking focus: advisories in a polite live region, failures in an assertive one. A failure is told apart by its icon's shape and its words, not by colour alone | 4.1.3, 1.4.1 | Dialogs are modal `<dialog>`s with `role="alertdialog"` |
 
@@ -429,7 +454,11 @@ Picked by Pol at O0 and O1, and the text revised by Pol after O2 (`a96b566:docs/
 
 ### Steps
 
-The first visit has fourteen steps. A replay has eight: steps 5 to 11 rebuild Mosaic one operation
+The steps walk the sidebar from top to bottom: Tiles, Operations, Grid & size, Breakpoints, then
+the footer. Grid & size was step 2 until the improvement plan's Phase 0, block 4 moved that
+section below Operations and closed it; its step moved with it, and no text changed.
+
+The first visit has fourteen steps. A replay has eight: steps 4 to 10 rebuild Mosaic one operation
 at a time (*Building Mosaic*, below), so they are in the first-visit tour only, and a replay has
 one short Operations step in their place (Pol, 2026-11-12, after a novice user's test: the single
 "An operation" step over the finished picture did not explain operations).
@@ -442,55 +471,58 @@ separated by " / " below.
 | # | Step | Target (the cut-out) | Text |
 |---|---|---|---|
 | 1 | Welcome | none: a centred card | "This is the generative tileset editor. A tileset is a grid of pictures, laid out by operations that each change part of the grid, one on top of another." / "Use the gallery's pictures or upload your own, then export the tileset for a website or as an image." Aside, on the first visit: "This is Mosaic, an example tileset. The next thirteen steps show how it is made. You can skip the tour at any time." On a replay: "The next seven steps show how a tileset is made. You can skip the tour at any time." |
-| 2 | Grid & size | the whole Grid & size section | "Set the cell size and the number of rows." / "**Design width** is the page width you design for: the grid gets just enough columns to cover it, and the whole tileset scales with the page at other widths." |
-| 3 | Tiles | the Tiles section header's "+" (Add tile group) | "Add tile groups. Pick pictures from the gallery, or upload your own." |
-| 4 | Tile group | the first tile group (Filled Quarter in Mosaic) | "A tile group is one tile with one or more pictures, its **variants**." / "Operations decide where the tile goes, and each of those cells draws one of its pictures." / "The **sliders** set how often each picture is drawn." |
-| 5 | Operations (first visit) | the Operations section header's "+" (Add operation) **and** the preview's picture, now empty | "Operations fill the grid. Each one changes some cells: their tile, or its rotation, scale, offset or opacity." / "They run **from top to bottom**, and a later one paints over an earlier one." Aside: "Mosaic has three. Let's empty the picture and build it again, one at a time." |
-| 6 | Operation 1: Selection | operation 1's card, open at Selection, and the picture | "Every operation has four steps. **Selection** picks the cells it changes." / "Operation 1 picks **All**: every cell, marked on the picture." |
-| 7 | Operation 1: Pattern | the card, open at Pattern, and the picture | "**Pattern** gives each selected cell a value from 0 to 1." / "Operation 1 uses **Noise**, which gives nearby cells similar values, so they form patches." |
-| 8 | Operation 1: Attribute | the card, open at Attribute, and the picture, now with operation 1 | "**Attribute** says what the values change, here **Tile**." / "The palette turns low values into its first tiles and high values into its last." |
-| 9 | Operation 1: Blend | the card, open at Blend, and the picture | "**Blend** says how the new value meets what earlier operations wrote." / "**Set**, used here, replaces it." |
-| 10 | Operation 2 | operation 2's card, closed, and the picture, now with operations 1 and 2 | "Operation 2 selects **All** again and gives each cell a random **rotation**: 0, 90, 180 or 270 degrees." |
-| 11 | Operation 3 | operation 3's card, closed, and the picture, now the whole of Mosaic | "Operation 3 selects about 3 in every 100 cells at random and gives them the tile **Special**, painted over what was there." |
-| 5 | Operations (replay) | the Operations section header's "+" (Add operation) | "Operations fill the grid. Each one changes some cells: their tile, or its rotation, scale, offset or opacity." / "They run **from top to bottom**, and a later one paints over an earlier one." |
+| 2 | Tiles | the Tiles section header's "+" (Add tile group) | "Add tile groups. Pick pictures from the gallery, or upload your own." |
+| 3 | Tile group | the first tile group (Filled Quarter in Mosaic) | "A tile group is one tile with one or more pictures, its **variants**." / "Operations decide where the tile goes, and each of those cells draws one of its pictures." / "The **sliders** set how often each picture is drawn." |
+| 4 | Operations (first visit) | the Operations section header's "+" (Add operation) **and** the preview's picture, now empty | "Operations fill the grid. Each one changes some cells: their tile, or its rotation, scale, offset or opacity." / "They run **from top to bottom**, and a later one paints over an earlier one." Aside: "Mosaic has three. Let's empty the picture and build it again, one at a time." |
+| 5 | Operation 1: Selection | operation 1's card, open at Selection, and the picture | "Every operation has four steps. **Selection** picks the cells it changes." / "Operation 1 picks **All**: every cell, marked on the picture." |
+| 6 | Operation 1: Pattern | the card, open at Pattern, and the picture | "**Pattern** gives each selected cell a value from 0 to 1." / "Operation 1 uses **Noise**, which gives nearby cells similar values, so they form patches." |
+| 7 | Operation 1: Attribute | the card, open at Attribute, and the picture, now with operation 1 | "**Attribute** says what the values change, here **Tile**." / "The palette turns low values into its first tiles and high values into its last." |
+| 8 | Operation 1: Blend | the card, open at Blend, and the picture | "**Blend** says how the new value meets what earlier operations wrote." / "**Set**, used here, replaces it." |
+| 9 | Operation 2 | operation 2's card, closed, and the picture, now with operations 1 and 2 | "Operation 2 selects **All** again and gives each cell a random **rotation**: 0, 90, 180 or 270 degrees." |
+| 10 | Operation 3 | operation 3's card, closed, and the picture, now the whole of Mosaic | "Operation 3 selects about 3 in every 100 cells at random and gives them the tile **Special**, painted over what was there." |
+| 4 | Operations (replay) | the Operations section header's "+" (Add operation) | "Operations fill the grid. Each one changes some cells: their tile, or its rotation, scale, offset or opacity." / "They run **from top to bottom**, and a later one paints over an earlier one." |
+| 11 | Grid & size | the whole Grid & size section, which the tour opens for this step and closes after it | "Set the cell size and the number of rows." / "**Design width** is the page width you design for: the grid gets just enough columns to cover it, and the whole tileset scales with the page at other widths." |
 | 12 | Breakpoints | the Breakpoints section header | "Change how the tileset looks at different screen sizes." Aside: "Only useful if you export it for a website." |
 | 13 | Randomness | the whole Randomness footer | "Everything random follows from the seed: the same seed always gives the same picture." / "**New seed** redraws every operation." / "**Re-seed**, on an operation's card, redraws only that one." / "**Reroll assets** only swaps pictures within each tile group." Aside: "Click on the ⓘ buttons to know more info." The ⓘ is drawn as the editor's `info` icon, the picture on the (i) buttons, and is spoken as "information". |
 | 14 | Your own tileset | the top bar's **New** button | On the first visit: "Start building your own tileset with **New**, or close this and keep exploring Mosaic." On a replay: "Start building your own tileset with **New**, or close this and keep working on this one." (Pol, after O3a) |
 
-The count is for the run in progress, "<n> of <total>". So Breakpoints is 12 of 14 on the first
-visit and 6 of 8 on a replay.
+The count is for the run in progress, "<n> of <total>". So Grid & size is 11 of 14 on the first
+visit and 5 of 8 on a replay, and Breakpoints is 12 of 14 and 6 of 8.
 
 - Tiles and Operations point at the header's "+", not the Add row at the end of the section: the
   "+" is always on screen, open or closed.
 - Grid & size and Randomness cut out the whole card, because their text is about the fields in it.
-  A closed Grid & size section is its header.
+  **Grid & size starts closed, so the tour opens it for its step** and closes it again on leaving
+  the step, by Next, Back or the tour's end. It closes only what it opened, as with operation 1's
+  card: a Grid & size the user had open (on a replay) stays open.
 - Text names things as the editor labels them: "rotation" and "opacity" are attributes, never
   "turn" or "fade" (Pol).
 - A target that is missing points at its section's header instead (O0). With no tile groups,
-  step 4 points at the Tiles header.
+  step 3 points at the Tiles header.
 - **If Mosaic fails to load** on the first visit, or the open file's operations are not Mosaic's
   three as the text describes them, the tour runs as a replay does: the replay's Welcome and
   last-step text and the short Operations step, eight steps in all, because there is no Mosaic to
   describe.
 
-#### Building Mosaic (steps 5 to 11, first visit only)
+#### Building Mosaic (steps 4 to 10, first visit only)
 
-- **The picture follows the step.** Step 5 empties the preview; steps 6 and 7 keep it empty; step 8
-  draws operation 1; step 10 adds operation 2; step 11 adds operation 3, which is the whole of
+- **The picture follows the step.** Step 4 empties the preview; steps 5 and 6 keep it empty; step 7
+  draws operation 1; step 9 adds operation 2; step 10 adds operation 3, which is the whole of
   Mosaic again. Each picture is the first operations of the finished one, exactly, because the
   engine hashes by position and each operation has its own salt. Back rewinds it the same way.
   Only the preview is staged: the file keeps every operation, and nothing is saved or undoable.
-- **Operation 1's card opens** on step 6, as pressing its title does, at the step being explained
+- **Operation 1's card opens** on step 5, as pressing its title does, at the step being explained
   (Selection, Pattern, Attribute, Blend), and moves to the next on each Next. At Selection the
-  preview draws the selection overlay over the empty grid: All marks every cell. Steps 10 and 11
+  preview draws the selection overlay over the empty grid: All marks every cell. Steps 9 and 10
   point at operations 2 and 3's closed cards.
-- **Leaving the build** by any way (Next past step 11, Skip operations, Back to step 4, Skip tour,
+- **Leaving the build** by any way (Next past step 10, Skip operations, Back to step 3, Skip tour,
   Esc) closes the card again without saving and puts the whole picture back: the tour never edits
   the file and never leaves a draft open.
-- **Skip operations** (tertiary, beside Skip tour) is on steps 5 to 11 and goes to Breakpoints.
-  Back from Breakpoints goes to step 11.
+- **Skip operations** (tertiary, beside Skip tour) is on steps 4 to 10 and goes to the step after
+  them, Grid & size. Back from there goes to step 10.
 - A target out of view is scrolled into view in its own scroller first (`ui/reveal.ts`), then in
-  the page (stacked), leaving room inside the window for the cut-out and its ring. Then the
+  the page (where it scrolls: a narrow window too short to pin the picture), leaving room inside
+  the window for the cut-out and its ring. Then the
   cut-out and bubble are placed. They follow a resize or a reflow.
 - The tour only points. Next always works, and the user doesn't have to do the step.
 
@@ -502,13 +534,16 @@ visit and 6 of 8 on a replay.
   it, so its text contrast does not depend on it. A press on the scrim does nothing: it does not
   skip, so a stray click doesn't end the tour.
 - **Cut-out:** the target's box plus `--space-2` (4px) on every side, radius `--radius` (8px).
-  Nothing in it is dimmed. A step has one cut-out, except steps 5 to 11, which have two: the
-  Operations "+" or an operation's card, and the preview's picture. **Stacked**, where the two
-  don't fit one window, those steps cut out the picture alone: it shows what the text is about,
-  and an open card, still open, is what draws the marking (Pol, O4). Whether the two fit one window
-  is measured, as two columns is.
+  Nothing in it is dimmed. A step has one cut-out, except steps 4 to 10, which have two: the
+  Operations "+" or an operation's card, and the preview's picture. **Stacked**, those steps cut
+  out the picture alone, with the bubble under it: it shows what the text is about, and an open
+  card, still open, is what draws the marking (Pol, O4). Always, since the phone layout pins the
+  picture over the sidebar: the two would share the window there, but a bubble beside two
+  cut-outs on a phone has nowhere to go except over the picture. In two columns they are cut out
+  alone only where the two don't fit one window, which is measured.
 - **Ring:** 2px ink (`--rule-strong`, `--color-ink`) on each cut-out's edge, with a 2px white halo
-  outside it so it reads on the scrim. It is ink, not the accent: the accent means focus and
+  outside it so it reads on the scrim. It is never drawn past the window: a cut-out that reaches
+  the window's top or bottom edge is held 8px inside it. It is ink, not the accent: the accent means focus and
   "editing now", and Next has the focus ring while the target's ring shows (Pol, O1).
 - The target is **seen, not used**: the whole editor behind the tour, the cut-out included, is
   inert until the tour ends.
@@ -527,9 +562,9 @@ the controls (Pol, O3c: the 13px text read flat).
    paragraphs. Bold terms are `--weight-semibold`. The aside, last, is the same size,
    also ink.
 3. **Footer:** **Skip tour** (tertiary) at the left; **Back** (secondary) and **Next** (primary) at
-   the right. On steps 5 to 11, **Skip operations** (tertiary) follows Skip tour; where the four
+   the right. On steps 4 to 10, **Skip operations** (tertiary) follows Skip tour; where the four
    don't fit one line, the footer wraps and Back and Next stay at the bottom right.
-   - On Grid & size (step 2), Back is shown and goes back to Welcome, so every pointing step has
+   - On Tiles (step 2), Back is shown and goes back to Welcome, so every pointing step has
      the same footer (Pol, O1).
    - On the last step (Your own tileset), Next reads **Done** and Skip tour is not shown: Done and Skip
      would end the tour the same way.
@@ -548,7 +583,7 @@ The bubble is placed from its measured size, as the **Explainer placement** plac
   with the cut-out's top, and moved up just enough to stay `--space-4` inside the window.
 - **Stacked (below 40rem), or where it doesn't fit beside:** below the cut-out, `--space-4` under
   it; above it when it doesn't fit below. It is the window's width less 16px on each side.
-- **Steps 5 to 11, in two columns:** beside the sidebar would cover the picture they cut out, so the bubble
+- **Steps 4 to 10, in two columns:** beside the sidebar would cover the picture they cut out, so the bubble
   stays in the sidebar column instead: below the card or "+", or above it when it doesn't fit
   below, left-aligned with it, or moved left as far as it needs to keep its width (the "+" is at
   the sidebar's right).
@@ -570,7 +605,7 @@ The bubble is placed from its measured size, as the **Explainer placement** plac
   text. A polite live region in the bubble says "<step>, <n> of <total>. <text>" on each step, because
   focus moving to the same Next button would not announce the change.
 - **When it ends** (Done, Skip tour, Esc), the dialog closes. After a replay, focus returns to
-  "?". After a first-visit tour, it goes to the sidebar's first section header.
+  "?". After a first-visit tour, it goes to the sidebar's first section header, Tiles.
 - **Motion:** the cut-out and the bubble move to the next step over `--dur-fast` with `--ease`;
   under `prefers-reduced-motion` they jump.
 
@@ -609,8 +644,9 @@ D-02 A).
 - It is interim: the real mark replaces the word in Phase 2. So are the tab icon (a quarter tile
   from the gallery) and the link-preview picture (Mosaic with the name on a white card), which
   are `apps/editor/public/`'s `favicon.svg` and `og.png` (Pol, D-03 A).
-- **On a phone it is on the second screen**: below 40rem the sidebar fills the first screen and
-  the preview, with this bar, follows it.
+- **On a phone it is the first thing on the first screen**: below 40rem the preview, with this
+  bar, comes first and the sidebar follows it (improvement plan, Phase 0, block 4). Until then
+  the sidebar filled the first screen and the name was on the second.
 
 ## Sidebar motion and controls (batch 03, session B)
 

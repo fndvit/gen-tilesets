@@ -11,6 +11,7 @@ import {
   count,
   current,
   end,
+  hold,
   isFirstVisit,
   isLast,
   mosaicOperations,
@@ -44,17 +45,32 @@ function memoryStorage(): Pick<Storage, "getItem" | "setItem"> & { items: Map<st
 }
 
 describe("stepsFor", () => {
-  it("has fourteen steps on the first visit, rebuilding Mosaic in 5 to 11", () => {
+  it("has fourteen steps on the first visit, rebuilding Mosaic in 4 to 10", () => {
     expect(stepsFor("first").map((s) => s.id)).toEqual([
-      "welcome", "grid", "tiles", "tile-group",
+      "welcome", "tiles", "tile-group",
       "operations", "op1-selection", "op1-pattern", "op1-attribute", "op1-blend", "op2", "op3",
-      "breakpoints", "randomness", "own",
+      "grid", "breakpoints", "randomness", "own",
     ]);
+  });
+
+  it("walks the sidebar top to bottom: Grid & size comes after the operations, in both runs", () => {
+    for (const run of ["first", "replay"] as const) {
+      const ids = stepsFor(run).map((s) => s.id);
+      expect(ids.indexOf("tiles")).toBe(1);
+      expect(ids.indexOf("grid")).toBeGreaterThan(ids.lastIndexOf(run === "first" ? "op3" : "operations"));
+      expect(ids.indexOf("grid")).toBe(ids.indexOf("breakpoints") - 1);
+    }
+  });
+
+  it("holds Grid & size open on its step, and no section on any other", () => {
+    for (const run of ["first", "replay"] as const) {
+      for (const step of stepsFor(run)) expect(step.section).toBe(step.id === "grid" ? "grid" : undefined);
+    }
   });
 
   it("has eight on a replay, with one short Operations step in place of the build", () => {
     expect(stepsFor("replay").map((s) => s.id)).toEqual([
-      "welcome", "grid", "tiles", "tile-group", "operations", "breakpoints", "randomness", "own",
+      "welcome", "tiles", "tile-group", "operations", "grid", "breakpoints", "randomness", "own",
     ]);
   });
 
@@ -95,8 +111,8 @@ describe("stepsFor", () => {
 describe("building Mosaic", () => {
   const build = () => stepsFor("first").filter((s) => s.build);
 
-  it("is steps 5 to 11 of the first visit and nowhere in a replay", () => {
-    expect(stepsFor("first").flatMap((s, i) => (s.build ? [i + 1] : []))).toEqual([5, 6, 7, 8, 9, 10, 11]);
+  it("is steps 4 to 10 of the first visit and nowhere in a replay", () => {
+    expect(stepsFor("first").flatMap((s, i) => (s.build ? [i + 1] : []))).toEqual([4, 5, 6, 7, 8, 9, 10]);
     expect(stepsFor("replay").some((s) => s.build)).toBe(false);
     const replayOps = stepsFor("replay").find((s) => s.id === "operations")!;
     expect(replayOps.targets).toEqual(["ops-add"]);
@@ -142,23 +158,25 @@ describe("building Mosaic", () => {
 describe("Skip operations", () => {
   it("shows on the build steps only", () => {
     const shown = stepsFor("first").map((_, i) => showsSkipOperations(at("first", i)));
-    expect(shown).toEqual([false, false, false, false, true, true, true, true, true, true, true, false, false, false]);
+    expect(shown).toEqual([false, false, false, true, true, true, true, true, true, true, false, false, false, false]);
     for (let i = 0; i < 8; i++) expect(showsSkipOperations(at("replay", i))).toBe(false);
   });
 
-  it("goes to Breakpoints from every build step, and Back from there goes to Operation 3", () => {
-    for (let i = 4; i <= 10; i++) {
+  it("goes to Grid & size from every build step, and Back from there goes to Operation 3", () => {
+    for (let i = 3; i <= 9; i++) {
       const after = skipOperations(at("first", i));
-      expect(current(after).id).toBe("breakpoints");
-      expect(count(after)).toBe("12 of 14");
+      expect(current(after).id).toBe("grid");
+      expect(count(after)).toBe("11 of 14");
       expect(current(back(after)).id).toBe("op3");
     }
   });
 
   it("does nothing off the build", () => {
-    const grid = at("first", 1);
+    const tiles = at("first", 1);
+    expect(skipOperations(tiles)).toBe(tiles);
+    const grid = at("first", 10);
     expect(skipOperations(grid)).toBe(grid);
-    const replay = at("replay", 4);
+    const replay = at("replay", 3);
     expect(skipOperations(replay)).toBe(replay);
   });
 });
@@ -172,7 +190,7 @@ describe("moving through a tour", () => {
     expect(count(at("replay", 5))).toBe("6 of 8");
   });
 
-  it("goes back to Welcome from Grid & size, and nowhere from Welcome", () => {
+  it("goes back to Welcome from the first pointing step, and nowhere from Welcome", () => {
     expect(current(back(at("first", 1))).id).toBe("welcome");
     expect(back(start("replay")).index).toBe(0);
   });
@@ -349,5 +367,30 @@ describe("plain", () => {
   it("is the paragraphs alone on a step without an aside", () => {
     const tiles = stepsFor("first").find((s) => s.id === "tiles")!;
     expect(plain(tiles)).toBe("Add tile groups. Pick pictures from the gallery, or upload your own.");
+  });
+});
+
+describe("hold", () => {
+  const closed = { open: false, before: null };
+  const open = { open: true, before: null };
+
+  it("opens a closed section and remembers that it was closed", () => {
+    expect(hold(closed, true)).toEqual({ open: true, before: false });
+  });
+
+  it("closes it again when the tour lets go, since the tour opened it", () => {
+    expect(hold(hold(closed, true), false)).toEqual(closed);
+  });
+
+  it("leaves a section the author had open as it was, held or not", () => {
+    expect(hold(open, true)).toEqual({ open: true, before: true });
+    expect(hold(hold(open, true), false)).toEqual(open);
+  });
+
+  it("returns the same object when nothing changes, so an effect can write it back", () => {
+    const held = hold(closed, true);
+    expect(hold(held, true)).toBe(held);
+    expect(hold(closed, false)).toBe(closed);
+    expect(hold(open, false)).toBe(open);
   });
 });

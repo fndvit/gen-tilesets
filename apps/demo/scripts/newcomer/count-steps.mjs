@@ -26,6 +26,11 @@
  * other scripts that drive a browser; it reads nothing from the demo itself. Like `capture.mjs`
  * it drives the installed Google Chrome, so it needs no browser download.
  *
+ * One walk counts nothing: `phoneFirstScreen` answers yes or no. On a phone, is the picture in
+ * the first screen, with a control beside it, and does it stay there while the controls scroll?
+ * (`IMPROVEMENT_PLAN.md` finding 1: "On a phone the first screen is the Grid & size form.") A no
+ * fails the run, as a missing control does.
+ *
  * Not measured here: what the visitor does *outside* the editor (unzip, install, write the
  * loading code). Those steps are listed by hand in `STATE.md`, because no script can count the
  * steps of a job done in someone else's project.
@@ -35,12 +40,14 @@ import { PNG } from "pngjs";
 
 const base = process.argv[2] ?? "http://localhost:5174/";
 const VIEWPORT = { width: 1440, height: 900 };
+/** A phone held upright: an iPhone 13's size in CSS px, the phone the plan's audit used. */
+const PHONE = { width: 390, height: 844 };
 const STEP_TIMEOUT = 5000;
 
-/** Runs `walk` on a first visit and returns what it reports. */
-async function firstVisit(browser, walk) {
+/** Runs `walk` on a first visit, in a window of `viewport`, and returns what it reports. */
+async function firstVisit(browser, walk, viewport = VIEWPORT) {
   const context = await browser.newContext({
-    viewport: VIEWPORT,
+    viewport,
     permissions: ["clipboard-read", "clipboard-write"],
   });
   const page = await context.newPage();
@@ -72,13 +79,18 @@ const choice = (page, name) =>
 const click = (locator) => locator.click({ timeout: STEP_TIMEOUT });
 
 /**
- * The share of the preview's pixels that are clearly coloured. An empty preview is white with a
- * grey grid, so it scores 0; any tile from the gallery's shapes scores far above the threshold.
+ * The share of the preview's pixels that are clearly coloured. An empty preview is white, with a
+ * grey grid when the grid is switched on, so it scores 0; any tile from the gallery's shapes
+ * scores far above the threshold.
  * A screenshot, not a read of the canvas, so it holds for both substrates.
+ *
+ * `clip` defaults to the preview on the desktop window: everything right of the sidebar and
+ * below the top bar.
  */
-async function colouredShare(page) {
-  // The preview is everything right of the sidebar and below the top bar.
-  const clip = { x: 440, y: 60, width: VIEWPORT.width - 440, height: VIEWPORT.height - 60 };
+async function colouredShare(
+  page,
+  clip = { x: 440, y: 60, width: VIEWPORT.width - 440, height: VIEWPORT.height - 60 },
+) {
   const { data } = PNG.sync.read(await page.screenshot({ clip }));
   let coloured = 0;
   for (let i = 0; i < data.length; i += 4) {
@@ -167,14 +179,85 @@ async function decorationCode(page, act) {
   return { code, pasteReady };
 }
 
+/**
+ * On a phone: is the picture in the first screen, and does it stay while the controls scroll?
+ *
+ * Three things, each of which a visitor would notice the lack of:
+ * - the picture is wholly inside the window before anything is scrolled, is what is on top
+ *   there (not under the sidebar), and is drawn;
+ * - a section of the sidebar starts in the same screen, so there is something to change;
+ * - after the controls are scrolled as far as they go, the picture is where it was.
+ *
+ * The scroll is a wheel over the sidebar, several times, because that is what a swipe does: it
+ * scrolls the sidebar and, once that is at its end, whatever is behind it. Setting `scrollTop`
+ * on the sidebar alone would miss a page that scrolls the picture away.
+ */
+async function phoneFirstScreen(page, act) {
+  await act("Skip tour", () => click(button(page, "Skip tour")));
+  const view = page.viewportSize();
+  const no = (reason) => ({ firstScreen: false, reason });
+
+  const picture = page.locator('[data-tour="preview"]').first();
+  const before = await picture.boundingBox();
+  if (!before) return no("the picture is not drawn");
+  const inside = (b) => b.x >= 0 && b.y >= 0 && b.x + b.width <= view.width && b.y + b.height <= view.height;
+  if (!inside(before)) {
+    return no(`the picture is at ${Math.round(before.y)} to ${Math.round(before.y + before.height)} px, in a window ${view.height} px high`);
+  }
+  // What is on top at the picture's corners and centre must be the preview, not the sidebar over it.
+  const onTop = await page.evaluate(({ x, y, width, height }) => {
+    const preview = document.querySelector('section[aria-label="Preview"]');
+    const points = [
+      [x + width / 2, y + height / 2],
+      [x + 4, y + 4],
+      [x + width - 4, y + 4],
+      [x + 4, y + height - 4],
+      [x + width - 4, y + height - 4],
+    ];
+    return points.every(([px, py]) => preview?.contains(document.elementFromPoint(px, py)));
+  }, before);
+  if (!onTop) return no("something covers the picture");
+  const share = await colouredShare(page, before);
+  if (share < DRAWN) return no(`the picture is empty (${share.toFixed(3)})`);
+
+  // The first heading that is drawn. The sidebar's bar holds closed dialogs (Import refused,
+  // Export image…), each with an `h2` of its own and no box, and they come first in the document.
+  const heading = page.locator("aside h2:visible").first();
+  const head = await heading.boundingBox();
+  if (!head || !inside(head)) return no("no section of the sidebar starts in the first screen");
+
+  await page.mouse.move(head.x + head.width / 2, head.y + head.height / 2);
+  for (let i = 0; i < 4; i++) {
+    await page.mouse.wheel(0, 4000);
+    await page.waitForTimeout(250);
+  }
+  // The controls must have moved, or "the picture stayed" says nothing.
+  const headAfter = await heading.boundingBox();
+  if (headAfter && Math.abs(headAfter.y - head.y) <= 1) {
+    return no("the controls did not scroll, so the walk cannot tell whether the picture stays");
+  }
+  const after = await picture.boundingBox();
+  if (!after || Math.abs(after.y - before.y) > 1 || Math.abs(after.x - before.x) > 1) {
+    return no(`the picture moved from ${Math.round(before.y)} px to ${after ? Math.round(after.y) : "nowhere"} when the controls were scrolled`);
+  }
+  return { firstScreen: true };
+}
+
 // ---- Run --------------------------------------------------------------------------------
 
 const browser = await chromium.launch({ channel: "chrome" });
 const results = {};
 let failed = false;
-for (const [name, walk] of Object.entries({ tour, firstPictureFromEmpty, decorationCode })) {
+const walks = {
+  tour: [tour, VIEWPORT],
+  firstPictureFromEmpty: [firstPictureFromEmpty, VIEWPORT],
+  decorationCode: [decorationCode, VIEWPORT],
+  phoneFirstScreen: [phoneFirstScreen, PHONE],
+};
+for (const [name, [walk, viewport]] of Object.entries(walks)) {
   try {
-    results[name] = await firstVisit(browser, walk);
+    results[name] = await firstVisit(browser, walk, viewport);
+    if (results[name].firstScreen === false) failed = true;
   } catch (error) {
     failed = true;
     results[name] = { error: error.message };
@@ -189,6 +272,11 @@ console.log(`Actions to a first picture from Empty:     ${count(results.firstPic
 console.log(`Actions in the editor to a decoration's code: ${count(results.decorationCode)}`);
 if (!results.decorationCode.error) {
   console.log(`  that code can be pasted as it is:        ${results.decorationCode.pasteReady ? "yes" : "no"}`);
+}
+{
+  const r = results.phoneFirstScreen;
+  const answer = r.error ? `FAILED: ${r.error}` : r.firstScreen ? "yes" : `no (${r.reason})`;
+  console.log(`On a phone, the picture is in the first screen: ${answer}`);
 }
 if (process.argv.includes("--list")) {
   for (const [name, r] of Object.entries(results)) {

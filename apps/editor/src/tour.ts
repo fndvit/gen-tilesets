@@ -26,16 +26,26 @@
  * replay, because there is no Mosaic to describe (`first-visit.ts`); so does
  * one whose operations are not Mosaic's three (`runFor`).
  *
+ * ## The order
+ *
+ * The steps walk the sidebar from top to bottom: Tiles, Operations, Grid &
+ * size, Breakpoints, then the footer. The sidebar's order changed in the
+ * improvement plan's Phase 0 (block 4: Grid & size went below Operations, and
+ * starts closed), so Grid & size moved from step 2 to after the operations,
+ * and its step opens the section it points at (`section`, `hold`). The texts
+ * did not change. Rejected: leaving Grid & size second, which would point
+ * past two open sections at a closed card, then back up.
+ *
  * ## Building Mosaic
  *
- * On a first visit, steps 5 to 11 (`build`) empty the preview and draw it
+ * On a first visit, steps 4 to 10 (`build`) empty the preview and draw it
  * again one operation at a time, with operation 1's card open at each of its
  * four steps (Pol, 2026-11-12: a novice user did not understand operations
  * from one step over the finished picture). A step says what to draw (`ops`)
  * and which card to open (`open`); `Tour.svelte` does it. The preview stage
  * is a function of the step, so Back rewinds it with no state of its own.
  * Rejected: a separate sub-tour with its own index, which would need its own
- * Back and count; one flat list keeps "5 of 14" true.
+ * Back and count; one flat list keeps "4 of 14" true.
  */
 
 import type { Operation } from "@vit-foundation/gen-tilesets";
@@ -61,6 +71,9 @@ export type TargetKey =
 
 export type TourRun = "first" | "replay";
 
+/** A sidebar section a step can hold open. One today; a union so a second is a one-word change. */
+export type TourSection = "grid";
+
 export interface TourStep {
   id: string;
   title: string;
@@ -75,7 +88,7 @@ export interface TourStep {
   /** Empty on Welcome, which is a centred card. Two on each build step. */
   targets: readonly TargetKey[];
   /**
-   * One of the steps that rebuild Mosaic (5 to 11): first visit only, Skip
+   * One of the steps that rebuild Mosaic (4 to 10): first visit only, Skip
    * operations is shown on it, and the bubble stays in the sidebar column.
    */
   build?: true;
@@ -86,6 +99,12 @@ export interface TourStep {
    * and the step of it to show. Absent: no card open.
    */
   open?: { op: 0 | 1 | 2; stage: Step };
+  /**
+   * The sidebar section to hold open while the step shows (`hold`): Grid &
+   * size, which starts closed and whose text is about the fields in it.
+   * Absent: no section is touched.
+   */
+  section?: TourSection;
   /**
    * Cut out instead when the first target is missing (O0): no tile groups → the
    * Tiles header; an operation's card not drawn → the Operations "+".
@@ -124,15 +143,6 @@ const OPERATIONS_TEXT = [
 /** Before the operations, in order. */
 const BEFORE: readonly TourStep[] = [
   {
-    id: "grid",
-    title: "Grid & size",
-    text: [
-      "Set the cell size and the number of rows.",
-      "**Design width** is the page width you design for: the grid gets just enough columns to cover it, and the whole tileset scales with the page at other widths.",
-    ],
-    targets: ["grid"],
-  },
-  {
     id: "tiles",
     title: "Tiles",
     text: ["Add tile groups. Pick pictures from the gallery, or upload your own."],
@@ -155,7 +165,7 @@ const BEFORE: readonly TourStep[] = [
 const OPERATIONS: TourStep = { id: "operations", title: "Operations", text: OPERATIONS_TEXT, targets: ["ops-add"] };
 
 /**
- * The first visit's steps 5 to 11: Mosaic emptied, then drawn again. Every one
+ * The first visit's steps 4 to 10: Mosaic emptied, then drawn again. Every one
  * cuts out the picture beside what it is about, and the picture alone stacked.
  */
 const BUILD: readonly TourStep[] = (
@@ -228,6 +238,16 @@ const BUILD: readonly TourStep[] = (
 
 /** After the operations, in order, up to the last step. */
 const AFTER: readonly TourStep[] = [
+  {
+    id: "grid",
+    title: "Grid & size",
+    text: [
+      "Set the cell size and the number of rows.",
+      "**Design width** is the page width you design for: the grid gets just enough columns to cover it, and the whole tileset scales with the page at other widths.",
+    ],
+    targets: ["grid"],
+    section: "grid",
+  },
   {
     id: "breakpoints",
     title: "Breakpoints",
@@ -329,7 +349,7 @@ export function next(state: TourState): TourState | null {
   return isLast(state) ? null : { ...state, index: state.index + 1 };
 }
 
-/** The step before. Back on Grid & size goes to Welcome (Pol, O1); Welcome has no Back. */
+/** The step before. Back on the first pointing step (Tiles) goes to Welcome (Pol, O1); Welcome has no Back. */
 export function back(state: TourState): TourState {
   return state.index === 0 ? state : { ...state, index: state.index - 1 };
 }
@@ -349,20 +369,46 @@ export function showsSkip(state: TourState): boolean {
   return !isLast(state);
 }
 
-/** Skip operations is shown on the build steps, 5 to 11, and nowhere on a replay. */
+/** Skip operations is shown on the build steps, 4 to 10, and nowhere on a replay. */
 export function showsSkipOperations(state: TourState): boolean {
   return current(state).build === true;
 }
 
 /**
- * Past the build, to Breakpoints. Back from there goes to the last build step,
- * as it would after Next: the list is flat. Off a build step it does nothing.
+ * Past the build, to the step after it (Grid & size). Back from there goes to
+ * the last build step, as it would after Next: the list is flat. Off a build
+ * step it does nothing.
  */
 export function skipOperations(state: TourState): TourState {
   if (!showsSkipOperations(state)) return state;
   let index = state.index;
   while (state.steps[index]?.build) index++;
   return { ...state, index };
+}
+
+/**
+ * A section the tour holds open: whether it is open now, and what it was
+ * before the tour opened it (`null` while the tour is not holding it).
+ */
+export interface Hold {
+  open: boolean;
+  before: boolean | null;
+}
+
+/**
+ * The section's state once the tour wants it held open (`want`) or no longer
+ * does. Holding opens it and remembers what it was; letting go puts that
+ * back, so the tour closes only what it opened, as it does with operation 1's
+ * card. A section the author had open stays open after the step, and one they
+ * had closed closes again.
+ *
+ * The same object when nothing changes, so a caller can write the result back
+ * from an effect without running it again. Nobody else toggles the section
+ * while it is held: the editor behind the tour is inert.
+ */
+export function hold(state: Hold, want: boolean): Hold {
+  if (want) return state.before !== null ? state : { open: true, before: state.open };
+  return state.before === null ? state : { open: state.before, before: null };
 }
 
 /**

@@ -43,6 +43,7 @@ ends is visible (Pol, Block F review).
 | `addHaspopup` | `"dialog"` | none | `aria-haspopup` on the "+", when it opens a dialog rather than adding at once. Tiles' "+" opens the [Tile gallery](/editor/tile-gallery/) (B-016 S3c). |
 | `actions` | `Snippet` | – | Header controls before the "+", outside the disclosure button, so pressing one does not fold the section. The Operations section's (i) (batch 01, T-07). |
 | `reveal` | `number` | `0` | A counter. Each change unfolds the section, for something outside that asks to show an item in it (Stage 2 W4: `opening.revealed`, from the orphan notice's "Open op-2"). |
+| `held` | `boolean` | `false` | While true the section is open; when it goes false the section returns to what it was before. The onboarding tour's, for Grid & size, which starts closed (improvement plan, Phase 0, block 4). The rule is `hold` in [tour.ts](/editor/tour/). Not `reveal`, which only opens: a tour that left the section open behind it would undo the default it is showing. |
 | `tour`, `tourHeading`, `tourAdd` | `string` | none | `data-tour` on the card, its header and its "+". The [tour](/editor/tour-dialog/) finds what it points at by this attribute, so a change of label or class can't break it (B-017). Rejected: finding targets by `aria-label` or by class. |
 | `children` | `Snippet` | required | The content, rendered only while open. |
 
@@ -54,17 +55,19 @@ No events, no bindings.
   `meta` is forbidden as a place to put it (**E4**).
 - **`open` is captured once** (`svelte-ignore state_referenced_locally`): a later change to it
   would reopen a section the author had just closed.
+- **Only `held` drives the hold.** The effect reads the open state untracked, so the author's
+  own toggles never run it; while a section is held there are none, because the tour is modal.
 
 ### Callers / callees
 
 | Caller | Title |
 | --- | --- |
-| `lib/sections/GridSection.svelte` | "Grid & Size" |
+| `lib/sections/GridSection.svelte` | "Grid & size", `open={false}`, `held` while the tour's Grid & size step shows |
 | `lib/sections/BreakpointsSection.svelte` | "Breakpoints", `open={rules.length > 0}` |
 | `lib/sections/TilesSection.svelte` | "Tiles" |
 | `lib/sections/OperationsSection.svelte` | "Operations", `reveal={opening.revealed}`, `actions` (the (i)) |
 
-Callees: `lib/ui/Collapsible.svelte`.
+Callees: `lib/ui/Collapsible.svelte`; `tour.ts` (`hold`).
 
 ### Tests
 

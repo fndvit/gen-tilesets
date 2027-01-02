@@ -20,12 +20,13 @@
   (Pol, O1).
 
   **On each step**, in order: set how much of the file the preview draws
-  (`tour-preview.svelte.ts`; all of it off the build); close the card the tour
+  (`tour-preview.svelte.ts`; all of it off the build) and which section is
+  held open (Grid & size on its step, none otherwise); close the card the tour
   opened if this step opens none or another; open the step's card at its
-  stage, or move the open one to it, then wait out a fresh card's slide; find
-  the targets by `data-tour` (`Section.svelte` says why), with the step's
-  fallback, or its `alone` target where they can't share the window
-  (`oneWindow`); scroll the first into view in its scroller and then the page;
+  stage, or move the open one to it; wait out a fresh card's slide, or a
+  section's fold; find the targets by `data-tour` (`Section.svelte` says why),
+  with the step's fallback, or its `alone` target where the layout is stacked
+  or they can't share the window (`cutsAlone`); scroll the first into view in its scroller and then the page;
   measure and place; focus the primary button; announce the step. A resize, or
   a target that changes size, measures again. Every scroll is instant: the
   hole and the bubble are what move, and measuring after a smooth scroll would
@@ -38,8 +39,9 @@
   import { drafting } from "../drafting.svelte.js";
   import { opening } from "../opening.svelte.js";
   import { session } from "../session.svelte.js";
+  import { shell } from "../shell.svelte.js";
   import { tourPreview } from "../tour-preview.svelte.js";
-  import { clip, cutout, oneWindow, placeBubble, reach, resolveTargets, scrollDelta, type Box, type BubblePlacement } from "../tour-layout.js";
+  import { clip, cutout, cutsAlone, placeBubble, reach, resolveTargets, ringRoom, scrollDelta, type Box, type BubblePlacement } from "../tour-layout.js";
   import {
     back,
     count,
@@ -135,19 +137,24 @@
   function reveal(el: HTMLElement): void {
     const scroller = scrollParent(el) as HTMLElement | null;
     if (scroller) {
-      const delta = scrollDelta(visibleIn(el), el.getBoundingClientRect(), stuckOver(el));
+      // Less the ring's room where the scroller reaches the window's edge (stacked, its bottom does).
+      const view = ringRoom(visibleIn(el), window.innerHeight, ringSpace());
+      const delta = scrollDelta(view, el.getBoundingClientRect(), stuckOver(el));
       if (delta !== 0) scroller.scrollBy({ top: delta, behavior: "instant" });
     }
     // Its visible part in its scroller: a card taller than the sidebar would otherwise scroll the top
     // bar off the page. Not with no scroller, where `visibleIn` is the window: clipped to the window,
-    // a target past it collapses onto the window's edge, and the page never brings it in (step 6's
+    // a target past it collapses onto the window's edge, and the page never brings it in (step 5's
     // picture, stacked, and then New above it on the last step; O4).
-    // Room for the cut-out's pad and the ring with its halo (`ring(hole, 3)`, a 2px stroke), so a
-    // target brought in from above or below isn't ringed off the window's edge.
-    const room = px("--space-2") + 4;
+    // Room for the cut-out's pad and the ring (`ringSpace`), so a target brought in from above or
+    // below isn't ringed off the window's edge.
+    const room = ringSpace();
     const delta = scrollDelta({ top: room, bottom: window.innerHeight - room }, reachOf(el));
     if (delta !== 0) window.scrollBy({ top: delta, behavior: "instant" });
   }
+
+  /** The cut-out's pad and the ring with its halo (`ring(hole, 3)`, a 2px stroke): what a target needs around it. */
+  const ringSpace = (): number => px("--space-2") + 4;
 
   /** What the target can show once revealed (`tour-layout.ts` `reach`). */
   function reachOf(el: HTMLElement): Box {
@@ -168,7 +175,10 @@
     if (!dialog || !bubble) return;
     viewport = { width: dialog.clientWidth, height: dialog.clientHeight };
     const pad = px("--space-2");
-    holes = targets.map((t) => cutout(clip(t.getBoundingClientRect(), visibleIn(t)), pad));
+    // Clipped to what shows in its scroller, and kept off the window's top and bottom edges, so
+    // a target too tall to show whole is still ringed where it is cut (`ringRoom`).
+    const room = ringSpace();
+    holes = targets.map((t) => cutout(clip(t.getBoundingClientRect(), ringRoom(visibleIn(t), window.innerHeight, room)), pad));
     if (welcome) {
       place = null;
       return;
@@ -201,6 +211,10 @@
     const mine = ++generation;
     const now = current(state);
     tourPreview.kept = now.ops ?? null;
+    // The section this step holds open, and the one the last step held, let go (`tour.ts` `hold`).
+    // Either way a body folds, over the longer of the two durations when one opens as one shuts.
+    const folding = tourPreview.section !== (now.section ?? null);
+    tourPreview.section = now.section ?? null;
     const mosaic = mosaicOperations(session.file.config.operations);
     const want = now.open !== undefined && mosaic !== null ? mosaic[now.open.op] : null;
     if (want === null || want !== opened) closeOpened();
@@ -214,18 +228,26 @@
       // Only a fresh card slides open; a change of stage swaps the body, and the observer re-measures.
       if (fresh && opened !== null && dialog) wait = motionDuration(dialog);
     }
+    // A section's fold has to end before anything is measured, shut as well as open: it moves
+    // what is under it (Breakpoints, after Grid & size shuts) without changing that target's
+    // size, and the observer below watches size only, so the cut-out would stay where the
+    // header was. Nothing when the section was already as the step wants it; the wait is short
+    // then all the same, and a step later it is not taken at all.
+    if (folding && dialog) wait = Math.max(wait, motionDuration(dialog), motionDuration(dialog, "--dur-close"));
     await tick();
     // The card's body slides open; the reveal needs its final height.
     if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait + 20));
     if (mine !== generation) return;
 
     targets = resolveTargets(now, find);
-    // Revealed before `oneWindow` measures: a target scrolled out of its scroller (step 5's
+    // Revealed before `cutsAlone` measures: a target scrolled out of its scroller (step 4's
     // Operations "+", below the open Tiles) clips to nothing and would read as out of the window.
+    // Revealed when stacked too, though the picture alone is then cut out: the card the text is
+    // about should be the part of the sidebar showing under the bubble.
     if (targets[0]) reveal(targets[0]);
     const view = { width: window.innerWidth, height: window.innerHeight };
     const seen = targets.map(reachOf);
-    if (now.alone !== undefined && !oneWindow(seen, view)) {
+    if (now.alone !== undefined && cutsAlone(now, seen, view, shell.stacked)) {
       const alone = find(now.alone);
       if (alone) {
         targets = [alone];
@@ -259,10 +281,13 @@
     generation++;
     closeOpened();
     tourPreview.kept = null;
+    tourPreview.section = null;
     observer?.disconnect();
     end(seenStore());
     dialog?.close();
-    const to = returnFocus ?? document.querySelector<HTMLElement>('[data-tour="grid"] button');
+    // The sidebar's first section header: Tiles, since Grid & size moved below Operations
+    // (improvement plan, Phase 0, block 4). The header's first button is its disclosure.
+    const to = returnFocus ?? document.querySelector<HTMLElement>('[data-tour="tiles-header"] button');
     to?.focus();
     onEnd();
   }
@@ -276,8 +301,9 @@
     if (dialog && !dialog.open) dialog.showModal();
     return () => {
       observer?.disconnect();
-      // However the tour goes away, the preview draws the whole file again.
+      // However the tour goes away, the preview draws the whole file again, and no section is held.
       tourPreview.kept = null;
+      tourPreview.section = null;
     };
   });
 
@@ -373,7 +399,7 @@
           {#if showsSkip(tour)}
             <Button label="Skip tour" variant={welcome ? "secondary" : "tertiary"} onclick={finish} />
           {/if}
-          <!-- Steps 5 to 11 rebuild Mosaic; this goes on to Breakpoints (Pol, 2026-11-12). -->
+          <!-- Steps 4 to 10 rebuild Mosaic; this goes on to the step after them, Grid & size (Pol, 2026-11-12). -->
           {#if showsSkipOperations(tour)}
             <Button label="Skip operations" variant="tertiary" onclick={() => (tour = skipOperations(tour))} />
           {/if}

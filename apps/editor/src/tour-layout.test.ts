@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { aboveOrBelow, clip, cutout, oneWindow, placeBubble, reach, resolveTargets, scrollDelta, type BubbleInput } from "./tour-layout.js";
+import { aboveOrBelow, clip, cutout, cutsAlone, oneWindow, placeBubble, reach, resolveTargets, ringRoom, scrollDelta, type BubbleInput } from "./tour-layout.js";
 import type { TargetKey } from "./tour.js";
 
 const box = (left: number, top: number, w: number, h: number) => ({ left, top, right: left + w, bottom: top + h });
@@ -42,11 +42,11 @@ describe("oneWindow", () => {
     expect(oneWindow([box(24, 104, 327, 2000)], view)).toBe(true);
   });
 
-  it("is true when every box is inside the window: step 6 in two columns", () => {
+  it("is true when every box is inside the window: step 5 in two columns", () => {
     expect(oneWindow([box(16, 60, 400, 780), box(460, 120, 900, 500)], { width: 1440, height: 900 })).toBe(true);
   });
 
-  it("is false when a box runs past the window: step 6 stacked", () => {
+  it("is false when a box runs past the window: step 5 stacked", () => {
     // The open card's visible part, then the picture a window's height down (measured at 375 × 812).
     expect(oneWindow([box(24, 104, 327, 708), box(36, 1161, 303, 212)], view)).toBe(false);
   });
@@ -59,13 +59,41 @@ describe("oneWindow", () => {
     expect(oneWindow([box(340, 638, 28, 28), box(16, 700, 358, 0)], view)).toBe(false);
   });
 
-  it("is false when the span would fit but a box lies below the window: step 5 at 390 × 844", () => {
+  it("is false when the span would fit but a box lies below the window: step 4 at 390 × 844", () => {
     // The "+" in view; the picture whole (`reach`), 770px from the "+"'s top, under the window's 844.
     expect(oneWindow([box(312, 638, 28, 28), box(36, 1222, 318, 186)], { width: 390, height: 844 })).toBe(false);
   });
 
-  it("is false when a box starts in the window and ends past it: step 11 stacked", () => {
+  it("is false when a box starts in the window and ends past it: step 10 stacked", () => {
     expect(oneWindow([box(24, 640, 342, 110), box(16, 790, 358, 186)], { width: 390, height: 844 })).toBe(false);
+  });
+});
+
+describe("cutsAlone", () => {
+  const desktop = { width: 1440, height: 900 };
+  const phone = { width: 390, height: 844 };
+  const build = { alone: "preview" as const };
+  // A card in the sidebar and the picture beside it, both in the window.
+  const shared = [box(16, 60, 400, 780), box(460, 120, 900, 500)];
+  // The pinned phone layout: the picture at the top, the card under it, both in the window.
+  const pinned = [box(16, 560, 358, 284), box(36, 170, 318, 186)];
+
+  it("keeps both cut-outs in two columns when they share the window", () => {
+    expect(cutsAlone(build, shared, desktop, false)).toBe(false);
+  });
+
+  it("cuts the picture alone whenever the layout is stacked, even when both are in the window", () => {
+    expect(oneWindow(pinned, phone)).toBe(true);
+    expect(cutsAlone(build, pinned, phone, true)).toBe(true);
+  });
+
+  it("cuts it alone in two columns too when the targets can't share the window", () => {
+    expect(cutsAlone(build, [box(16, 60, 400, 780), box(460, 950, 900, 500)], desktop, false)).toBe(true);
+  });
+
+  it("never does for a step with no alone target", () => {
+    expect(cutsAlone({}, pinned, phone, true)).toBe(false);
+    expect(cutsAlone({}, [box(0, 0, 10, 10), box(0, 2000, 10, 10)], phone, false)).toBe(false);
   });
 });
 
@@ -90,7 +118,7 @@ describe("reach", () => {
     expect(reach(box(16, 800, 358, 500), null)).toEqual(box(16, 800, 358, 500));
   });
 
-  it("keeps a page-scrolled target's part past the window: step 11 stacked", () => {
+  it("keeps a page-scrolled target's part past the window: step 10 stacked", () => {
     // 390 × 844: operation 3's card at the window's bottom, the picture starting under it.
     // Clipped to the window, the picture would read as 54px tall and the pair as fitting.
     const card = box(24, 640, 342, 110);
@@ -156,7 +184,7 @@ describe("placeBubble", () => {
     expect(placeBubble({ ...base, holes: [box(20, 850, 392, 40)], inSidebar: false }).top).toBe(900 - 8 - 160);
   });
 
-  it("on step 6 in two columns, stays in the sidebar column, below the card, left-aligned with it", () => {
+  it("on step 5 in two columns, stays in the sidebar column, below the card, left-aligned with it", () => {
     const card = box(24, 300, 384, 200);
     expect(placeBubble({ ...base, holes: [card, box(500, 100, 800, 500)], inSidebar: true })).toEqual({ top: 508, left: 24, width: 340 });
   });
@@ -166,7 +194,7 @@ describe("placeBubble", () => {
     expect(placeBubble({ ...base, holes: [plus, box(500, 100, 800, 500)], inSidebar: true })).toEqual({ top: 700 - 8 - 160, left: 84, width: 340 });
   });
 
-  it("on step 6, goes above the card when it doesn't fit below", () => {
+  it("on step 5, goes above the card when it doesn't fit below", () => {
     const card = box(24, 500, 384, 300);
     expect(placeBubble({ ...base, holes: [card], inSidebar: true }).top).toBe(500 - 8 - 160);
   });
@@ -179,7 +207,7 @@ describe("placeBubble", () => {
     expect(widths).toEqual([343]);
   });
 
-  it("stacked, step 6 too: the sidebar column is the window", () => {
+  it("stacked, step 5 too: the sidebar column is the window", () => {
     const stacked = { ...base, viewport: { width: 375, height: 800 }, sidebar: box(0, 0, 375, 2000) };
     expect(placeBubble({ ...stacked, holes: [box(16, 500, 343, 250)], inSidebar: true })).toEqual({ top: 500 - 8 - 160, left: 16, width: 343 });
   });
@@ -187,5 +215,31 @@ describe("placeBubble", () => {
   it("falls back to stacked where the preview column is narrower than the bubble", () => {
     const narrow = { ...base, viewport: { width: 700, height: 800 }, sidebar: box(0, 0, 400, 800) };
     expect(placeBubble({ ...narrow, holes: [box(20, 100, 360, 52)], inSidebar: false })).toEqual({ top: 160, left: 16, width: 668 });
+  });
+});
+
+describe("ringRoom", () => {
+  it("leaves a scroller that ends inside the window as it is", () => {
+    const sidebar = box(0, 52, 432, 670);
+    expect(ringRoom(sidebar, 900, 8)).toEqual(sidebar);
+  });
+
+  it("pulls a scroller that ends at the window's bottom up by the ring's room", () => {
+    // Stacked, 390 × 844: the sidebar's scroller is 509 to 844.
+    expect(ringRoom(box(0, 509, 390, 335), 844, 8)).toEqual({ left: 0, right: 390, top: 509, bottom: 836 });
+  });
+
+  it("does the same at the top, and to the window itself", () => {
+    expect(ringRoom(box(0, 0, 390, 844), 844, 8)).toEqual({ left: 0, right: 390, top: 8, bottom: 836 });
+  });
+
+  it("never touches the sides", () => {
+    const view = ringRoom(box(0, 0, 390, 844), 844, 8);
+    expect([view.left, view.right]).toEqual([0, 390]);
+  });
+
+  it("collapses, not inverts, a view with no room left", () => {
+    const view = ringRoom(box(0, 840, 390, 4), 844, 8);
+    expect(view.bottom).toBe(view.top);
   });
 });

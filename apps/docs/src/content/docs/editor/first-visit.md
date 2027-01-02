@@ -28,8 +28,8 @@ cannot go back to the empty skeleton.
 
 ### Behaviour
 
-- **By id.** The template is found by its id, not by its place in the manifest, because step 6 of
-  the tour describes Mosaic.
+- **By id.** The template is found by its id, not by its place in the manifest, because the
+  tour's build steps (4 to 10) describe Mosaic's three operations.
 - **Any failure is one notice.** That covers the manifest failing, no Mosaic listed, a picture
   failing, a newer or invalid file, and `adopt` throwing. The editor stays empty and the tour runs
   as a replay. New → From template reports the same refusals in a Popup, because there the author

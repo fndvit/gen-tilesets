@@ -15,9 +15,16 @@ is the only top-level component. It defines the layout: a sidebar on the left (`
 and the preview on the right. The page itself never scrolls, so whatever the author changes in
 the sidebar, the picture stays on screen. There is no header.
 
-The sidebar is two parts, as in Figma. The top part scrolls and holds the sections: Grid & Size
-(with its folded Details, which was the Derived section), Tiles, Operations and Breakpoints, in the
-order a tileset is built in (batch 01, T-03). The bottom part is a fixed black footer with the
+In a narrow window (below `40rem`) the two are stacked, **the preview first**. On a phone held
+upright the picture is pinned at the top, 40% of the window high under its bar, and the sidebar
+scrolls beneath it (improvement plan, Phase 0, block 4; Pol, D-06 A). The two regions change
+places in the document when the layout does, so Tab order is reading order at every width
+([shell.ts](/editor/shell/)).
+
+The sidebar is two parts, as in Figma. The top part scrolls and holds the sections: Tiles,
+Operations, Grid & size (closed, with its folded Details, which was the Derived section) and
+Breakpoints. What changes the picture most comes first (improvement plan, Phase 0, block 4); until
+then Grid & size led, as "the order a tileset is built in" (batch 01, T-03). The bottom part is a fixed black footer with the
 seed, undo, import, new document and download. The shell asks with a dialog before an edit
 that would damage hand-placed work, and before starting a new document. Everything else the
 document holds, such
@@ -56,19 +63,24 @@ Neither file exports anything. `App.svelte` takes no props. `main.ts` has a side
 Which component renders which, in source order. Conditional children are marked.
 
 - `main.ts` mounts `App` into `#app`
-  - `App.svelte` (`main`: the page grid, two columns; one stacked column below `40rem` for
-    reflow, where only the page scrolls)
+  - `App.svelte` (`main`: the page grid, two columns; below `40rem` one column, the preview
+    over the sidebar). `main` draws its two regions, each a snippet, through a keyed `{#each}`
+    over `regionOrder(shell.stacked)` ([shell.ts](/editor/shell/),
+    [shell.svelte.ts](/editor/shell-state/)): `aside` then `section.preview` in two columns,
+    the other way round stacked. The tree below is the two-column order.
     - `aside` (sidebar, 1px ink frame, `--color-surface`)
       - `.scrollable`, holding a [`ScrollArea`](/editor/ui-scroll-area/) (overlay scroll handle)
         - `.sections` (a one-column grid, no gap, 12px bottom padding)
-          - [`GridSection`](/editor/grid-section/) "Grid & Size", ending in a folded "Details"
-            group ([grid-details.ts](/editor/grid-details/))
           - [`TilesSection`](/editor/tiles-section/) "Tiles"
           - [`OperationsSection`](/editor/operations-section/) "Operations"
             - an [`OperationHeader`](/editor/operation-header/) per Operation, and
               [`OperationBody`](/editor/operation-body/) under the open one (*if* a draft is open)
+          - [`GridSection`](/editor/grid-section/) "Grid & size", closed, ending in a folded
+            "Details" group ([grid-details.ts](/editor/grid-details/))
           - [`BreakpointsSection`](/editor/breakpoints-section/) (open when the file has rules)
-      - [`SidebarFooter`](/editor/sidebar-footer/) (`.fixed`)
+        - [`SidebarFooter`](/editor/sidebar-footer/) (*if* `shell.stacked`: the last card in
+          the scroller)
+      - [`SidebarFooter`](/editor/sidebar-footer/) (`.fixed`; *if not* `shell.stacked`)
         - [`ImportPanel`](/editor/import-panel/), [`Popup`](/editor/ui-popup/)s for reports
     - `section.preview`: [`PreviewTopBar`](/editor/preview-bars/), then `.canvas` (the backdrop)
       holding a [`ScrollArea`](/editor/ui-scroll-area/) (`fill`) and `.preview-body` (clips the grid)
@@ -284,6 +296,7 @@ Callees, by import: from the package, [`selections`](/api/index/variables/select
 `Tileset.svelte`; from the editor, `advisories.ts` (`documentNotices`), `entry.svelte.ts`,
 `notices.svelte.ts` (and the `Notice` type from `notices.ts`), `assets.ts` (`editorProvider`, `replaceAll`, `stored`), `document.ts`
 (the `Transition` type), `draft.svelte.ts` (`toShadowOperation`), `drafting.svelte.ts`, `opening.svelte.ts`, `orphans.ts`, `session.svelte.ts`,
+`shell.ts` (`regionOrder`) and `shell.svelte.ts` (`shell.stacked`),
 the five `lib/sections/` components (Grid, Tiles, Operations, Breakpoints, SidebarFooter),
 `PreviewFrame`, `NoticeStack`, `SelectionOverlay`, `PaintLayer`, `RectLayer`, `ui/Dialog` and
 `sections/NewTileset`;
@@ -304,6 +317,24 @@ validates.
   `var(--sidebar-w) minmax(0, 1fr)` at `100dvh`. The sidebar's sections and the preview column
   each scroll their own contents. The notice stack sits in the preview column, and the dialogs
   are modal, so the grid needs no conditional rows.
+- **Three layouts, and the styles place each region by name.** Two columns; below `40rem` wide
+  and from `40rem` high, the pinned phone layout (`main` still `100dvh`, rows: the preview as its
+  bar and a `40dvh` picture area, then the sidebar, which scrolls inside); below `40rem` wide
+  and under `40rem` high, each region a window high, the preview first, and the page scrolls (a
+  desktop at 400% zoom, a very small phone: pinning there leaves the controls no room). Because
+  `aside` and `.preview` carry their own `grid-column` and `grid-row`, where they are drawn never
+  depends on their order in the document; only Tab order does.
+- **"Pinned" is not `position: sticky` over a scrolling page.** Rejected: the sidebar would then
+  have no scroller of its own, and its sticky section headers, the tour's reveal and
+  `Collapsible`'s scroll on open are written against one.
+- **Stacked, the Randomness footer is the last card in the scroller,** not fixed under it. Held
+  at the sidebar's foot it is 170px of the 387px the sidebar has at 390 × 844, which left the
+  sections 165px; in the scroller they have 335px. It is drawn in one place or the other, after
+  the sections either way, so its place in the Tab order does not change. It is remounted when
+  the layout changes, which closes "How randomness works" if that was open.
+- **The section order reverses batch 01's D-01 A.** Grid & size was first, as the order a
+  tileset is built in. The improvement plan's audit found its cost: a newcomer's first open
+  section was Y offset, Design width and Alignment.
 - **The last section ends on a darker ground.** `--color-surface` is `--aqua-200`, and each
   open section body is the lighter `--color-section` (`--aqua-50`, Figma's colour). Sections touch
   (Pol); the `.sections` bottom padding lets the ground show under the last one,
