@@ -831,3 +831,21 @@ Not done:
 
 Next session starts with: **block 4, implement** (editor defaults), in a fresh session, from
 `brief.md` "Block 4" with D-01 and D-06 (both A). No open decision. Block 3 has nothing left.
+
+## 2027-01-02 · Phase 0 · block 3 · review, Pol's answer
+
+Did: recorded Pol's answer to the review's report, in the same session. No file but this log and
+`STATE.md` changed.
+
+Pol's message: "All good, do not add the svelte 2 claude".
+
+- **The agents page gets no clause for SvelteKit 2's `base`.** Its provider comment stays as it
+  is: Vite's `BASE_URL`, SvelteKit 3's `resolve("/")`, otherwise `/`. The finding in the entry
+  above is closed by this, not by a fix. Do not raise it again at a later review.
+- "All good" is read as: the review's outcome is accepted and block 4 can start. It is **not**
+  recorded as Pol having looked at the window, the prompt's wording or the agents page, which
+  the message does not say. That line stays under "Waiting on Pol", and nothing blocks on it.
+
+Checked: nothing run; no code or docs page changed.
+Not done: nothing.
+Next session starts with: **block 4, implement**, as the entry above says. No open decision.

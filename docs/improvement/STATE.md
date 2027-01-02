@@ -16,7 +16,8 @@ analysis.
 
 **Block 3 is implemented (ac6024e, c5be34c) and reviewed (a5a54a2).** The review fixed three
 stale texts and no code. What it found and did not fix is in the log's "block 3 · review" entry;
-the one a visitor could meet is that the agents page gives no base path for SvelteKit 2.
+the one a visitor could meet is that the agents page gives no base path for SvelteKit 2, and
+Pol decided on 2027-01-02 to leave that as it is.
 
 **Block 3 departs from the brief in two places, both by Pol's decision on 2027-01-01.**
 Decision 14: the window after Export gives a short prompt for a coding
@@ -73,9 +74,8 @@ says "on a preview deployment" needs the branch pushed first.
   writing the page by hand. The agents page was revised after two real runs and run once more
   on 2027-01-02, on Mosaic: the agent did as the page says, then saw the picture does not change
   between loads and told the user the page was wrong for 0.13.0 (the known cost of decision 15).
-- **One line to decide when you look at that page** (from block 3's review, nothing blocks on
-  it): its provider comment names Vite and SvelteKit 3 and not SvelteKit 2's `base`, which the
-  getting-started guide has. Say if you want the clause added.
+- Decided, from block 3's review (Pol, 2027-01-02): the agents page keeps its provider comment
+  as it is. No clause for SvelteKit 2's `base` is added.
 - Nothing waits on block 2: Pol approved the docs' front page, the Internals page and the
   "No build step" section on 2026-12-31, and it is reviewed. Worth a look, but nothing to
   decide: the hosting guide's "On a plain page" example changed at the review.
