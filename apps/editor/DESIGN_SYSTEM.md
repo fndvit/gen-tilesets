@@ -123,16 +123,24 @@ controls, so it gets a step up (Pol, O3c). See *Onboarding: the tour*, "The step
   operation that is open, so an open draft that cannot paint yet shows no cue.
 - **Reflow:** below `40rem` the regions stack, **the preview first** (improvement plan, Phase 0,
   block 4; Pol, D-06 A). It was the sidebar first, and a phone's first screen was a form.
-  - **A phone held upright** (below `40rem` wide, from `40rem` high): **the picture is pinned at
+  - **A phone held upright** (below `40rem` wide, from `35rem` high): **the picture is pinned at
     the top and the controls scroll beneath it**, so every change is seen as it is made. The
     page does not scroll. The preview is its bar and a picture area 40% of the window high
     (`40dvh`); the sidebar takes the rest: its top bar, then one scroller holding the sections
     and, last, the Randomness card. At 390 × 844 that is the bar 119px, the picture area 338px,
     the sidebar's bar 52px and 335px of scrolling controls. With the footer fixed the sections
     would have 165px.
-  - **Narrow and short** (under `40rem` high: a desktop at 400% zoom, a very small phone): each
+  - **On a short phone the picture area is less than 40%**, so the controls keep about 200px:
+    it is `min(40dvh, 100dvh - 24.25rem)`, and the two are equal at 647px of height. At
+    375 × 629 (an iPhone 13 Mini with the browser's bars showing) the area is 241px and the
+    controls 200px; at 375 × 560 it is 172px, about the least that shows a picture. The height
+    was `40rem` with a plain 40% until block 4's review (2027-01-02): phones a little under
+    640px high then fell to the layout below.
+  - **Narrow and short** (under `35rem` high: a desktop at 400% zoom, a very small phone): each
     region is a window high, the preview first, and only here does the page scroll. Pinning
-    there would leave the controls no room.
+    there would leave no room for a picture and its controls together. Known there, and left:
+    ending the tour scrolls the page to the sidebar, where focus goes, and the picture is then
+    above the window.
   - **Document order is reading order** in every layout (WCAG 2.4.3): sidebar then preview in
     two columns, preview then sidebar stacked. The two regions change places in the document
     when the layout changes (`shell.ts`), so Tab never runs against what is seen. While a modal

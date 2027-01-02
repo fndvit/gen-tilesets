@@ -16,7 +16,8 @@ and the preview on the right. The page itself never scrolls, so whatever the aut
 the sidebar, the picture stays on screen. There is no header.
 
 In a narrow window (below `40rem`) the two are stacked, **the preview first**. On a phone held
-upright the picture is pinned at the top, 40% of the window high under its bar, and the sidebar
+upright the picture is pinned at the top, 40% of the window high under its bar (less on a short
+phone, so the controls keep about 200px), and the sidebar
 scrolls beneath it (improvement plan, Phase 0, block 4; Pol, D-06 A). The two regions change
 places in the document when the layout does, so Tab order is reading order at every width
 ([shell.ts](/editor/shell/)).
@@ -318,10 +319,14 @@ validates.
   each scroll their own contents. The notice stack sits in the preview column, and the dialogs
   are modal, so the grid needs no conditional rows.
 - **Three layouts, and the styles place each region by name.** Two columns; below `40rem` wide
-  and from `40rem` high, the pinned phone layout (`main` still `100dvh`, rows: the preview as its
-  bar and a `40dvh` picture area, then the sidebar, which scrolls inside); below `40rem` wide
-  and under `40rem` high, each region a window high, the preview first, and the page scrolls (a
-  desktop at 400% zoom, a very small phone: pinning there leaves the controls no room). Because
+  and from `35rem` high, the pinned phone layout (`main` still `100dvh`, rows: the preview as its
+  bar and a picture area of `min(40dvh, 100dvh - 24.25rem)`, then the sidebar, which scrolls
+  inside); below `40rem` wide and under `35rem` high, each region a window high, the preview
+  first, and the page scrolls (a desktop at 400% zoom, a very small phone: pinning there leaves
+  no room for a picture and its controls together). The height was `40rem` and the share a plain
+  `40dvh` until block 4's review: an iPhone 13 Mini's window, 629px high with the browser's bars
+  showing, then got the scrolling layout. The cap keeps the controls about 200px on a short
+  phone, and `shell.test.ts` holds both numbers. Because
   `aside` and `.preview` carry their own `grid-column` and `grid-row`, where they are drawn never
   depends on their order in the document; only Tab order does.
 - **"Pinned" is not `position: sticky` over a scrolling page.** Rejected: the sidebar would then

@@ -34,8 +34,14 @@ describe("STACKED_QUERY", () => {
     expect(app).toContain(`@media ${STACKED_QUERY} {`);
   });
 
-  it("is the first half of the query that pins the picture", () => {
-    expect(app).toContain(`@media ${STACKED_QUERY} and (min-height:`);
+  it("is the first half of the query that pins the picture, from 35rem of height", () => {
+    // The height is held here too: at 40rem, phones a little under 640px high with the
+    // browser's bars showing (an iPhone 13 Mini is 629) lost the pinned picture (block 4's review).
+    expect(app).toContain(`@media ${STACKED_QUERY} and (min-height: 35rem) {`);
+  });
+
+  it("caps the pinned picture's share so the controls keep their room on a short phone", () => {
+    expect(app).toContain("grid-template-rows: auto min(40dvh, 100dvh - 24.25rem);");
   });
 });
 

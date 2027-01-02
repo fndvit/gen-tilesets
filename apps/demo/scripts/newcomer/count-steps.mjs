@@ -26,7 +26,8 @@
  * other scripts that drive a browser; it reads nothing from the demo itself. Like `capture.mjs`
  * it drives the installed Google Chrome, so it needs no browser download.
  *
- * One walk counts nothing: `phoneFirstScreen` answers yes or no. On a phone, is the picture in
+ * One walk counts nothing: `phoneFirstScreen` answers yes or no, at two phone sizes (`PHONE`,
+ * `SMALL_PHONE`). On a phone, is the picture in
  * the first screen, with a control beside it, and does it stay there while the controls scroll?
  * (`IMPROVEMENT_PLAN.md` finding 1: "On a phone the first screen is the Grid & size form.") A no
  * fails the run, as a missing control does.
@@ -42,6 +43,12 @@ const base = process.argv[2] ?? "http://localhost:5174/";
 const VIEWPORT = { width: 1440, height: 900 };
 /** A phone held upright: an iPhone 13's size in CSS px, the phone the plan's audit used. */
 const PHONE = { width: 390, height: 844 };
+/**
+ * A small phone as its browser reports it: an iPhone 13 Mini's window with Safari's bars showing
+ * (Playwright's figure for it). The phone walk runs here too since block 4's review, which found
+ * that a window a little under 640px high had lost the pinned picture.
+ */
+const SMALL_PHONE = { width: 375, height: 629 };
 const STEP_TIMEOUT = 5000;
 
 /** Runs `walk` on a first visit, in a window of `viewport`, and returns what it reports. */
@@ -253,6 +260,7 @@ const walks = {
   firstPictureFromEmpty: [firstPictureFromEmpty, VIEWPORT],
   decorationCode: [decorationCode, VIEWPORT],
   phoneFirstScreen: [phoneFirstScreen, PHONE],
+  smallPhoneFirstScreen: [phoneFirstScreen, SMALL_PHONE],
 };
 for (const [name, [walk, viewport]] of Object.entries(walks)) {
   try {
@@ -274,8 +282,14 @@ if (!results.decorationCode.error) {
   console.log(`  that code can be pasted as it is:        ${results.decorationCode.pasteReady ? "yes" : "no"}`);
 }
 {
-  const r = results.phoneFirstScreen;
-  const answer = r.error ? `FAILED: ${r.error}` : r.firstScreen ? "yes" : `no (${r.reason})`;
+  // One answer for both phones: yes only if it is yes on each, and the first no says where.
+  const sized = [
+    [PHONE, results.phoneFirstScreen],
+    [SMALL_PHONE, results.smallPhoneFirstScreen],
+  ];
+  const bad = sized.find(([, r]) => r.error || !r.firstScreen);
+  const at = bad && `at ${bad[0].width} × ${bad[0].height}`;
+  const answer = !bad ? "yes" : bad[1].error ? `FAILED ${at}: ${bad[1].error}` : `no (${at}: ${bad[1].reason})`;
   console.log(`On a phone, the picture is in the first screen: ${answer}`);
 }
 if (process.argv.includes("--list")) {

@@ -56,7 +56,8 @@ only for the keyboard, which the dialog holds until it closes.
 
 `shell.test.ts`: the order in each layout; the same list each time; each region named once; that
 `App.svelte`'s styles contain `@media (max-width: 40rem) {`, the query the document order follows,
-and the pinned layout's query starting with it; `stackedNext` following the query, staying put
+and the pinned layout's query starting with it and ending at `35rem` of height, with the cap
+on the picture's share; `stackedNext` following the query, staying put
 while a dialog is open in either direction, and following once it has closed.
 
 ### Gotchas & rejected alternatives

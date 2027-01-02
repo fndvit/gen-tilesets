@@ -803,11 +803,11 @@
     `STACKED_QUERY` in `shell.ts`, which orders the document to match; a test
     there holds the two together.
 
-    This first form is for a window that is narrow **and short**, which is a
-    desktop zoomed far in (1280 × 1024 at 400% is 320 × 256) or a very small
-    phone: each region is a window high, the picture's first, and the page
-    scrolls, as it did before in the other order. Pinning the picture there
-    would leave the controls no room at all.
+    This first form is for a window that is narrow **and short** (under 35rem
+    high), which is a desktop zoomed far in (1280 × 1024 at 400% is 320 × 256)
+    or a very small phone: each region is a window high, the picture's first,
+    and the page scrolls, as it did before in the other order. Pinning the picture there would leave no room for a picture and
+    its controls together.
   */
   @media (max-width: 40rem) {
     main {
@@ -837,20 +837,34 @@
     the controls scroll beneath it**, so every change is seen as it is made.
     The shell is the window's height again and the page does not scroll, as in
     two columns; the regions are rows. The preview is its bar and a picture
-    area of 40% of the window, and the sidebar takes the rest and scrolls its
-    sections inside, with the Randomness footer as their last card (see the
-    markup).
+    area, and the sidebar takes the rest and scrolls its sections inside, with
+    the Randomness footer as their last card (see the markup).
 
     "Pinned" is therefore not `position: sticky` over a scrolling page.
     Rejected, because the sidebar would then have no scroller of its own, and
     its sticky section headers, the tour's reveal and `Collapsible`'s scroll on
     open are all written against one.
 
-    From 40rem of height: under that the controls would get less than about
-    190px (the preview's bar wraps to three rows on a phone), and the form
-    above is the better of two poor layouts.
+    **The picture area is 40% of the window, less on a short one**, so the
+    controls keep about 200px: `100dvh - 24.25rem` is the window less the
+    preview's bar at its three rows (136px), the sidebar's bar (52px) and
+    those 200px. The two are equal at 647px of height, so a window from there
+    up has the plain 40%. At 629px (an iPhone 13 Mini with Safari's bars
+    showing) the area is 241px, which still holds Mosaic whole.
+
+    **From 35rem (560px) of height.** There the picture area is 172px, about
+    the least that shows a picture; under it the form above is the better of
+    two poor layouts. It was 40rem with a plain 40% until block 4's review
+    (Pol left the choice to the review, 2027-01-02). That put phones a little
+    under 640px with the browser's bars showing (an iPhone 12 or 13 Mini at
+    629, an 11 Pro at 635) in the form above, where a first visit ended with
+    the page scrolled to the sidebar and the picture nearly off screen, and
+    three of the tour's steps ringed a strip in place of the picture.
+    Rejected: keeping 40rem and mending those two in the scrolling form,
+    which still leaves every change made out of sight of its result, the
+    thing D-06 A is for. `shell.test.ts` holds this query.
   */
-  @media (max-width: 40rem) and (min-height: 40rem) {
+  @media (max-width: 40rem) and (min-height: 35rem) {
     main {
       grid-template-rows: auto minmax(0, 1fr);
       height: 100dvh;
@@ -862,7 +876,7 @@
     }
 
     .preview {
-      grid-template-rows: auto 40dvh;
+      grid-template-rows: auto min(40dvh, 100dvh - 24.25rem);
     }
   }
 
