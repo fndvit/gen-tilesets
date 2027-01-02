@@ -136,7 +136,8 @@ controls, so it gets a step up (Pol, O3c). See *Onboarding: the tour*, "The step
   - **Document order is reading order** in every layout (WCAG 2.4.3): sidebar then preview in
     two columns, preview then sidebar stacked. The two regions change places in the document
     when the layout changes (`shell.ts`), so Tab never runs against what is seen. While a modal
-    dialog is open in the sidebar the change waits until it closes.
+    dialog is open in either region (the Tile gallery or an export window in the sidebar, a
+    decoration's code in the preview) the change waits until it closes.
 - **Every grid in the sidebar** names its column (`minmax(0, 1fr)`).
 
 ## Component patterns
@@ -254,7 +255,7 @@ image follows these rules (Pol, X0):
 | Each gallery grid (My tiles, Collection) is one Tab stop with arrow-key movement (roving `tabindex`), like the Tile picker. Space or Enter toggles | 2.1.1, 2.4.3 | 21 cells, and later more, would otherwise be 21 Tab stops |
 | The gallery's "N picked" line is a polite live region | 4.1.3 | It says what a toggle did without moving focus |
 | A Field error names the problem in words, is tied to the field (`aria-invalid`, `aria-describedby`), and takes focus to the field | 3.3.1, 3.3.2, 4.1.2 | Shown on Add, never while typing |
-| The tour is a modal `<dialog>`: the editor behind it is inert, Tab stays in the bubble, Esc skips, and focus returns to "?" after a replay. Each step is announced by a polite live region, because focus lands on the same Next button every time | 2.1.2, 2.4.3, 4.1.3 | Skip tour is on every step but the last, where Done ends it the same way. Skip operations, on steps 4 to 10, is a button with its own name, and the live region announces Breakpoints after it |
+| The tour is a modal `<dialog>`: the editor behind it is inert, Tab stays in the bubble, Esc skips, and focus returns to "?" after a replay. Each step is announced by a polite live region, because focus lands on the same Next button every time | 2.1.2, 2.4.3, 4.1.3 | Skip tour is on every step but the last, where Done ends it the same way. Skip operations, on steps 4 to 10, is a button with its own name, and the live region announces Grid & size after it |
 | The tour's ring is ink with a white halo on a 40% ink scrim, and the bubble's text is ink on white, 18.9:1; no text in it is muted (Pol, 2026-11-10) | 1.4.3, 1.4.11 | The ring is not the accent, so it is never mistaken for the focus ring on Next |
 | Notices are announced without taking focus: advisories in a polite live region, failures in an assertive one. A failure is told apart by its icon's shape and its words, not by colour alone | 4.1.3, 1.4.1 | Dialogs are modal `<dialog>`s with `role="alertdialog"` |
 

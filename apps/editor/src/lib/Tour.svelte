@@ -130,9 +130,10 @@
   }
 
   /**
-   * Into view in its own scroller (the sidebar's), then in the page: below
-   * 40rem the layout is stacked and the page scrolls too, and the preview is
-   * a window's height down.
+   * Into view in its own scroller (the sidebar's), then in the page, where
+   * the page scrolls: a narrow window too short to pin the picture
+   * (`App.svelte`'s first stacked form), where each region is a window high
+   * and the sidebar is a window's height under the preview.
    */
   function reveal(el: HTMLElement): void {
     const scroller = scrollParent(el) as HTMLElement | null;

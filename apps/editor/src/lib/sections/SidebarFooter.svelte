@@ -41,8 +41,10 @@
   /**
    * "How randomness works" (batch 01, T-07, B-019), wired as `OperationBody`
    * wires "How noise works". `Explainer` places itself: beside the sidebar,
-   * level with the trigger and kept inside the window; above the trigger in
-   * the stacked layout, since the footer is at the foot of the window.
+   * level with the trigger and kept inside the window; in the stacked layout,
+   * where the footer is the last card in the sidebar's scroller, above or
+   * below the trigger, whichever side has the room (above, with the card
+   * scrolled to the window's foot).
    */
   let explaining = $state<HTMLButtonElement | undefined>(undefined);
   let explainTrigger = $state<HTMLButtonElement | undefined>(undefined);
