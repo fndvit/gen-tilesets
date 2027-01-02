@@ -47,7 +47,7 @@ There are twenty-six: `fold`, `up`, `down`, `plus`, `close`, `trash`, `reseed`, 
 | `help` | Help: the top bar's "?", which opens the Help menu (B-017, then Phase 0 block 1; Lucide circle-help) |
 | `alert` | A failure: a `Notice` of kind `failure`, drawn in `--color-danger` |
 | `eye` / `eye-off` | An operation drawn in the preview / hidden from it: the operation card's hide toggle (batch 02 T-02) |
-| `copy` | Copy to the clipboard: the install command in "Your tileset is downloading", after Export (batch 03 T-08; Lucide copy) |
+| `copy` | Copy to the clipboard: the prompt for a coding agent in "Your tileset is downloading", after Export (batch 03 T-08; an install command until Phase 0, block 3; Lucide copy) |
 | `play` | Start something that then runs by itself: the Help menu's Show the tour (Phase 0 block 1; Lucide play) |
 | `external` | A link that leaves the editor and opens in a new tab: the Help menu's Docs, GitHub and npm (Phase 0 block 1; Lucide external-link) |
 
