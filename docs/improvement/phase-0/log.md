@@ -993,3 +993,150 @@ it), against `brief.md` "Block 4" and the approved plan's five choices. Worth it
 phone layout on a real phone if one is to hand (the probes drove desktop Chrome at phone sizes,
 so the browser's own bars and `dvh` were not exercised), and Safari, which no probe ran. No
 open decision.
+
+## 2027-01-02 · Phase 0 · block 4 · review
+
+A fresh session, not the one that wrote the block. Reviewed 1c9db1e against `brief.md` "Block 4",
+D-06 A and the five choices in the entry above. The session started in plan mode; Pol approved
+the review's plan, and the push with it.
+
+Did:
+- **88f60a7: four stale texts fixed, no code.** `DESIGN_SYSTEM.md`'s accessibility table said the
+  live region announces Breakpoints after Skip operations (it announces Grid & size; the probe
+  read it). Its Reflow entry said the change of order waits on a dialog "in the sidebar" (the
+  code waits on any modal dialog in `<main>`, and a decoration's "Code for this placement"
+  opens in the preview). `Tour.svelte`'s comment on `reveal` said the page scrolls below 40rem
+  with the preview a window's height down. `SidebarFooter.svelte`'s comment and its row in
+  `editor/sidebar-footer.md` said the footer is at the foot of the window when stacked.
+  `block-4-editor.md` has a line for it.
+- Pushed `improve-phase-0`. No pull request: block 4 is not the last block.
+
+Checked:
+- The state matched the repository at the start: branch, clean tree, a73a527, level with
+  `origin`, no pull request.
+- **The diff, read whole** (`ecdea5f..1c9db1e`, 30 files), code and docs. No edit to
+  `types.ts`, `validate.ts`, `migrate.ts`, `uniform.ts`, `CHANGELOG.md`, the version,
+  `BACKLOG.md` or anything under `packages/`. `GridSection` changed in its `Section`'s props and
+  a comment, `SidebarFooter` not at all: no section's contents changed. The docs pages, the
+  design system and `ARCHITECTURE.md`'s rows were read against the code; apart from the four
+  texts above, nothing false found.
+- `pnpm test` (tileset 795; editor 815 and 1 todo; the node tests 28), `pnpm typecheck` (0
+  errors), `pnpm changelog check` (39 entries), the package build, `pnpm build:site` (all 174
+  source files have a page; 375 pages; 92663 internal links, all there). Before the fixes and
+  after them.
+- **Five faults of my own, thirteen tests failed, each restored, tree clean after:**
+  `regionOrder` giving one order for both layouts (1); the Grid & size step after Breakpoints
+  (5); `hold` not putting the section back (1); `ringRoom` touching the sides (4); Skip
+  operations shown on Grid & size too (2).
+- **A probe written for this review** (Playwright; Chrome, WebKit and Firefox), on `vite preview`
+  of the built site and again on the preview deployment after the push. 711 checks a browser.
+  What every browser agreed on, in both places:
+  - **First screen.** 1440 × 900: sidebar then preview in the document and on screen; Tiles and
+    Operations open, Grid & size closed with its line, Breakpoints closed; Grid switch Off and
+    no grid layer, On draws it; the page does not scroll. 390 × 844: preview then sidebar; bar
+    119 px, picture area 338, picture at 195 to 381; the controls scroll to the footer and the
+    picture does not move; no sideways scroll.
+  - **Phone windows as browsers report them, bars showing** (Playwright's device list, with its
+    mobile emulation in Chrome and WebKit): iPhone 13 (390 × 664), iPhone 15 (393 × 659), Galaxy
+    S9+ (320 × 658) and Galaxy S24 (360 × 780) are pinned, with 263 to 312 px of picture area.
+    iPhone 13 Mini (375 × 629), iPhone 11 Pro (375 × 635) and iPhone SE (320 × 568) are not:
+    see Found.
+  - **Tab through the whole page**, read from the document's start: 109 stops (110 in Firefox),
+    sidebar (98) then preview (11) at 1440; preview then sidebar at 390 × 844 and 320 × 568. No
+    going back and forth, no stop focused off screen.
+  - **The tour**, first visit then a replay from Help, at 1440 × 900, 390 × 844 and an iPhone
+    13's 390 × 664: fourteen and eight steps in the sidebar's order, each count right; Grid &
+    size open on its step only (11 of 14, 5 of 8) and closed after; build steps cut out two
+    targets in two columns and the picture alone stacked; every ring inside the window's top
+    and bottom and every bubble inside the window; focus on the Tiles header after a first
+    visit and on Help after a replay; Undo disabled. A Grid & size the user opened stays open
+    on all eight replay steps and after. Back from Tiles is Welcome; Skip operations from step
+    6 lands on Grid & size, open, "11 of 14", and the live region says so; Next is Breakpoints
+    with the ring on the header where it is after the fold; Back reopens the section, Back
+    again is Operation 3 with it closed; Esc on Grid & size closes it.
+  - **Crossing 40rem** (700 and 600 px wide): the order flips both ways; open and closed
+    sections survive; one canvas, one footer, in the right place. With the Tile gallery open
+    the order waits and the gallery stays modal; Esc closes it and the order follows.
+  - Screenshots looked at: both first screens, the tour's Grid & size step on a phone, an
+    iPhone 13's step 5 in WebKit, the waiting gallery, and the unpinned steps below.
+- **The counts per browser, and every miss accounted for.** Built site: Chrome 708 of 711,
+  WebKit 707, Firefox 702. Preview deployment: Chrome 705, WebKit 697, Firefox 702. In each
+  run three misses are the real finding below (the tour on an unpinned phone). The rest are not
+  the editor's: WebKit's one is a "ResizeObserver loop" warning on resize, which the published
+  editor gives too; Firefox's six on the built site were my Tab walk, which did not expect a
+  browser that does not wrap (redone from the document's start: 15 of 15); on the preview, six
+  in WebKit and Firefox are Vercel's own toolbar taking a Tab stop, and three or four are my
+  "later visit" check reloading a scrolled page (redone in a new tab: 149 of 149 first-screen
+  checks in each browser).
+- Step counts, on the built site and on the preview: 14, 19, 5, paste-ready no, and the phone
+  row yes. Unchanged.
+- CI's `check` and Vercel's build succeeded on 88f60a7.
+- Not checked: a real phone (so not the browser's bars hiding on scroll, `dvh` as they move,
+  or the on-screen keyboard over the pinned layout); Safari itself (Playwright's WebKit is its
+  engine, not the app); a screen reader.
+
+Found (none fixed; each is a judgement, or outside the block):
+- **The height that decides pinning leaves out a class of phones, and they get the worst of the
+  block.** The picture is pinned from 40rem (640 px) of window height (choice 3). With the
+  browser's bars showing, an iPhone 12 Mini or 13 Mini has 629 px and an iPhone 11 Pro 635
+  (Playwright's figures; other phones with a 375 × 812 screen are likely the same, not
+  checked), so they get the unpinned layout; an iPhone 15 (659) and a Galaxy S9+ (658) clear
+  the line by under 20 px. On an unpinned phone:
+  - **A first visit ends with the picture nearly off screen.** Skip tour or Done moves focus to
+    the Tiles header and the page scrolls to it: 70 px of the picture is left showing at
+    375 × 629, 32 px at 320 × 568. The implementer named this for "a very small or zoomed
+    window"; it is also every visitor on those phones. A later visit, with no tour, does start
+    with the picture in the first screen.
+  - **Three tour steps ring a strip, not the picture.** On Operation 1's Pattern, Attribute and
+    Blend (steps 6 to 8) the page is scrolled to the card, the picture is above the window, and
+    the cut-out is a 14 px strip at the window's top edge. So "every cut-out inside the window"
+    at 320 × 568, in the entry above, is true and those three are not the picture. **Not a
+    regression:** the published editor at 375 × 629 has the same three steps wrong (the strip at
+    the window's bottom edge, the bubble partly below the window). The likely cause, not
+    confirmed: `OperationsSection`'s `scrollIntoView` of the opened card, which scrolls the page
+    after the tour's own reveal. Before block 4 it showed at this height; now it shows on every
+    unpinned phone and on none that is pinned, since there the page does not scroll.
+  - A change is still made out of sight of its result there, which is D-06's option B, not A.
+  Options for Pol: lower the height (at 629 px a pinned layout leaves the sections about
+  190 px, the figure the implementer judged too little, so it would want a smaller picture
+  share below some height); or keep the line and fix the two behaviours above for the
+  unpinned layout; or accept it. What no probe can say: whether a phone crosses the line as its
+  bars hide while the page scrolls, which the unpinned layout allows and the pinned one does not.
+- **Crossing 40rem drops keyboard focus** in the region that moves, as the entry above says.
+  Measured, same in three browsers: focus in the sidebar is lost going narrow, and focus in the
+  preview is lost going wide; it goes to `<body>`. It matters most to someone zooming by
+  keyboard. Putting focus back on the same element after the move would close it.
+- **On a phone a notice covers most of the pinned picture.** The notice stack floats over the
+  picture, and a 266 to 338 px picture area is about one notice high. Seen because of the next
+  item; any notice (an import's upgrade, pictures that did not load) does it until dismissed.
+- **In Playwright's WebKit the editor cannot keep its pictures**: "Changes won't be kept across
+  reloads · IndexedDB transaction failed" shows on a first visit, and a reload then opens
+  Mosaic with "16 pictures didn't load". Not block 4's (`keep.ts`). I believe it is the limit
+  WebKit puts on a private session and not what Safari does in an ordinary one, but that is not
+  checked. Worth one look on a real iPhone.
+- **While a dialog is open across the breakpoint the Randomness footer sits where the old layout
+  had it** (fixed under the stacked sidebar), because its place follows the waiting order. It
+  corrects on close. The Help menu, which is not modal, closes when the window crosses.
+- **No test holds three of the block's defaults:** the grid off, Grid & size closed, and the
+  sections' order in `App.svelte`. Each is one word in a `.svelte` file or a rune module. The
+  probes saw them; `pnpm test` and the phone walk would not notice any of them change back. The
+  walk could carry them.
+- **`Section.svelte` imports `hold` from `tour.ts`**, so a general component knows one of the
+  tour's rules. Small, and the rule is tested where it is.
+- The phone walk's 390 × 844 is an iPhone 13's screen, not its browser window (390 × 664). The
+  answer is yes at both; the walk measures the kinder one.
+- On the last step the ring's white halo is 1 px past the window's left edge (New is 5 px from
+  it). `ringRoom`'s comment says why the sides are left alone; it was so before the block.
+- On a phone "How randomness works" opens above its button, over the picture (198 to 670 px of
+  844). It explains and is dismissed, so left.
+
+Not done:
+- Pol has not looked at block 4 on a phone.
+- Nothing else of this step.
+
+Next session starts with: **block 5's own analysis** (the rename to Tilefall), in a fresh
+session, from `brief.md` "Block 5" and the plan's decision 11. It is analysis for Pol to
+confirm, with no edit. Two things it must carry from earlier reviews: the docs' no-build pages
+name a package that is on no CDN until the end of the plan, with `scripts/docs.test.mjs` keyed
+on the package's name; and the prompt after Export and the agents page name the package too.
+Open for Pol, and not blocking block 5: the pin height, above.

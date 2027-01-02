@@ -1,6 +1,6 @@
 # Improvement plan: state
 
-Updated 2027-01-02 by the session that implemented Phase 0, block 4.
+Updated 2027-01-02 by the session that reviewed Phase 0, block 4.
 
 Read this first. The plan is `IMPROVEMENT_PLAN.md`; how sessions hand over is its section
 "Working across sessions". Start a session with `/improve`.
@@ -10,16 +10,29 @@ Read this first. The plan is `IMPROVEMENT_PLAN.md`; how sessions hand over is it
 Phase 0 "Tell the truth" · branch `improve-phase-0` (from `origin/dev`), pushed · pull request
 not opened
 
-**Next step: block 4, review**, in a fresh session (never the one that wrote it), against
-`phase-0/brief.md` "Block 4" and the five choices below. Then block 5's own analysis.
+**Next step: block 5's own analysis** (the rename to Tilefall), in a fresh session, from
+`phase-0/brief.md` "Block 5" and the plan's decision 11. Analysis for Pol to confirm; no edit.
 
-**Block 4 is implemented (1c9db1e), not yet reviewed.** The grid overlay is off by default; the
-sidebar is Tiles, Operations, Grid & size (closed), Breakpoints; on a phone the picture is
-pinned at the top and the controls scroll beneath it; the tour follows the new order. The log's
-"block 4 · implement" entry has what was checked and found. **Five choices were made for Pol, in
-the plan Pol approved at the start of that session:**
+**Block 4 is implemented (1c9db1e) and reviewed (88f60a7); Pol has not looked at it yet.** The
+grid overlay is off by default; the sidebar is Tiles, Operations, Grid & size (closed),
+Breakpoints; on a phone the picture is pinned at the top and the controls scroll beneath it;
+the tour follows the new order. The review fixed four stale texts and no code, and checked the
+block in Chrome, WebKit and Firefox. What it found and did not fix is in the log's "block 4 ·
+review" entry.
+
+**The one finding that is Pol's to decide: the height that decides pinning (choice 3 below).**
+The picture is pinned only from 640 px of window height. With the browser's bars showing, an
+iPhone 12 Mini or 13 Mini (629 px) and an iPhone 11 Pro (635) are under it, and an iPhone 15
+(659) clears it by 19 px. On an unpinned phone a first visit ends with the page scrolled to the
+sidebar and 70 px of the picture showing, and three tour steps (6 to 8) ring a strip at the
+window's top in place of the picture. The second was so before block 4 at that height; it is
+not a regression. Options are in the log. It does not block block 5.
+
+**Five choices were made for Pol, in the plan Pol approved at the start of the implementing
+session:**
 1. Keyboard order equals reading order because the two regions change places in the document at
-   40rem (`shell.ts`), not by CSS. The change waits while a dialog is open in the sidebar.
+   40rem (`shell.ts`), not by CSS. The change waits while a modal dialog is open in either
+   region.
 2. On a phone the Randomness footer scrolls with the sections, as the last card.
 3. A narrow window that is also short (under 40rem high) is not pinned: picture first, and the
    page scrolls.
@@ -80,13 +93,19 @@ says "on a preview deployment" needs the branch pushed first.
 
 ## Waiting on Pol
 
-- Nothing blocks block 4's review or block 5.
-- **Block 4, a look when you can, on a phone if possible:** the preview address above. The
+- Nothing blocks block 5's analysis.
+- **Block 4, a look when you can, on a real phone if possible:** the preview address above. The
   picture at the top with the controls under it; the tour from start to end; and the five
-  choices under "Now". Two things you may not expect: an Empty tileset is now a blank white
-  area (the grid used to show where the tileset would be), and on a very small or zoomed
-  window, ending the tour scrolls the page down to the sidebar. Nothing waits on this: the
-  review can run first.
+  choices under "Now". One thing you may not expect: an Empty tileset is now a blank white
+  area (the grid used to show where the tileset would be).
+- **Block 4, one decision: the pin height** ("Now", and the log's "block 4 · review"). Lower
+  it, keep it and fix the unpinned layout's two faults, or accept it. If your phone is an
+  iPhone Mini, an 11 Pro or smaller, you will see the unpinned layout.
+- **What only a real phone can show,** and no session has checked: the browser's bars hiding as
+  the page scrolls, the on-screen keyboard over the pinned layout, and Safari itself. Also one
+  thing seen in Playwright's WebKit that is not block 4's: "Changes won't be kept across
+  reloads", then a reload with "16 pictures didn't load". Probably a private-session limit;
+  worth one look in Safari.
 - Nothing waits on block 3: Pol approved the window after Export, the prompt's wording and the
   docs page "For coding agents" on 2027-01-02, after its review. Decided with it: the agents
   page keeps its provider comment as it is, with no clause for SvelteKit 2's `base`. The known
@@ -109,7 +128,7 @@ says "on a preview deployment" needs the branch pushed first.
 
 | Phase | Status | Branch | Pull request |
 | --- | --- | --- | --- |
-| 0 Tell the truth | blocks 1, 2 and 3 of 5 implemented, reviewed and approved by Pol; block 4 implemented, not reviewed | `improve-phase-0` | none yet |
+| 0 Tell the truth | blocks 1, 2 and 3 of 5 implemented, reviewed and approved by Pol; block 4 implemented and reviewed, not yet seen by Pol | `improve-phase-0` | none yet |
 | 1 One paste | not started | | |
 | 2 The front door | not started; begins with Pol's visual direction | | |
 | 3 The page is the editor | not started | | |
@@ -124,7 +143,7 @@ says "on a preview deployment" needs the branch pushed first.
 | 1 Identity | yes | yes (D-01, D-02, D-03: A) | b88d70b, 1f71be3 | yes, f681d81 (tab title, one slip); approved by Pol | test, typecheck, both builds, CI green; browser probe at 1440 and 375 px, on the dev server and on the preview; step counts unchanged |
 | 2 Docs, true and deployed | yes | yes (D-01, D-04, D-05: A; plus Pol's two answers of 2026-12-31 in the log) | cb5e2c2; approved by Pol | yes, 7eda6c8 (four slips; the hosting example's text was under the tileset) | test, typecheck, changelog check, both builds and the link check green, before and after the review's fixes; the site built and probed on `vite preview` (17 checks at implement, 13 at review); the no-build pages drawn beside a real export; the hosting example probed in Chrome; step counts unchanged; Vercel's build and CI green on cb5e2c2 and on 7eda6c8, and the probe passes on the preview both times |
 | 3 After export | yes | yes (D-01: A; plus the plan's decisions 13 and 14, Pol, 2027-01-01, and 15, 2027-01-02) | ac6024e, c5be34c; approved by Pol | yes, a5a54a2 (three stale texts, no code) | test, typecheck, changelog check, both builds and the link check green, before and after the review's fixes; the window probed on `vite preview` at 1440 and 375 px (30 checks at implement, 44 at review, by a second probe); the prompt run for real by two fresh agents, and both results drew; each reworded message seen where it shows, at implement and again at review; both new tests seen to fail on a planted fault; the agents page fetched from the preview address; `no-build` and the step counts unchanged; Vercel's build and CI green on ac6024e and on a5a54a2, and the probe passes on the preview both times |
-| 4 Editor defaults | yes | yes (D-01, D-06: A; plus the five choices in the plan Pol approved, 2027-01-02) | 1c9db1e | no | test, typecheck, changelog check, both builds and the link check green; six planted faults seen to fail eleven new tests; Playwright probes on the dev server, on `vite preview` and on the preview deployment, same results: first screen at five sizes, both tours at four sizes with Back, Skip operations, Esc and a user-opened Grid & size, crossing 40rem both ways with three dialogs (30 checks), Tab order at three sizes (109 stops each), the grid toggle; the phone walk said no before and yes after; step counts unchanged; Vercel's build and CI green on 1c9db1e |
+| 4 Editor defaults | yes | yes (D-01, D-06: A; plus the five choices in the plan Pol approved, 2027-01-02) | 1c9db1e | yes, 88f60a7 (four stale texts, no code) | test, typecheck, changelog check, both builds and the link check green, before and after the review's fixes; six planted faults seen to fail eleven new tests at implement, five more seen to fail thirteen at review; Playwright probes on the dev server, on `vite preview` and on the preview deployment, same results: first screen at five sizes, both tours at four sizes with Back, Skip operations, Esc and a user-opened Grid & size, crossing 40rem both ways with three dialogs (30 checks), Tab order at three sizes (109 stops each), the grid toggle; the phone walk said no before and yes after; step counts unchanged; at review a second probe, 711 checks a browser in Chrome, WebKit and Firefox, on `vite preview` and on the preview deployment, with seven phone window sizes (every miss accounted for in the log; three are the unpinned tour steps); Vercel's build and CI green on 1c9db1e and on 88f60a7 |
 | 5 Rename to Tilefall | outline only; its own analysis comes first | decisions answered (decision 11); the analysis is still Pol's to confirm | | | |
 
 ## Measurements
@@ -133,8 +152,8 @@ Run with `pnpm --filter @vit-foundation/tileset-demo newcomer [address] --list`
 (`apps/demo/scripts/newcomer/count-steps.mjs`). The baseline was counted against the published
 editor, which exports engine version 0.13.0. "Latest" was counted after block 1, on the dev
 server, on 2026-12-31, at its review, after block 2, at block 2's review on 2027-01-01, after
-block 3 and at its review on 2027-01-02, and after block 4 on 2027-01-02 (on the preview
-deployment): unchanged. No block so far shortens a counted walk. Block 4 added the phone row,
+block 3 and at its review on 2027-01-02, and after block 4 and at its review on 2027-01-02 (on
+the preview deployment): unchanged. No block so far shortens a counted walk. Block 4 added the phone row,
 which is a yes or no, not a count; its "0.13.0" is the editor before block 4, at 390 × 844.
 Block 3 shortens the uncounted part
 of the last row for someone with a coding agent (unzip, paste the prompt), which no script counts.
