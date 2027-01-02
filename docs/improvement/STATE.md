@@ -1,6 +1,6 @@
 # Improvement plan: state
 
-Updated 2027-01-01 by the session that implemented Phase 0, block 3.
+Updated 2027-01-02 by the session that implemented Phase 0, block 3.
 
 Read this first. The plan is `IMPROVEMENT_PLAN.md`; how sessions hand over is its section
 "Working across sessions". Start a session with `/improve`.
@@ -11,7 +11,8 @@ Phase 0 "Tell the truth" · branch `improve-phase-0` (from `origin/dev`), pushed
 not opened
 
 **Next step: block 3, review**, in a fresh session, against `phase-0/brief.md` "Block 3", the
-plan's decisions 13 and 14, and the log's "block 3 · implement" entry. Then block 4, implement.
+plan's decisions 13, 14 and 15, and the log's two "block 3 · implement" entries. Then block 4,
+implement.
 
 **Block 3 is implemented (ac6024e) and departs from the brief in two places, both by Pol's
 decision on 2027-01-01.** Decision 14: the window after Export gives a short prompt for a coding
@@ -19,6 +20,13 @@ agent, not two tabs of code; the prompt sends the agent to a new docs page, "For
 (`guides/agents.md`). Decision 13: four messages in `validate.ts` and `migrate.ts` were reworded,
 message text only. So the brief's "copies the HTML block, and the pasted page draws tiles" was
 not built; the log says what stands in for it (the prompt run for real, twice).
+
+**The agents page says one thing the code does not do yet, by Pol's decision on 2027-01-02
+(decision 15, c5be34c).** It says a design with Reseed on load draws a different picture on each
+load, and tells the agent to pass no `loadSalt`. The renderer's `loadSalt` still defaults to `0`.
+**B-040 in Phase 1 (`loadSalt: "auto"`) is owed for it**, before anything is published. Phase 1's
+kickoff must plan it, replace the `it.todo` in `apps/editor/src/agent-guide.test.ts` with a real
+test, and bring the getting-started guide and the options table into line.
 
 Blocks 1 and 2 are implemented, reviewed and approved by Pol. Block 2's review (7eda6c8) fixed
 four slips; the one a visitor could meet was the hosting guide's plain-page example, which laid
@@ -42,7 +50,7 @@ build's link check, `scripts/docs.test.mjs` and `scripts/base-links.test.mjs` (b
 `agent-guide.test.ts` (the agents page names only what the package exports).
 
 All nine decisions are answered and the brief is frozen. The plan's Decisions table has two
-later rows that change block 3 (13 and 14, above). D-01 to D-06 are A. D-07 to D-09 became
+later rows that change block 3 (13, 14 and 15, above). D-01 to D-06 are A. D-07 to D-09 became
 one decision, the plan's decision 11: **nothing goes public until the end of the plan** (no npm
 publish, no domain, no repository rename). Read the log's "answers recorded" entry for what that
 changes in blocks 2, 3 and 5.
@@ -58,7 +66,9 @@ says "on a preview deployment" needs the branch pushed first.
 - **To look at, from block 3** (nothing blocks on it): the window after Export, the prompt's
   wording, and the docs page "For coding agents". The choices made for you: the prompt tells the
   agent to stop if it cannot open the page; the window keeps two links to the guide for someone
-  writing the page by hand; the agents page was revised after two real runs and not run again.
+  writing the page by hand. The agents page was revised after two real runs and run once more
+  on 2027-01-02, on Mosaic: the agent did as the page says, then saw the picture does not change
+  between loads and told the user the page was wrong for 0.13.0 (the known cost of decision 15).
 - Nothing waits on block 2: Pol approved the docs' front page, the Internals page and the
   "No build step" section on 2026-12-31, and it is reviewed. Worth a look, but nothing to
   decide: the hosting guide's "On a plain page" example changed at the review.
@@ -90,7 +100,7 @@ says "on a preview deployment" needs the branch pushed first.
 | 0 Setup and kickoff | yes | yes (plan approved) | the commit that adds this file | no | step counts run; test, typecheck green |
 | 1 Identity | yes | yes (D-01, D-02, D-03: A) | b88d70b, 1f71be3 | yes, f681d81 (tab title, one slip); approved by Pol | test, typecheck, both builds, CI green; browser probe at 1440 and 375 px, on the dev server and on the preview; step counts unchanged |
 | 2 Docs, true and deployed | yes | yes (D-01, D-04, D-05: A; plus Pol's two answers of 2026-12-31 in the log) | cb5e2c2; approved by Pol | yes, 7eda6c8 (four slips; the hosting example's text was under the tileset) | test, typecheck, changelog check, both builds and the link check green, before and after the review's fixes; the site built and probed on `vite preview` (17 checks at implement, 13 at review); the no-build pages drawn beside a real export; the hosting example probed in Chrome; step counts unchanged; Vercel's build and CI green on cb5e2c2 and on 7eda6c8, and the probe passes on the preview both times |
-| 3 After export | yes | yes (D-01: A; plus the plan's decisions 13 and 14, Pol, 2027-01-01) | ac6024e | no | test, typecheck, changelog check, both builds and the link check green; the window probed on `vite preview` at 1440 and 375 px (30 checks); the prompt run for real by two fresh agents, and both results drew; each reworded message seen where it shows; `no-build` and the step counts unchanged; Vercel's build and CI green on ac6024e, and the probe passes on the preview |
+| 3 After export | yes | yes (D-01: A; plus the plan's decisions 13 and 14, Pol, 2027-01-01, and 15, 2027-01-02) | ac6024e, c5be34c | no | test, typecheck, changelog check, both builds and the link check green; the window probed on `vite preview` at 1440 and 375 px (30 checks); the prompt run for real by two fresh agents, and both results drew; each reworded message seen where it shows; `no-build` and the step counts unchanged; Vercel's build and CI green on ac6024e, and the probe passes on the preview |
 | 4 Editor defaults | yes | yes (D-01, D-06: A) | | | |
 | 5 Rename to Tilefall | outline only; its own analysis comes first | decisions answered (decision 11); the analysis is still Pol's to confirm | | | |
 

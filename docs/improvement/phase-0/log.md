@@ -665,3 +665,77 @@ Not done:
 
 Next session starts with: **block 3, review**, in a fresh session, against `brief.md` "Block 3",
 decisions 13 and 14 in the plan, and this entry. Then block 4, implement. No open decision.
+
+## 2027-01-02 · Phase 0 · block 3 · implement (follow-up)
+
+Did:
+- c5be34c: the agents page's line on "Reseed on load" is reworded. It said "The picture is the
+  same on every load", also for a design with the flags set, and told the agent to tell the
+  user. It now says: "A design with Reseed on load draws a different picture on each load. The
+  user chose that in the editor. Leave it to the design: pass no `seed` and no `loadSalt` of
+  your own." **The renderer does not do that yet**: `loadSalt` defaults to `0`
+  (`render/options.ts:210`) until B-040 in Phase 1.
+- One row in the Decisions table of `IMPROVEMENT_PLAN.md`: 15.
+- `agent-guide.test.ts` carries an `it.todo` for B-040, with what to assert when it lands. The
+  note is there and not on the page, because an agent that fetches the page would read it.
+- `block-3-editor.md` corrected: it listed "the reseed flags do nothing without `loadSalt`"
+  among what the page gained.
+- The page also says `aria-hidden` is on the box around the canvas, not on the canvas (the run
+  below found it; `renderer.ts:425`).
+- Pushed `improve-phase-0`. No pull request.
+
+Pol's messages in this session:
+- On the earlier report's "Reseed on load does nothing on a site": "The Mosaic's reseed on load
+  does do something on the editor. It changes the rotation and the tile operations. If the user
+  has "Reseed on load" on those operations in the edtior, and then it does not change on page
+  reload on the web, it might produce some misunderstandings."
+- Asked how block 3 should close the gap (the agent wires `loadSalt`; that plus a line in the
+  window; or B-040 now), Pol wrote their own answer: "If it is planned to be fixed later, simply
+  rephrase it as if it was already fixed, and we will fix it later". Decision 15.
+
+**This corrects the entry above.** Its finding "Reseed on load does nothing on a site" was
+loosely put. In the editor the flag works, and the hint promises "visitors see a different
+version on each visit". Mosaic exports with it on for the pictures (`reseedAssetsOnLoad`), the
+tile operation (`op1`) and the rotation operation (`op4`). On a site the flags take effect only
+when the page passes `options.loadSalt`, which no page does by default.
+
+Checked:
+- `pnpm test` (795 passed; 791 passed and 1 todo; 28 passed), `pnpm typecheck` (exit 0),
+  `pnpm changelog check` (38 entries), `pnpm build:site` (172 source files have a page; 373
+  pages; 92158 internal links, all there).
+- **One real run on the Mosaic export**, in a folder holding only the unzipped export, against
+  the local built site, with the prompt as the window copies it. The agent wrote one
+  `index.html` from the CDN at 0.13.0 and passed no `seed` and no `loadSalt`, quoting the page.
+  I served it: one canvas, 92% painted, no failed request. **It then loaded the page four times,
+  got the identical picture, and said so to the user**: the page "says such a design 'draws a
+  different picture on each load' … in 0.13.0 that is not what happens", and offered to add one
+  line with a `loadSalt`. It also found that a different `loadSalt` changes only the flagged
+  channels. Seen once.
+- On the preview deployment after the push: CI's `check` and Vercel's build succeeded on
+  c5be34c, and the preview's agents page has the new line and no longer the old one.
+- Not checked: the window probe was not run again (the window and the prompt did not change).
+
+Found:
+- **The cost of decision 15 is what the plan for this follow-up named.** An agent that checks
+  its work on a flagged design finds the page wrong and tells the user. An agent that does not
+  check repeats the page's claim. Either way the site shows one picture until B-040. Only on
+  previews: nothing is published before the end (decision 11).
+- **B-040 is now owed**, not optional: the agents page already says what it will do.
+- **Three docs texts disagree with the agents page until B-040**, and all three are true today:
+  getting-started's "It is deterministic by default … `loadSalt = 0`" and "For a new picture on
+  each load, draw `loadSalt` in a `load` function"; `options.md`'s default of `0`; and the
+  agents page's own last section, "A new picture on each load … Options". Block 3 leaves other
+  guides alone, and the last line was approved to stay. Phase 1 changes them with B-040.
+- The run's other notes, not acted on: a folder holding only the export is not named as a kind
+  of project (the agent chose the plain page, rightly); on a plain page the CDN build gives no
+  development warnings, so the page's line on the small-image warning cannot be met there; no
+  guide shows how to draw a `loadSalt` outside SvelteKit.
+- Outside the brief's areas: `apps/docs` guides, as in the entry above.
+
+Not done:
+- No review by a second session.
+- Pol has not looked at the window, the prompt's wording or the agents page.
+
+Next session starts with: **block 3, review**, in a fresh session, against `brief.md` "Block 3",
+decisions 13, 14 and 15 in the plan, and the two "block 3 · implement" entries. Then block 4,
+implement. No open decision.
