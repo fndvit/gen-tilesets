@@ -169,11 +169,9 @@ Three things look like faults and are not:
 
 - **The outer columns can be cut at both sides.** A design may overhang its box (its bleed), so
   the canvas is then wider than the element and clipped by it.
-- **The picture is the same on every load**, also when `tileset.json` has `reseedOnLoad` or
-  `reseedAssetsOnLoad` set to `true`. Those flags only say what changes when the page passes a
-  different `options.loadSalt`, and it is `0` unless you pass one. If they are set, tell the user,
-  and see [Options](/guides/options/) before adding it.
-- **The pattern is decoration.** The renderer marks it `aria-hidden`. Add no alt text and no role.
+- **A design with Reseed on load draws a different picture on each load.** The user chose that in
+  the editor. Leave it to the design: pass no `seed` and no `loadSalt` of your own.
+- **The pattern is decoration.** The renderer marks the box around the canvas `aria-hidden`. Add no alt text and no role.
 
 ## What fails without a word
 

@@ -77,4 +77,12 @@ describe("the page for agents", () => {
   it("gives the install command without a version of its own: the user's prompt names it", () => {
     expect(page).toContain(`npm install --save-exact ${PACKAGE_NAME}@<version>`);
   });
+
+  // **Written ahead of the code, on purpose** (Pol, 2027-01-02; the plan's decision 15). The page
+  // says a design with Reseed on load draws a different picture on each load, and tells the agent
+  // to pass no `loadSalt`. Today `resolveOptions` defaults `loadSalt` to `0`, so such a site
+  // shows one picture. B-040 (Phase 1) makes `loadSalt: "auto"` the default. When it does, this
+  // becomes a real test: the default in `packages/tileset/src/render/options.ts` is `"auto"`.
+  // The note is here and not on the page, because an agent that fetches the page would read it.
+  it.todo("B-040: the renderer reseeds a flagged design on each load, as the page already says");
 });
