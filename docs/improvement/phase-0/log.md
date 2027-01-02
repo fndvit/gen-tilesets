@@ -739,3 +739,95 @@ Not done:
 Next session starts with: **block 3, review**, in a fresh session, against `brief.md` "Block 3",
 decisions 13, 14 and 15 in the plan, and the two "block 3 · implement" entries. Then block 4,
 implement. No open decision.
+
+## 2027-01-02 · Phase 0 · block 3 · review
+
+A fresh session, not the one that wrote the block. Reviewed ac6024e and c5be34c against
+`brief.md` "Block 3", the plan's decisions 13, 14 and 15, and the two entries above.
+
+Did:
+- a5a54a2: three stale texts fixed, no code. They still said the window copies an install
+  command: the `copy` icon's comment (`lib/ui/icons.ts`), its row in `editor/ui-icons.md`, and
+  the `export-next.ts` and `links.ts` rows of `ARCHITECTURE.md` (the second said "the two
+  addresses of the docs"; there are four, and `onOrigin`). `block-3-editor.md` has a line for
+  it, as block 2's entries have for their review.
+- Pushed `improve-phase-0` (approved with this session's plan). No pull request: block 3 is not
+  the last block.
+
+Checked:
+- The state matched the repository at the start: branch, clean tree, 2d1d2ef, level with
+  `origin`, no pull request.
+- **The diff, read whole** (`b7f807a..c5be34c`). `validate.ts` and `migrate.ts` changed in
+  message text and comments only (decision 13). `export.ts` changed two messages, so the zip
+  holds what it held. No edit to `CHANGELOG.md`, the version, `BACKLOG.md`, `types.ts` or
+  `uniform.ts`. Each citation is a comment on the statement it left.
+- **"Six package messages still cite the specification, console only" is true.** I ran the
+  test's own search over every file of `packages/tileset/src`: those six and no seventh, none in
+  a file `validate()` or `migrate()` builds a message from.
+- **The agents page, claim by claim, against the code:** the zip's layout (`assets.ts:97`); the
+  three export-map entries, in both maps; `svelte ^5.20.0`; `prefixedProvider` taking a prefix
+  with or without a trailing slash; `seed` as a string option; `onAssetError(ref, cause)` with
+  `{ tileId, assetId, meta }`; `aria-hidden` on the box (`renderer.ts:425`); the renderer adding
+  its own styles; the development build throwing on a bad option (`model.ts:275`); the 1 → 2
+  note against `migrate.ts:84-89`; every heading its links name. Nothing false found, apart from
+  what decision 15 put there on purpose.
+- `pnpm test` (795; 791 and 1 todo; 28), `pnpm typecheck` (0 errors), `pnpm changelog check`
+  (38 entries), the package build, `pnpm build:site` (172 source files have a page; 373 pages;
+  92158 internal links, all there). All after the fixes.
+- **Both new tests fail when they should.** With "(09 §15 Q8)" put back into an `export.ts`
+  message, `plain-messages.test.mjs` failed and named `export.ts:130`. With `prefixedProvider`
+  misspelled in one import on the agents page, `agent-guide.test.ts` failed on that name. Both
+  reverted; the tree was clean after.
+- **The window, by a probe written for this review** (Playwright, Chrome), at 1440 and 375 px,
+  on the built site under `vite preview` and again on the preview deployment after the push:
+  44 of 44 there. It opens after Export; the text on screen is the expected prompt for that
+  origin and 0.13.0, and Copy prompt by keyboard puts exactly that on the clipboard; the status
+  region says "Copied." once; nothing scrolls sideways and the window is inside the viewport;
+  Tab order is Copy prompt, the two links, Don't show again, Close; the first link opens the
+  rendered guide with the "No build step" heading at the top of the new tab; the prompt's
+  address answers 200 with "For coding agents"; focus returns to Export; a second export shows
+  it again with the button reset; after Don't show again and a reload an export opens no
+  window; no failed request, no console error. Looked at both screenshots.
+- **The reworded messages where they show**, with five copies of a real Mosaic export, each
+  broken one way: Import refused for no `tileset.json`, an empty asset list, weights summing to
+  zero and no `schemaVersion`; and the upgrade notice for a version 1 file, six notes. No
+  citation in any.
+- **The agents page read from outside this machine**, by a web fetch of the preview address:
+  200, no sign-in wall, 27 thousand characters of text, every section present down to the last
+  list. This is the item the implementer listed as not checked, as far as a fetch goes.
+- Step counts against the built site: 14, 19, 5. Unchanged.
+- CI's `check` and Vercel's build succeeded on a5a54a2.
+- Not checked: a browser other than Chrome; the prompt with an agent that is not Claude; the
+  prompt run again by an agent (the page did not change at this review); "Export failed" and the
+  Tile gallery's "This file wasn't uploaded" in the browser (their tests assert the new texts,
+  and the implementer saw both).
+
+Found (none fixed; each is a judgement, or outside the block):
+- **The agents page leaves out SvelteKit 2.** Its provider comment gives Vite's `BASE_URL` and
+  SvelteKit 3's `resolve("/")`, then "otherwise `/`". The getting-started guide also gives
+  SvelteKit 2's `base` (`guides/getting-started.md:107`). An agent in a SvelteKit 2 project
+  served under a sub-path is told `/` and the images 404. One more clause on that line would
+  close it. Pol's, since the page's wording is still theirs to look at.
+- **On screen the prompt breaks its address and the package name inside a word** ("…/age" then
+  "nts/" at 375 px; "@vit-" then "foundation/…" at 1440). `overflow-wrap: anywhere` does that.
+  The copied text is exact, so only someone retyping it by eye could be misled.
+- **The upgrade notice prints a note's backticks as typed**: "`scale` became a value…". The
+  older notes do the same ("`responsive`", "`decoration`"), so it is not block 3's. A backlog
+  candidate: either no backticks in a note, or the notice draws them as code.
+- **`plain-messages.test.mjs`'s invariant pattern** (one capital, one or two digits, alone)
+  would also fail on honest text such as "A4" or "H1" if the editor ever shows one. Nothing
+  trips it today. Whoever meets it needs an exemption, as SVG path data has.
+- `apps/docs/src/content/docs/review-findings.md:41` still quotes the old "no attached bytes".
+  It is a dated record of a finding fixed in 0.8.1, and contributor pages are outside the
+  phase's reach, so it stays.
+- The first run of my probe reported 42 of 44: it read the new tab's address before the tab had
+  one. Fixed in the probe; the site was right both times.
+- The implementer's list for the close session stands: the six console messages, Mosaic's
+  small-image warning, `llms.txt` in Phase 1, and the block 5 collision (the prompt and the
+  agents page name the package).
+
+Not done:
+- Pol has not looked at the window, the prompt's wording or the agents page.
+
+Next session starts with: **block 4, implement** (editor defaults), in a fresh session, from
+`brief.md` "Block 4" with D-01 and D-06 (both A). No open decision. Block 3 has nothing left.

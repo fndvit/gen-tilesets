@@ -1,6 +1,6 @@
 # Improvement plan: state
 
-Updated 2027-01-02 by the session that implemented Phase 0, block 3.
+Updated 2027-01-02 by the session that reviewed Phase 0, block 3.
 
 Read this first. The plan is `IMPROVEMENT_PLAN.md`; how sessions hand over is its section
 "Working across sessions". Start a session with `/improve`.
@@ -10,12 +10,16 @@ Read this first. The plan is `IMPROVEMENT_PLAN.md`; how sessions hand over is it
 Phase 0 "Tell the truth" · branch `improve-phase-0` (from `origin/dev`), pushed · pull request
 not opened
 
-**Next step: block 3, review**, in a fresh session, against `phase-0/brief.md` "Block 3", the
-plan's decisions 13, 14 and 15, and the log's two "block 3 · implement" entries. Then block 4,
-implement.
+**Next step: block 4, implement** (editor defaults), in a fresh session, from
+`phase-0/brief.md` "Block 4", with D-01 and D-06 (both A). Then its review, then block 5's own
+analysis.
 
-**Block 3 is implemented (ac6024e) and departs from the brief in two places, both by Pol's
-decision on 2027-01-01.** Decision 14: the window after Export gives a short prompt for a coding
+**Block 3 is implemented (ac6024e, c5be34c) and reviewed (a5a54a2).** The review fixed three
+stale texts and no code. What it found and did not fix is in the log's "block 3 · review" entry;
+the one a visitor could meet is that the agents page gives no base path for SvelteKit 2.
+
+**Block 3 departs from the brief in two places, both by Pol's decision on 2027-01-01.**
+Decision 14: the window after Export gives a short prompt for a coding
 agent, not two tabs of code; the prompt sends the agent to a new docs page, "For coding agents"
 (`guides/agents.md`). Decision 13: four messages in `validate.ts` and `migrate.ts` were reworded,
 message text only. So the brief's "copies the HTML block, and the pasted page draws tiles" was
@@ -69,6 +73,9 @@ says "on a preview deployment" needs the branch pushed first.
   writing the page by hand. The agents page was revised after two real runs and run once more
   on 2027-01-02, on Mosaic: the agent did as the page says, then saw the picture does not change
   between loads and told the user the page was wrong for 0.13.0 (the known cost of decision 15).
+- **One line to decide when you look at that page** (from block 3's review, nothing blocks on
+  it): its provider comment names Vite and SvelteKit 3 and not SvelteKit 2's `base`, which the
+  getting-started guide has. Say if you want the clause added.
 - Nothing waits on block 2: Pol approved the docs' front page, the Internals page and the
   "No build step" section on 2026-12-31, and it is reviewed. Worth a look, but nothing to
   decide: the hosting guide's "On a plain page" example changed at the review.
@@ -86,7 +93,7 @@ says "on a preview deployment" needs the branch pushed first.
 
 | Phase | Status | Branch | Pull request |
 | --- | --- | --- | --- |
-| 0 Tell the truth | blocks 1 and 2 of 5 implemented, reviewed and approved by Pol; block 3 implemented, not reviewed | `improve-phase-0` | none yet |
+| 0 Tell the truth | blocks 1 and 2 of 5 implemented, reviewed and approved by Pol; block 3 implemented and reviewed, not yet looked at by Pol | `improve-phase-0` | none yet |
 | 1 One paste | not started | | |
 | 2 The front door | not started; begins with Pol's visual direction | | |
 | 3 The page is the editor | not started | | |
@@ -100,7 +107,7 @@ says "on a preview deployment" needs the branch pushed first.
 | 0 Setup and kickoff | yes | yes (plan approved) | the commit that adds this file | no | step counts run; test, typecheck green |
 | 1 Identity | yes | yes (D-01, D-02, D-03: A) | b88d70b, 1f71be3 | yes, f681d81 (tab title, one slip); approved by Pol | test, typecheck, both builds, CI green; browser probe at 1440 and 375 px, on the dev server and on the preview; step counts unchanged |
 | 2 Docs, true and deployed | yes | yes (D-01, D-04, D-05: A; plus Pol's two answers of 2026-12-31 in the log) | cb5e2c2; approved by Pol | yes, 7eda6c8 (four slips; the hosting example's text was under the tileset) | test, typecheck, changelog check, both builds and the link check green, before and after the review's fixes; the site built and probed on `vite preview` (17 checks at implement, 13 at review); the no-build pages drawn beside a real export; the hosting example probed in Chrome; step counts unchanged; Vercel's build and CI green on cb5e2c2 and on 7eda6c8, and the probe passes on the preview both times |
-| 3 After export | yes | yes (D-01: A; plus the plan's decisions 13 and 14, Pol, 2027-01-01, and 15, 2027-01-02) | ac6024e, c5be34c | no | test, typecheck, changelog check, both builds and the link check green; the window probed on `vite preview` at 1440 and 375 px (30 checks); the prompt run for real by two fresh agents, and both results drew; each reworded message seen where it shows; `no-build` and the step counts unchanged; Vercel's build and CI green on ac6024e, and the probe passes on the preview |
+| 3 After export | yes | yes (D-01: A; plus the plan's decisions 13 and 14, Pol, 2027-01-01, and 15, 2027-01-02) | ac6024e, c5be34c | yes, a5a54a2 (three stale texts, no code) | test, typecheck, changelog check, both builds and the link check green, before and after the review's fixes; the window probed on `vite preview` at 1440 and 375 px (30 checks at implement, 44 at review, by a second probe); the prompt run for real by two fresh agents, and both results drew; each reworded message seen where it shows, at implement and again at review; both new tests seen to fail on a planted fault; the agents page fetched from the preview address; `no-build` and the step counts unchanged; Vercel's build and CI green on ac6024e and on a5a54a2, and the probe passes on the preview both times |
 | 4 Editor defaults | yes | yes (D-01, D-06: A) | | | |
 | 5 Rename to Tilefall | outline only; its own analysis comes first | decisions answered (decision 11); the analysis is still Pol's to confirm | | | |
 
@@ -109,8 +116,9 @@ says "on a preview deployment" needs the branch pushed first.
 Run with `pnpm --filter @vit-foundation/tileset-demo newcomer [address] --list`
 (`apps/demo/scripts/newcomer/count-steps.mjs`). The baseline was counted against the published
 editor, which exports engine version 0.13.0. "Latest" was counted after block 1, on the dev
-server, on 2026-12-31, at its review, after block 2, at block 2's review on 2027-01-01 and after
-block 3: unchanged. No block so far shortens a counted walk. Block 3 shortens the uncounted part
+server, on 2026-12-31, at its review, after block 2, at block 2's review on 2027-01-01, after
+block 3 and at its review on 2027-01-02: unchanged. No block so far shortens a counted walk.
+Block 3 shortens the uncounted part
 of the last row for someone with a coding agent (unzip, paste the prompt), which no script counts.
 
 | Measure | 0.13.0 | Latest | Target | Phase that moves it |
