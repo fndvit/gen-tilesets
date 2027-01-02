@@ -849,3 +849,22 @@ Pol's message: "All good, do not add the svelte 2 claude".
 Checked: nothing run; no code or docs page changed.
 Not done: nothing.
 Next session starts with: **block 4, implement**, as the entry above says. No open decision.
+
+## 2027-01-02 · Phase 0 · block 3 · approved
+
+Same session as the review entry above; Pol answered what the entry before this one left open.
+
+Did: recorded the approval in `STATE.md`. No code changed.
+
+Found:
+- Pol's words: "i approve", in reply to my saying that "All good" had not been recorded as
+  approval of the window, the prompt's wording and the agents page.
+- What that covers, as I read it: those three, as they stand after the review, with the two
+  choices made for Pol (the prompt tells the agent to stop if it cannot open the page; the
+  window keeps two links to the guide) and the agents page without a clause for SvelteKit 2.
+- It comes after the review, so block 3 is implemented, reviewed and approved.
+
+Not done: nothing.
+
+Next session starts with: **block 4, implement**, in a fresh session, from `brief.md`
+"Block 4" with D-01 and D-06 (both A). No open decision.

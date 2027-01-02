@@ -14,7 +14,8 @@ not opened
 `phase-0/brief.md` "Block 4", with D-01 and D-06 (both A). Then its review, then block 5's own
 analysis.
 
-**Block 3 is implemented (ac6024e, c5be34c) and reviewed (a5a54a2).** The review fixed three
+**Block 3 is implemented (ac6024e, c5be34c), reviewed (a5a54a2) and approved by Pol
+(2027-01-02).** The review fixed three
 stale texts and no code. What it found and did not fix is in the log's "block 3 · review" entry;
 the one a visitor could meet is that the agents page gives no base path for SvelteKit 2, and
 Pol decided on 2027-01-02 to leave that as it is.
@@ -33,7 +34,7 @@ load, and tells the agent to pass no `loadSalt`. The renderer's `loadSalt` still
 kickoff must plan it, replace the `it.todo` in `apps/editor/src/agent-guide.test.ts` with a real
 test, and bring the getting-started guide and the options table into line.
 
-Blocks 1 and 2 are implemented, reviewed and approved by Pol. Block 2's review (7eda6c8) fixed
+Blocks 1 and 2 are implemented, reviewed and approved by Pol too. Block 2's review (7eda6c8) fixed
 four slips; the one a visitor could meet was the hosting guide's plain-page example, which laid
 its text under the tileset. What the review found and did not fix is in the log's "block 2 ·
 review" entry. One of those is for block 5: after the rename, the docs' no-build pages must name
@@ -68,14 +69,11 @@ says "on a preview deployment" needs the branch pushed first.
 ## Waiting on Pol
 
 - Nothing blocks blocks 4 and 5.
-- **To look at, from block 3** (nothing blocks on it): the window after Export, the prompt's
-  wording, and the docs page "For coding agents". The choices made for you: the prompt tells the
-  agent to stop if it cannot open the page; the window keeps two links to the guide for someone
-  writing the page by hand. The agents page was revised after two real runs and run once more
-  on 2027-01-02, on Mosaic: the agent did as the page says, then saw the picture does not change
-  between loads and told the user the page was wrong for 0.13.0 (the known cost of decision 15).
-- Decided, from block 3's review (Pol, 2027-01-02): the agents page keeps its provider comment
-  as it is. No clause for SvelteKit 2's `base` is added.
+- Nothing waits on block 3: Pol approved the window after Export, the prompt's wording and the
+  docs page "For coding agents" on 2027-01-02, after its review. Decided with it: the agents
+  page keeps its provider comment as it is, with no clause for SvelteKit 2's `base`. The known
+  cost of decision 15 stands until B-040: an agent that checks a design with Reseed on load
+  finds one picture and says the page is wrong for 0.13.0.
 - Nothing waits on block 2: Pol approved the docs' front page, the Internals page and the
   "No build step" section on 2026-12-31, and it is reviewed. Worth a look, but nothing to
   decide: the hosting guide's "On a plain page" example changed at the review.
@@ -93,7 +91,7 @@ says "on a preview deployment" needs the branch pushed first.
 
 | Phase | Status | Branch | Pull request |
 | --- | --- | --- | --- |
-| 0 Tell the truth | blocks 1 and 2 of 5 implemented, reviewed and approved by Pol; block 3 implemented and reviewed, not yet looked at by Pol | `improve-phase-0` | none yet |
+| 0 Tell the truth | blocks 1, 2 and 3 of 5 implemented, reviewed and approved by Pol | `improve-phase-0` | none yet |
 | 1 One paste | not started | | |
 | 2 The front door | not started; begins with Pol's visual direction | | |
 | 3 The page is the editor | not started | | |
@@ -107,7 +105,7 @@ says "on a preview deployment" needs the branch pushed first.
 | 0 Setup and kickoff | yes | yes (plan approved) | the commit that adds this file | no | step counts run; test, typecheck green |
 | 1 Identity | yes | yes (D-01, D-02, D-03: A) | b88d70b, 1f71be3 | yes, f681d81 (tab title, one slip); approved by Pol | test, typecheck, both builds, CI green; browser probe at 1440 and 375 px, on the dev server and on the preview; step counts unchanged |
 | 2 Docs, true and deployed | yes | yes (D-01, D-04, D-05: A; plus Pol's two answers of 2026-12-31 in the log) | cb5e2c2; approved by Pol | yes, 7eda6c8 (four slips; the hosting example's text was under the tileset) | test, typecheck, changelog check, both builds and the link check green, before and after the review's fixes; the site built and probed on `vite preview` (17 checks at implement, 13 at review); the no-build pages drawn beside a real export; the hosting example probed in Chrome; step counts unchanged; Vercel's build and CI green on cb5e2c2 and on 7eda6c8, and the probe passes on the preview both times |
-| 3 After export | yes | yes (D-01: A; plus the plan's decisions 13 and 14, Pol, 2027-01-01, and 15, 2027-01-02) | ac6024e, c5be34c | yes, a5a54a2 (three stale texts, no code) | test, typecheck, changelog check, both builds and the link check green, before and after the review's fixes; the window probed on `vite preview` at 1440 and 375 px (30 checks at implement, 44 at review, by a second probe); the prompt run for real by two fresh agents, and both results drew; each reworded message seen where it shows, at implement and again at review; both new tests seen to fail on a planted fault; the agents page fetched from the preview address; `no-build` and the step counts unchanged; Vercel's build and CI green on ac6024e and on a5a54a2, and the probe passes on the preview both times |
+| 3 After export | yes | yes (D-01: A; plus the plan's decisions 13 and 14, Pol, 2027-01-01, and 15, 2027-01-02) | ac6024e, c5be34c; approved by Pol | yes, a5a54a2 (three stale texts, no code) | test, typecheck, changelog check, both builds and the link check green, before and after the review's fixes; the window probed on `vite preview` at 1440 and 375 px (30 checks at implement, 44 at review, by a second probe); the prompt run for real by two fresh agents, and both results drew; each reworded message seen where it shows, at implement and again at review; both new tests seen to fail on a planted fault; the agents page fetched from the preview address; `no-build` and the step counts unchanged; Vercel's build and CI green on ac6024e and on a5a54a2, and the probe passes on the preview both times |
 | 4 Editor defaults | yes | yes (D-01, D-06: A) | | | |
 | 5 Rename to Tilefall | outline only; its own analysis comes first | decisions answered (decision 11); the analysis is still Pol's to confirm | | | |
 
